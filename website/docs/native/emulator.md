@@ -5,6 +5,8 @@ description: Live iOS and Android phone preview rendered directly in the browser
 
 # Device Emulator
 
+<div class="fui-preview"><a href="../previews/native-emulator.html">Open the interactive Device Emulator preview</a></div>
+
 `PuduLangFui.Native.Emulator` renders any `PuduLangFui.Native.Node` tree inside an interactive phone frame directly in the browser.
 
 ## Example

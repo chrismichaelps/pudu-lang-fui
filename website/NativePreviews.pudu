@@ -1,0 +1,73 @@
+/** @Website.NativePreviews — generates live interactive iOS and Android preview pages */
+module NativePreviews
+
+import Std.Io as Io
+import PuduLangFui.Native.Composites as C
+import PuduLangFui.Native.Emulator as Emulator
+import PuduLangFui.Native.Node as N
+import PuduLangFui.Native.Primitives as P
+
+/// Preview entry pairing an output slug, screen title, default platform, and mobile tree.
+type Preview = { slug: Str, title: Str, platform: Emulator.Platform, body: N.Node }
+
+/// Builds all native documentation previews from one declarative list.
+fn previews() -> Array[Preview] {
+  let feed = C.flatList(20u32, 500u32, 0u32, 6u32, 1u32, |idx: UInt32| (
+      "item-{idx}",
+      C.listRow(&C.ListItem{key: "item-{idx}", title: "Release #{idx}", subtitle: "Verified on iOS & Android", badgeText: "Live"}, 100u32 + idx)
+    ))
+  [
+    Preview {
+      slug: "native-primitives",
+      title: "Primitives",
+      platform: Emulator.Ios,
+      body: P.stack([
+          C.header("Primitives", "30 typed controls"),
+          P.segments(["Primary", "Muted", "Danger"], 0u32, 1u32),
+          P.card([
+              P.input("Display name", "Pudu", 2u32),
+              P.toggle("Haptic Feedback", true, 3u32),
+              P.slider(0i32, 100i32, 10i32, 65i32, 4u32),
+              P.progress(65u32),
+              P.row([P.button("Save", 5u32), P.buttonWith("Delete", P.Danger, 6u32)])
+            ])
+        ])
+    },
+    Preview {
+      slug: "native-flatlist",
+      title: "FlatList",
+      platform: Emulator.Ios,
+      body: P.stack([C.header("Virtualized Feed", "500 items, bounded window"), feed])
+    },
+    Preview {
+      slug: "native-composites",
+      title: "Assistant",
+      platform: Emulator.Android,
+      body: P.stack([
+          C.banner("Connected", "Native session active", P.Primary),
+          C.agentTurn("Assistant", "All checks passed with zero diagnostics."),
+          C.reasoningCard("Verification", "15 suites passed across native and web layers."),
+          C.toolCallRow("build_app", "Done", P.Primary),
+          C.promptBar("Ask a follow-up...", "", 10u32, 11u32)
+        ])
+    },
+    Preview {
+      slug: "native-emulator",
+      title: "Device Emulator",
+      platform: Emulator.Ios,
+      body: P.stack([
+          C.header("Live Device Frame", "Switch iOS, Android, and Dark Mode above"),
+          P.card([P.toggle("Reduce Motion", false, 1u32), P.button("Trigger Event", 2u32)])
+        ])
+    }
+  ]
+}
+
+/// Writes every preview HTML file under `website/docs/previews/`.
+fn main() -> () {
+  for item in previews() {
+    let path = "website/docs/previews/" + item.slug + ".html"
+    let html = Emulator.document(item.title, item.platform, &item.body)
+    let _ = Io.write(path, html)
+  }
+}

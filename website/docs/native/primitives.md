@@ -5,6 +5,8 @@ description: Typed iOS and Android primitives projecting onto PuduLangFui.Native
 
 # Primitives
 
+<div class="fui-preview"><a href="../previews/native-primitives.html">Open the interactive Primitives preview</a></div>
+
 `PuduLangFui.Native.Primitives` provides 30 pure constructors covering typography, actions, inputs, status indicators, and surface containers.
 
 ## Variants

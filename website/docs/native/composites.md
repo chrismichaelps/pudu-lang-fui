@@ -5,6 +5,8 @@ description: Navigation routes, modal sheets, sections, and agent interface elem
 
 # Composites & Agent UI
 
+<div class="fui-preview"><a href="../previews/native-composites.html">Open the interactive Composites preview</a></div>
+
 `PuduLangFui.Native.Composites` provides navigation routes, modal sheets, layout patterns, and agent interface elements with identical APIs across iOS and Android.
 
 ## Example

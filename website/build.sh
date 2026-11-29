@@ -8,6 +8,7 @@ generator="$(cd "${1:?usage: build.sh <path to pudu-lang-docgen>}" && pwd)"
 
 cd "$root"
 pudu run website/Previews.pudu
+pudu run website/NativePreviews.pudu
 
 # The generator's server borrows a field Pudu 0.1.3 needs by value; a private copy carries the fix.
 cache="$here/.cache/docgen"

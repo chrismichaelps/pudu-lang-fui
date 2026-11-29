@@ -5,6 +5,8 @@ description: Bounded-window virtualized recycling list for large mobile data set
 
 # FlatList
 
+<div class="fui-preview"><a href="../previews/native-flatlist.html">Open the interactive FlatList preview</a></div>
+
 `PuduLangFui.Native.Composites.flatList` renders large scrollable lists with bounded memory by materializing only the active window slice around the currently visible index.
 
 ## Example
