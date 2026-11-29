@@ -1,0 +1,231 @@
+/** @Fui.Native.Emulator — interactive browser phone preview for Native.Node trees */
+module PuduLangFui.Native.Emulator
+
+import Std.Html.Build as H
+import PuduLangFui.Native.Node as N
+
+/** @Fui.Native.Platform — emulated mobile platform presentation */
+export type Platform = Ios | Android
+
+/// Wire token for a platform value.
+fn platformName(platform: Platform) -> Str {
+  match platform {
+    case Ios => "ios"
+    case Android => "android"
+  }
+}
+
+/// Wire token for a text style.
+fn textStyleName(style: N.TextStyle) -> Str {
+  match style {
+    case N.LargeTitle => "large-title"
+    case N.Title => "title"
+    case N.Headline => "headline"
+    case N.Body => "body"
+    case N.Subheadline => "subheadline"
+    case N.Footnote => "footnote"
+    case N.Caption => "caption"
+  }
+}
+
+/// Wire token for a semantic color role.
+fn roleName(role: N.Role) -> Str {
+  match role {
+    case N.Ink => "ink"
+    case N.Accent => "accent"
+    case N.Muted => "muted"
+    case N.Danger => "danger"
+  }
+}
+
+/// Wire token for a surface material.
+fn materialName(material: N.Material) -> Str {
+  match material {
+    case N.Thin => "thin"
+    case N.Regular => "regular"
+    case N.Thick => "thick"
+  }
+}
+
+/// Projects any `Native.Node` tree recursively into semantic preview HTML.
+export fn project(node: &N.Node) -> H.Node {
+  match *node {
+    case N.Label(text) => H.tag("span").data("fui-native", "label").says(text)
+    case N.Button(title, tag) =>
+    H.tag("button").at("type", "button").data("fui-native", "button").data("tag", "{tag}").says(title)
+    case N.Column(children) =>
+    H.div().data("fui-native", "column").holding(children.map(|c: N.Node| project(&c)))
+    case N.Row(children) =>
+    H.div().data("fui-native", "row").holding(children.map(|c: N.Node| project(&c)))
+    case N.Field(placeholder, value, tag) =>
+    H.tag("input")
+      .at("type", "text")
+      .at("placeholder", placeholder)
+      .at("value", value)
+      .data("fui-native", "field")
+      .data("tag", "{tag}")
+    case N.TextArea(value, tag) =>
+    H.tag("textarea").data("fui-native", "textarea").data("tag", "{tag}").says(value)
+    case N.Search(hint, value, tag) =>
+    H.tag("input")
+      .at("type", "search")
+      .at("placeholder", hint)
+      .at("value", value)
+      .data("fui-native", "search")
+      .data("tag", "{tag}")
+    case N.Toggle(title, on, tag) => {
+      let checked = if on { "true" } else { "false" }
+      H.tag("button")
+        .at("type", "button")
+        .data("fui-native", "toggle")
+        .data("checked", checked)
+        .data("tag", "{tag}")
+        .holding([H.tag("span").says(title), H.tag("span").data("fui-switch-thumb", "1")])
+    }
+    case N.Slider(low, high, step, value, tag) =>
+    H.tag("input")
+      .at("type", "range")
+      .at("min", "{low}")
+      .at("max", "{high}")
+      .at("step", "{step}")
+      .at("value", "{value}")
+      .data("fui-native", "slider")
+      .data("tag", "{tag}")
+    case N.Stepper(_, _, step, value, tag) =>
+    H.div().data("fui-native", "stepper").data("tag", "{tag}").holding([
+        H.tag("button").at("type", "button").data("step", "-{step}").says("-"),
+        H.tag("span").data("stepper-val", "1").says("{value}"),
+        H.tag("button").at("type", "button").data("step", "{step}").says("+")
+      ])
+    case N.Segments(labels, selected, tag) => {
+      var buttons: Array[H.Node] = []
+      var i = 0
+      while i < labels.length() {
+        let active = if "{i}" == "{selected}" { "true" } else { "false" }
+        buttons = buttons.push(
+          H.tag("button").at("type", "button").data("seg-index", "{i}").data("active", active).says(labels[i])
+        )
+        i = i + 1
+      }
+      H.div().data("fui-native", "segments").data("tag", "{tag}").holding(buttons)
+    }
+    case N.Scroll(inner) => H.div().data("fui-native", "scroll").holding([project(&inner)])
+    case N.Recycled(window) => {
+      let header = H.div()
+        .data("fui-native", "recycled-meta")
+        .says("Window {window.first} + {window.rows.length()} of {window.total} items ({window.columns} col)")
+      let items = window.rows.map(|entry: (Str, N.Node)| H.div().data("fui-row-key", entry[0]).holding([project(&entry[1])]))
+      H.div().data("fui-native", "recycled").data("tag", "{window.tag}").holding([header].concat(items))
+    }
+    case N.Styled(style, inner) => H.div().data("fui-text-style", textStyleName(style)).holding([project(&inner)])
+    case N.Painted(role, inner) => H.div().data("fui-role", roleName(role)).holding([project(&inner)])
+    case N.Surfaced(material, inner) => H.div().data("fui-surface", materialName(material)).holding([project(&inner)])
+    case N.Progress(percent) =>
+    H.div().data("fui-native", "progress").data("percent", "{percent}").holding([
+        H.div().data("fui-progress-fill", "1").at("style", "width:{percent}%")
+      ])
+    case N.Activity(active) =>
+    H.div().data("fui-native", "activity").data("active", if active { "true" } else { "false" }).says("...")
+    case N.Symbol(name) => H.tag("span").data("fui-native", "symbol").says(name)
+    case N.Image(source, tag) => H.div().data("fui-native", "image").data("tag", "{tag}").says(source)
+    case N.Named(name, inner) => H.div().at("aria-label", name).holding([project(&inner)])
+    case N.Animated(inner) => H.div().data("fui-native", "animated").holding([project(&inner)])
+    case N.Refreshing(tag, active, inner) =>
+    H.div().data("fui-native", "refreshing").data("tag", "{tag}").data("active", if active { "true" } else { "false" }).holding([project(&inner)])
+  }
+}
+
+/// Interactive dual-platform device emulator frame wrapping `node`.
+export fn frame(title: Str, defaultPlatform: Platform, node: &N.Node) -> H.Node {
+  let plat = platformName(defaultPlatform)
+  let iosActive = if plat == "ios" { "true" } else { "false" }
+  let andActive = if plat == "android" { "true" } else { "false" }
+  H.div().data("fui-emulator", "1").data("platform", plat).data("theme", "light").holding([
+      H.div().data("fui-emu-bar", "1").holding([
+          H.tag("button").at("type", "button").data("emu-platform", "ios").data("active", iosActive).says("iOS"),
+          H.tag("button").at("type", "button").data("emu-platform", "android").data("active", andActive).says("Android"),
+          H.tag("button").at("type", "button").data("emu-theme", "toggle").says("Dark Mode")
+        ]),
+      H.div().data("fui-phone", "1").holding([
+          H.div().data("fui-status-bar", "1").holding([
+              H.tag("span").says("9:41"),
+              H.div().data("fui-notch", "1"),
+              H.tag("span").says("5G 100%")
+            ]),
+          H.div().data("fui-nav-bar", "1").says(title),
+          H.div().data("fui-viewport", "1").holding([project(node)]),
+          H.div().data("fui-home-bar", "1")
+        ]),
+      H.div().data("fui-emu-log", "1").says("Interact with controls to inspect live mobile events.")
+    ])
+}
+
+/// Self-contained CSS styling both iOS and Android device presentations in light and dark modes.
+export fn styles() -> Str {
+  "[data-fui-emulator]\{--bg:#f2f2f7;--card:#fff;--ink:#111;--muted:#6e6e73;--accent:#007aff;--danger:#ff3b30;--sep:#d1d1d6;--radius:14px;--font:-apple-system,BlinkMacSystemFont,sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;font-family:var(--font);color:var(--ink)\}"
+    + "[data-fui-emulator][data-platform=\"android\"]\{--bg:#fef7ff;--card:#f3edf7;--ink:#1d1b20;--muted:#49454f;--accent:#6750a4;--danger:#b3261e;--sep:#cac4d0;--radius:20px;--font:Roboto,system-ui,sans-serif\}"
+    + "[data-fui-emulator][data-theme=\"dark\"]\{--bg:#000;--card:#1c1c1e;--ink:#f2f2f7;--muted:#98989d;--accent:#0a84ff;--sep:#38383a\}"
+    + "[data-fui-emulator][data-platform=\"android\"][data-theme=\"dark\"]\{--bg:#141218;--card:#211f26;--ink:#e6e0e9;--muted:#cac4d0;--accent:#d0bcff;--sep:#49454f\}"
+    + "[data-fui-emu-bar]\{display:flex;gap:8px\}[data-fui-emu-bar] button\{padding:6px 14px;border-radius:999px;border:1px solid var(--sep);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600\}"
+    + "[data-fui-emu-bar] button[data-active=\"true\"]\{background:var(--accent);color:#fff;border-color:var(--accent)\}"
+    + "[data-fui-phone]\{width:360px;height:680px;border-radius:42px;border:8px solid #222;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.22)\}"
+    + "[data-fui-emulator][data-platform=\"android\"] [data-fui-phone]\{border-radius:28px\}"
+    + "[data-fui-status-bar]\{display:flex;justify-content:space-between;align-items:center;padding:10px 20px 4px;font-size:12px;font-weight:600\}"
+    + "[data-fui-notch]\{width:96px;height:22px;background:#111;border-radius:14px\}"
+    + "[data-fui-emulator][data-platform=\"android\"] [data-fui-notch]\{width:14px;height:14px;border-radius:50%\}"
+    + "[data-fui-nav-bar]\{padding:10px 18px;font-size:17px;font-weight:700;border-bottom:1px solid var(--sep);text-align:center\}"
+    + "[data-fui-emulator][data-platform=\"android\"] [data-fui-nav-bar]\{text-align:left;font-size:20px\}"
+    + "[data-fui-viewport]\{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px\}"
+    + "[data-fui-native=\"column\"]\{display:flex;flex-direction:column;gap:8px\}"
+    + "[data-fui-native=\"row\"]\{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px\}"
+    + "[data-fui-surface]\{background:var(--card);border-radius:var(--radius);padding:12px;border:1px solid var(--sep)\}"
+    + "[data-fui-native=\"button\"]\{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:8px 14px;font-weight:600;cursor:pointer\}"
+    + "[data-fui-role=\"muted\"]\{color:var(--muted)\}[data-fui-role=\"danger\"] [data-fui-native=\"button\"]\{background:var(--danger)\}"
+    + "[data-fui-text-style=\"title\"]\{font-size:20px;font-weight:700\}[data-fui-text-style=\"large-title\"]\{font-size:26px;font-weight:800\}[data-fui-text-style=\"subheadline\"]\{font-size:13px;font-weight:600;text-transform:uppercase;color:var(--muted)\}[data-fui-text-style=\"footnote\"]\{font-size:13px\}[data-fui-text-style=\"caption\"]\{font-size:11px;font-weight:600\}"
+    + "[data-fui-native=\"field\"],[data-fui-native=\"search\"],[data-fui-native=\"textarea\"]\{width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid var(--sep);background:var(--card);color:var(--ink)\}"
+    + "[data-fui-native=\"toggle\"]\{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:none;color:var(--ink);cursor:pointer;padding:4px 0\}"
+    + "[data-fui-switch-thumb]\{width:44px;height:26px;border-radius:999px;background:var(--sep);position:relative;display:inline-block\}"
+    + "[data-fui-native=\"toggle\"][data-checked=\"true\"] [data-fui-switch-thumb]\{background:#34c759\}"
+    + "[data-fui-native=\"segments\"]\{display:flex;background:var(--sep);padding:2px;border-radius:10px;gap:2px\}[data-fui-native=\"segments\"] button\{flex:1;border:none;background:transparent;padding:6px;border-radius:8px;color:var(--ink);cursor:pointer;font-weight:600\}[data-fui-native=\"segments\"] button[data-active=\"true\"]\{background:var(--card)\}"
+    + "[data-fui-native=\"progress\"]\{height:6px;border-radius:999px;background:var(--sep);overflow:hidden\}[data-fui-progress-fill]\{height:100%;background:var(--accent)\}"
+    + "[data-fui-native=\"recycled\"]\{display:flex;flex-direction:column;gap:8px\}[data-fui-native=\"recycled-meta\"]\{font-size:11px;color:var(--muted)\}"
+    + "[data-fui-home-bar]\{width:120px;height:5px;background:var(--ink);opacity:.3;border-radius:999px;margin:8px auto\}"
+    + "[data-fui-emu-log]\{font-family:monospace;font-size:12px;color:var(--muted);padding:6px 12px;background:var(--card);border-radius:8px;border:1px solid var(--sep)\}"
+}
+
+/// Small client script wiring platform/theme switching and synthetic mobile host event logging.
+export fn script() -> Str {
+  "document.querySelectorAll('[data-fui-emulator]').forEach(function(e)\{"
+    + "var log=e.querySelector('[data-fui-emu-log]');"
+    + "function say(m)\{if(log)log.textContent=m;\}"
+    + "e.addEventListener('click',function(ev)\{"
+    + "var p=ev.target.closest('[data-emu-platform]');"
+    + "if(p)\{var v=p.getAttribute('data-emu-platform');e.setAttribute('data-platform',v);e.querySelectorAll('[data-emu-platform]').forEach(function(b)\{b.setAttribute('data-active',b===p?'true':'false');\});say('Platform: '+v);return;\}"
+    + "if(ev.target.closest('[data-emu-theme]'))\{var n=e.getAttribute('data-theme')==='dark'?'light':'dark';e.setAttribute('data-theme',n);say('Theme: '+n);return;\}"
+    + "var t=ev.target.closest('[data-fui-native=\"toggle\"]');"
+    + "if(t)\{var on=t.getAttribute('data-checked')!=='true';t.setAttribute('data-checked',on?'true':'false');say('Toggled(tag='+t.getAttribute('data-tag')+', on='+on+')');return;\}"
+    + "var sb=ev.target.closest('[data-seg-index]');"
+    + "if(sb)\{var par=sb.parentElement;par.querySelectorAll('[data-seg-index]').forEach(function(b)\{b.setAttribute('data-active',b===sb?'true':'false');\});say('Valued(tag='+par.getAttribute('data-tag')+', index='+sb.getAttribute('data-seg-index')+')');return;\}"
+    + "var btn=ev.target.closest('[data-fui-native=\"button\"]');"
+    + "if(btn)\{say('Tapped(tag='+btn.getAttribute('data-tag')+')');\}"
+    + "\});"
+    + "e.addEventListener('input',function(ev)\{"
+    + "var k=ev.target.getAttribute('data-fui-native');"
+    + "if(k==='field'||k==='search'||k==='textarea')say('Changed(tag='+ev.target.getAttribute('data-tag')+', value=\"'+ev.target.value+'\")');"
+    + "if(k==='slider')say('Valued(tag='+ev.target.getAttribute('data-tag')+', value='+ev.target.value+')');"
+    + "\});\});"
+}
+
+/// Complete standalone HTML document showcasing `node` inside the interactive device emulator.
+export fn document(title: Str, defaultPlatform: Platform, node: &N.Node) -> Str {
+  let page = H.html().at("lang", "en").holding([
+      H.head().holding([
+          H.meta().at("charset", "utf-8"),
+          H.meta().name("viewport").at("content", "width=device-width, initial-scale=1"),
+          H.tag("title").says(title),
+          H.style().raw(styles())
+        ]),
+      H.body().holding([frame(title, defaultPlatform, node), H.script().raw(script())])
+    ])
+  H.document(&page)
+}
