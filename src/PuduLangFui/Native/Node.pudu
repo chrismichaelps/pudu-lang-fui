@@ -44,6 +44,10 @@ export type Node
   | Named(Str, Node)
   | Animated(Node)
   | Refreshing(UInt32, Bool, Node)
+  | Box(Str, UInt32, UInt32, Node)
+  | Toast(Str, Role)
+  | Opacity(UInt32, Node)
+  | Canvas(UInt32, UInt32, Str)
 
 /// First index of a window of `size` items placing `visible` a quarter from the start.
 export fn windowStart(visible: UInt32, total: UInt32, size: UInt32) -> UInt32 {

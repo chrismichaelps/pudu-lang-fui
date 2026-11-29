@@ -29,6 +29,24 @@ fn checkEmptyFlatList() -> Bool {
   }
 }
 
+/// Verifies Box, Toast, Opacity (including clamping), and Canvas projection.
+fn checkSurfaces() -> Bool {
+  let tree = P.stack([
+      P.box("#0ea5e91a", 14u32, 12u32, P.text("Inside box")),
+      P.toast("Saved", P.Danger),
+      P.opacity(150u32, P.text("Clamped")),
+      P.canvas(280u32, 84u32, "Vector Surface")
+    ])
+  let rendered = Emulator.document("Surfaces", Emulator.Ios, &tree)
+  rendered.contains("data-fui-native=\"box\"")
+    && rendered.contains("border-radius:14px")
+    && rendered.contains("data-fui-native=\"toast\"")
+    && rendered.contains("data-fui-role=\"danger\"")
+    && rendered.contains("opacity:calc(100 / 100)")
+    && rendered.contains("data-fui-native=\"canvas\"")
+    && rendered.contains("Vector Surface")
+}
+
 /// Runs the native test suite.
 fn main() -> Int {
   let tree = P.scroll(P.stack([
@@ -72,7 +90,8 @@ fn main() -> Int {
       Test.that("split player includes collapsible Event Console drawer", splitHtml.contains("data-fui-console") && splitHtml.contains("data-fui-console-count") && splitHtml.contains("data-console-clear") && splitHtml.contains("data-console-toggle")),
       Test.that("stepper carries bounds and initial state attributes", splitHtml.contains("data-min=\"0\"") && splitHtml.contains("data-max=\"5\"") && splitHtml.contains("data-init=\"2\"")),
       Test.that("slider carries live value readout", splitHtml.contains("data-fui-slider-val")),
-      Test.that("split player escapes HTML tags in source code", !unsafeHtml.contains("<script>alert(1)</script>") && unsafeHtml.contains("&lt;"))
+      Test.that("split player escapes HTML tags in source code", !unsafeHtml.contains("<script>alert(1)</script>") && unsafeHtml.contains("&lt;")),
+      Test.that("Box, Toast, Opacity, and Canvas project cleanly", checkSurfaces())
     ])
   let report = Test.run(&checks)
 

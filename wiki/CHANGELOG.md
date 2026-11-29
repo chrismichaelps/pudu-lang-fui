@@ -5,6 +5,12 @@ tags: [changelog]
 
 # Changelog
 
+## 2026-11-29 — Next-generation native surfaces and overlays (#9)
+
+- Added `Box(Str, UInt32, UInt32, Node)`, `Toast(Str, Role)`, `Opacity(UInt32, Node)`, and `Canvas(UInt32, UInt32, Str)` to `PuduLangFui.Native.Node` and typed builders (`box`, `toast`, `opacity`, `canvas`) to `PuduLangFui.Native.Primitives`.
+- Wired all four controls through `PuduLangFui.Native.Emulator`, `PuduLangFui.Constants.EmulatorEngine`, and `PuduLangFui.Constants.EmulatorAssets` so live edits render instantaneously across iOS, Android, and Web frames.
+- Added the live `native-surfaces` preview in `website/NativePreviews.pudu` and `website/docs/native/surfaces.md`.
+
 ## 2026-11-29 — Split-pane interactive native device player (#7)
 
 - Upgraded `PuduLangFui.Native.Emulator` with `player`, `playerDocument`, and `Platform.Web`, pairing a live-editable syntax-highlighted `App.pudu` code pane, Share/Copy/Reset controls, a collapsible timestamped Event Console drawer, bottom-right theme pill and `Android` / `iOS` / `Web` switcher, and instant live device previews.

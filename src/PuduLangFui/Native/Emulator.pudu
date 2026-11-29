@@ -149,6 +149,20 @@ export fn project(node: &N.Node) -> H.Node {
     case N.Animated(inner) => H.div().data("fui-native", "animated").holding([project(&inner)])
     case N.Refreshing(tag, active, inner) =>
     H.div().data("fui-native", "refreshing").data("tag", "{tag}").data("active", if active { "true" } else { "false" }).holding([project(&inner)])
+    case N.Box(bg, radius, pad, inner) =>
+    H.div()
+      .data("fui-native", "box")
+      .at("style", "background:{bg};border-radius:{radius}px;padding:{pad}px")
+      .holding([project(&inner)])
+    case N.Toast(msg, role) =>
+    H.div().data("fui-native", "toast").data("fui-role", roleName(role)).says(msg)
+    case N.Opacity(pct, inner) =>
+    H.div().data("fui-native", "opacity").at("style", "opacity:calc({pct} / 100)").holding([project(&inner)])
+    case N.Canvas(w, h, label) =>
+    H.div()
+      .data("fui-native", "canvas")
+      .at("style", "inline-size:min(100%,{w}px);block-size:{h}px")
+      .says(label)
   }
 }
 
