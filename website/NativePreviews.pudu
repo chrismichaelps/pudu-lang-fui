@@ -137,6 +137,24 @@ fn previews() -> Array[Preview] {
               P.button("Trigger Event", 4u32)
             ])
         ])
+    },
+    Preview {
+      slug: "native-surfaces",
+      title: "View & Surfaces Example",
+      description: "Horizontal Row boxes with color and text, Toast overlays, Opacity, and 2D Canvas",
+      platform: Emulator.Ios,
+      source: "import PuduLangFui.Native.Composites as C\nimport PuduLangFui.Native.Primitives as P\n\nfn view() -> N.Node \{\n  P.stack([\n    C.header(\"View Example\", \"Row boxes, Toast, Opacity, and 2D Canvas\"),\n    P.row([\n      P.box(\"#2563eb\", 8u32, 24u32, P.text(\"\")),\n      P.box(\"#dc2626\", 8u32, 24u32, P.text(\"\")),\n      P.text(\"Hello World!\")\n    ]),\n    P.toast(\"Keychain secret synced\", P.Primary),\n    P.opacity(65u32, P.card([P.muted(\"Composited at 65% opacity\")])),\n    P.canvas(240u32, 76u32, \"2D Vector Surface · 240x76\")\n  ])\n\}",
+      body: P.stack([
+          C.header("View Example", "Row boxes, Toast, Opacity, and 2D Canvas"),
+          P.row([
+              P.box("#2563eb", 8u32, 24u32, P.text("")),
+              P.box("#dc2626", 8u32, 24u32, P.text("")),
+              P.text("Hello World!")
+            ]),
+          P.toast("Keychain secret synced", P.Primary),
+          P.opacity(65u32, P.card([P.muted("Composited at 65% opacity")])),
+          P.canvas(240u32, 76u32, "2D Vector Surface · 240x76")
+        ])
     }
   ]
 }

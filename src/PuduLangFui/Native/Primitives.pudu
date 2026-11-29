@@ -112,3 +112,19 @@ export fn named(name: Str, inner: N.Node) -> N.Node { N.Named(name, inner) }
 
 /// Animates transitions within `inner`.
 export fn animated(inner: N.Node) -> N.Node { N.Animated(inner) }
+
+/// Styled container with explicit background color, corner radius, and padding.
+export fn box(background: Str, radius: UInt32, padding: UInt32, inner: N.Node) -> N.Node {
+  N.Box(background, radius, padding, inner)
+}
+
+/// Floating notification toast banner with semantic variant emphasis.
+export fn toast(message: Str, variant: Variant) -> N.Node { N.Toast(message, roleOf(variant)) }
+
+/// Composited opacity wrapper (`percent` clamped to 0..100).
+export fn opacity(percent: UInt32, inner: N.Node) -> N.Node {
+  N.Opacity(if percent > 100u32 { 100u32 } else { percent }, inner)
+}
+
+/// 2D vector drawing surface with explicit logical width, height, and caption label.
+export fn canvas(width: UInt32, height: UInt32, label: Str) -> N.Node { N.Canvas(width, height, label) }

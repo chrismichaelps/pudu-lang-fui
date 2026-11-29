@@ -12,6 +12,8 @@
   href: flatlist.md
 - name: Primitives
   href: primitives.md
+- name: Surfaces, Toast & Canvas
+  href: surfaces.md
 - name: Composites & Agent UI
   href: composites.md
 - name: Device Emulator

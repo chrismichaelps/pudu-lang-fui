@@ -11,7 +11,7 @@ aliases: [PuduLangFui.Native.Node]
 
 ## Purpose
 
-Pure mobile UI node model with 1-to-1 structural parity to native iOS and Android host view trees.
+Pure mobile UI node model with 1-to-1 structural parity to native iOS and Android host view trees, including styled `Box` containers, floating `Toast` overlays, GPU-composited `Opacity` wrappers, and 2D `Canvas` surfaces.
 
 ## Interface
 

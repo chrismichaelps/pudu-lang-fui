@@ -48,6 +48,10 @@ export fn scroll(inner: N.Node) -> N.Node
 export fn refreshable(tag: UInt32, active: Bool, inner: N.Node) -> N.Node
 export fn named(name: Str, inner: N.Node) -> N.Node
 export fn animated(inner: N.Node) -> N.Node
+export fn box(background: Str, radius: UInt32, padding: UInt32, inner: N.Node) -> N.Node
+export fn toast(message: Str, variant: Variant) -> N.Node
+export fn opacity(percent: UInt32, inner: N.Node) -> N.Node
+export fn canvas(width: UInt32, height: UInt32, label: Str) -> N.Node
 ```
 
 ## Algorithm
