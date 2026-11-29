@@ -1,0 +1,69 @@
+/** @Test.Native.Suite — verifies native mobile primitives, composites, and device emulator */
+module PuduLangFui.Native.NativeTest
+
+import Std.Io as Io
+import Std.Test as Test
+import PuduLangFui.Native.Composites as C
+import PuduLangFui.Native.Emulator as Emulator
+import PuduLangFui.Native.Node as N
+import PuduLangFui.Native.Primitives as P
+
+/// Builds a sample virtualized flatList window check.
+fn checkFlatListWindow() -> Bool {
+  let list = C.flatList(10u32, 1000u32, 50u32, 20u32, 1u32, |idx: UInt32| (
+      "row-{idx}",
+      C.listRow(&C.ListItem{key: "row-{idx}", title: "Item {idx}", subtitle: "Detail", badgeText: "New"}, 100u32 + idx)
+    ))
+  match list {
+    case N.Recycled(win) => win.total == 1000u32 && win.rows.length() == 20 && win.columns == 1u32
+    case _ => false
+  }
+}
+
+/// Builds an empty virtualized flatList check.
+fn checkEmptyFlatList() -> Bool {
+  let list = C.flatList(11u32, 0u32, 0u32, 10u32, 0u32, |idx: UInt32| ("k-{idx}", P.text("x")))
+  match list {
+    case N.Recycled(win) => win.rows.length() == 0 && win.columns == 1u32
+    case _ => false
+  }
+}
+
+/// Runs the native test suite.
+fn main() -> Int {
+  let tree = P.scroll(P.stack([
+        C.header("Workspace", "Live mobile components"),
+        P.segments(["Feed", "Agent", "Settings"], 0u32, 1u32),
+        P.toggle("Notifications", true, 2u32),
+        P.slider(0i32, 100i32, 5i32, 60i32, 3u32),
+        P.progress(75u32),
+        C.agentTurn("Assistant", "Deployment ready."),
+        C.reasoningCard("Plan", "Compiled native targets with zero warnings."),
+        C.toolCallRow("build_app", "Done", P.Primary),
+        C.promptBar("Ask anything...", "", 4u32, 5u32)
+      ]))
+  let fullHtml = Emulator.document("Workspace", Emulator.Android, &tree)
+  let demo = P.stack([
+      P.heading("Inbox"),
+      P.button("Compose", 1u32),
+      P.toggle("Focus", false, 2u32)
+    ])
+  let html = Emulator.document("Inbox", Emulator.Ios, &demo)
+  let checks = Test.suite("Native", &[
+      Test.that("flatList materializes bounded window slice", checkFlatListWindow()),
+      Test.that("flatList handles empty list safely", checkEmptyFlatList()),
+      Test.that("agent composites project into Android emulator", fullHtml.contains("data-platform=\"android\"") && fullHtml.contains("Deployment ready.")),
+      Test.that("emulator renders root container", html.contains("data-fui-emulator")),
+      Test.that("emulator sets default iOS platform", html.contains("data-platform=\"ios\"")),
+      Test.that("emulator includes Android switcher", html.contains("data-emu-platform=\"android\"")),
+      Test.that("emulator renders button label", html.contains("Compose")),
+      Test.that("emulator includes live event console", html.contains("data-fui-emu-log"))
+    ])
+  let report = Test.run(&checks)
+
+  for failure in Test.failuresOf(&report) {
+    let _reported = Io.writeErrorLine(failure)
+  }
+
+  Test.report(&report)
+}

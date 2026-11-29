@@ -1,0 +1,32 @@
+/** @Examples.NativeShowcase — standalone interactive iOS and Android preview page */
+module NativeShowcase
+
+import PuduLangFui.Native.Composites as C
+import PuduLangFui.Native.Emulator as Emulator
+import PuduLangFui.Native.Node as N
+import PuduLangFui.Native.Primitives as P
+
+/// Builds a rich native screen combining flatList, controls, and agent elements.
+fn screenView() -> N.Node {
+  let feed = C.flatList(20u32, 500u32, 0u32, 5u32, 1u32, |idx: UInt32| (
+      "item-{idx}",
+      C.listRow(&C.ListItem{key: "item-{idx}", title: "Release #{idx}", subtitle: "Verified on iOS & Android", badgeText: "Live"}, 100u32 + idx)
+    ))
+  P.stack([
+      C.header("Foundation UI Native", "One view tree, native on device and live in docs"),
+      P.segments(["iOS", "Android", "Shared"], 0u32, 1u32),
+      P.card([P.toggle("Haptic Feedback", true, 2u32), P.slider(0i32, 100i32, 10i32, 70i32, 3u32), P.progress(70u32)]),
+      C.section("Virtualized Feed", [feed]),
+      C.section("Agent Elements", [
+          C.agentTurn("Assistant", "All native checks passed."),
+          C.toolCallRow("simctl_launch", "OK", P.Primary),
+          C.promptBar("Message agent...", "", 4u32, 5u32)
+        ])
+    ])
+}
+
+/// Prints the standalone HTML document to standard output.
+fn main() -> () {
+  let ui = screenView()
+  let _ = print(Emulator.document("Foundation UI Native", Emulator.Ios, &ui))
+}

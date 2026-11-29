@@ -1,0 +1,54 @@
+/** @Fui.Native.Node — pure mobile UI node model with 1-to-1 parity to native iOS and Android hosts */
+module PuduLangFui.Native.Node
+
+/** @Fui.Native.TextStyle — platform text style scale */
+export type TextStyle = LargeTitle | Title | Headline | Body | Subheadline | Footnote | Caption
+
+/** @Fui.Native.Role — semantic color role */
+export type Role = Ink | Accent | Muted | Danger
+
+/** @Fui.Native.Material — surface material elevation */
+export type Material = Thin | Regular | Thick
+
+/** @Fui.Native.Window — virtualized recycling list window */
+export type Window = { tag: UInt32, total: UInt32, first: UInt32, columns: UInt32, rows: Array[(Str, Node)] }
+
+/** @Fui.Native.Route — navigation stack route */
+export type Route = { id: UInt32, title: Str, body: Node }
+
+/** @Fui.Native.Sheet — modal sheet presentation */
+export type Sheet = { id: UInt32, body: Node }
+
+/** @Fui.Native.Node — one mobile UI control or container */
+export type Node
+  = Label(Str)
+  | Button(Str, UInt32)
+  | Column(Array[Node])
+  | Row(Array[Node])
+  | Field(Str, Str, UInt32)
+  | TextArea(Str, UInt32)
+  | Search(Str, Str, UInt32)
+  | Toggle(Str, Bool, UInt32)
+  | Slider(Int32, Int32, Int32, Int32, UInt32)
+  | Stepper(Int32, Int32, Int32, Int32, UInt32)
+  | Segments(Array[Str], UInt32, UInt32)
+  | Scroll(Node)
+  | Recycled(Window)
+  | Styled(TextStyle, Node)
+  | Painted(Role, Node)
+  | Surfaced(Material, Node)
+  | Progress(UInt32)
+  | Activity(Bool)
+  | Symbol(Str)
+  | Image(Str, UInt32)
+  | Named(Str, Node)
+  | Animated(Node)
+  | Refreshing(UInt32, Bool, Node)
+
+/// First index of a window of `size` items placing `visible` a quarter from the start.
+export fn windowStart(visible: UInt32, total: UInt32, size: UInt32) -> UInt32 {
+  let lead = size / 4u32
+  let start = if visible > lead { visible - lead } else { 0u32 }
+  let last = if total > size { total - size } else { 0u32 }
+  if start > last { last } else { start }
+}

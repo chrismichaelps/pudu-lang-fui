@@ -5,6 +5,11 @@ tags: [changelog]
 
 # Changelog
 
+## 2026-11-29 — Native mobile component suite and interactive device emulator (#5)
+
+- Added `PuduLangFui.Native.Primitives`, `PuduLangFui.Native.Composites` (including virtualized `flatList`, navigation screens/sheets, and agent interface elements), and `PuduLangFui.Native.Emulator` for live interactive iOS and Android device previews in documentation.
+- Registered `Native` in `tools/Layers/Catalog.pudu` as a pure layer and added `test/PuduLangFui/Native/NativeTest.pudu` plus `examples/NativeShowcase.pudu`.
+
 ## 2026-11-15 — Platform-style controls (#3)
 
 - Nine controls added: stepper, segmented control, search field, chip, section header, toolbar, action sheet, image, and page control.
