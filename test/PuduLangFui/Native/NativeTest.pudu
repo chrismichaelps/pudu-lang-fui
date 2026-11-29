@@ -1,4 +1,4 @@
-/** @Test.Native.Suite — verifies native mobile primitives, composites, and split-pane device player */
+/** @Test.Native.Suite — verifies native mobile primitives, composites, and live split-pane device player */
 module PuduLangFui.Native.NativeTest
 
 import Std.Io as Io
@@ -64,10 +64,11 @@ fn main() -> Int {
       Test.that("emulator includes Android and Web switchers", html.contains("data-emu-platform=\"android\"") && html.contains("data-emu-platform=\"web\"")),
       Test.that("emulator renders button label", html.contains("Compose")),
       Test.that("emulator includes live event log", html.contains("data-fui-emu-log")),
-      Test.that("split player renders header, code pane, and stage", splitHtml.contains("data-fui-player") && splitHtml.contains("data-fui-code-pane") && splitHtml.contains("data-fui-stage")),
+      Test.that("split player renders header, live editor, and stage", splitHtml.contains("data-fui-player") && splitHtml.contains("data-fui-editor") && splitHtml.contains("data-fui-code-highlight") && splitHtml.contains("data-fui-stage")),
       Test.that("split player supports Web platform default", splitHtml.contains("data-platform=\"web\"") && splitHtml.contains("data-fui-web-bar")),
       Test.that("split player highlights Pudu code at build time", splitHtml.contains("tok-keyword") && splitHtml.contains("App.pudu")),
-      Test.that("split player includes copy and reset controls", splitHtml.contains("data-emu-copy") && splitHtml.contains("data-emu-reset") && splitHtml.contains("data-fui-raw-source")),
+      Test.that("split player includes share, copy, reset, and diagnostic banner", splitHtml.contains("data-emu-share") && splitHtml.contains("data-emu-copy") && splitHtml.contains("data-emu-reset") && splitHtml.contains("data-fui-error-banner") && splitHtml.contains("data-fui-status-pill")),
+      Test.that("split player embeds PuduPlayerEngine API", splitHtml.contains("PuduPlayerEngine") && splitHtml.contains("updateFiles") && splitHtml.contains("sendCodeChanges") && splitHtml.contains("addStateListener") && splitHtml.contains("addLogListener")),
       Test.that("split player includes collapsible Event Console drawer", splitHtml.contains("data-fui-console") && splitHtml.contains("data-fui-console-count") && splitHtml.contains("data-console-clear") && splitHtml.contains("data-console-toggle")),
       Test.that("stepper carries bounds and initial state attributes", splitHtml.contains("data-min=\"0\"") && splitHtml.contains("data-max=\"5\"") && splitHtml.contains("data-init=\"2\"")),
       Test.that("slider carries live value readout", splitHtml.contains("data-fui-slider-val")),

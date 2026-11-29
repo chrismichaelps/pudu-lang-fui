@@ -1,8 +1,9 @@
-/** @Fui.Native.Emulator — interactive split-pane browser device player for Native.Node trees */
+/** @Fui.Native.Emulator — interactive split-pane live browser device player for Native.Node trees */
 module PuduLangFui.Native.Emulator
 
 import Std.Html.Build as H
 import PuduLangFui.Constants.EmulatorAssets as Assets
+import PuduLangFui.Constants.EmulatorEngine as Engine
 import PuduLangFui.Native.Node as N
 import PuduLangFui.Utils.Paint as Paint
 
@@ -151,14 +152,14 @@ export fn project(node: &N.Node) -> H.Node {
   }
 }
 
-/// Platform switcher segmented bar for iOS, Android, and Web.
+/// Platform switcher segmented bar for Android, iOS, and Web.
 fn platformBar(plat: Str) -> H.Node {
-  let iosActive = if plat == "ios" { "true" } else { "false" }
   let andActive = if plat == "android" { "true" } else { "false" }
+  let iosActive = if plat == "ios" { "true" } else { "false" }
   let webActive = if plat == "web" { "true" } else { "false" }
   H.div().data("fui-emu-bar", "1").holding([
-      H.tag("button").at("type", "button").data("emu-platform", "ios").data("active", iosActive).says("iOS"),
       H.tag("button").at("type", "button").data("emu-platform", "android").data("active", andActive).says("Android"),
+      H.tag("button").at("type", "button").data("emu-platform", "ios").data("active", iosActive).says("iOS"),
       H.tag("button").at("type", "button").data("emu-platform", "web").data("active", webActive).says("Web")
     ])
 }
@@ -181,38 +182,42 @@ fn deviceChassis(title: Str, node: &N.Node) -> H.Node {
     ])
 }
 
-/// Line-numbered, build-time syntax-highlighted Pudu code pane.
+/// Live-editable, line-numbered, syntax-highlighted `App.pudu` code pane with diagnostic banner and Event Console.
 fn codePane(source: Str) -> H.Node {
   let lines = source.split("\n")
-  var rows: Array[H.Node] = []
+  var gutterLines: Array[Str] = []
   var idx = 0
   while idx < lines.length() {
-    let lineNo = idx + 1
-    let painted = Paint.paint("pudu", lines[idx])
-    let codeSpan = H.tag("span").data("fui-lc", "1").raw(if painted.isEmpty() { " " } else { painted })
-    rows = rows.push(H.div().data("fui-line", "1").holding([H.tag("span").data("fui-ln", "1").says("{lineNo}"), codeSpan]))
+    gutterLines = gutterLines.push("{idx + 1}")
     idx = idx + 1
   }
-  let tabs = H.div().data("fui-code-tabs", "1").holding([
-      H.tag("span").data("fui-file-tab", "1").holding([H.tag("span").data("fui-file-dot", "1"), H.tag("span").says("App.pudu")]),
-      H.tag("span").data("fui-line-count", "1").says("{lines.length()} lines")
+  let highlight = H.tag("pre").data("fui-code-highlight", "1").at("aria-hidden", "true").raw(Paint.paint("pudu", source) + "\n")
+  let editor = H.tag("textarea")
+    .data("fui-editor", "1")
+    .data("init-source", source)
+    .at("spellcheck", "false")
+    .at("autocapitalize", "off")
+    .at("autocomplete", "off")
+    .at("aria-label", "App.pudu live editor")
+    .says(source)
+  let editorWrap = H.div().data("fui-editor-wrap", "1").holding([
+      H.div().data("fui-gutter", "1").at("aria-hidden", "true").says(gutterLines.join("\n")),
+      H.div().data("fui-editor-stack", "1").holding([highlight, editor])
     ])
   let consoleHead = H.div().data("fui-console-head", "1").holding([
-      H.tag("span").data("fui-console-title", "1").holding([H.tag("span").says("Event Console"), H.tag("span").data("fui-console-count", "1").says("0")]),
+      H.tag("span").says("Event Console"),
       H.div().data("fui-console-btns", "1").holding([
-          H.tag("button").at("type", "button").data("console-clear", "1").says("Clear"),
-          H.tag("button").at("type", "button").data("console-toggle", "1").says("Hide")
+          H.tag("button").at("type", "button").data("console-clear", "1").says("Clear")
         ])
     ])
-  let initialLog = H.div().data("fui-log-row", "1").holding([H.tag("span").data("fui-log-msg", "1").says("Interact with device controls to inspect live native events.")])
-  let consoleDrawer = H.div().data("fui-console", "1").data("collapsed", "false").holding([
+  let initialLog = H.div().data("fui-log-row", "1").holding([H.tag("span").data("fui-log-msg", "1").says("Edit App.pudu for live preview or interact with device controls.")])
+  let consoleDrawer = H.div().data("fui-console", "1").data("collapsed", "true").holding([
       consoleHead,
       H.div().data("fui-console-list", "1").holding([initialLog])
     ])
   H.div().data("fui-code-pane", "1").holding([
-      tabs,
-      H.div().data("fui-code-scroll", "1").holding(rows),
-      H.tag("textarea").data("fui-raw-source", "1").at("aria-hidden", "true").says(source),
+      editorWrap,
+      H.div().data("fui-error-banner", "1").at("role", "alert"),
       consoleDrawer
     ])
 }
@@ -222,9 +227,9 @@ export fn frame(title: Str, defaultPlatform: Platform, node: &N.Node) -> H.Node 
   let plat = platformName(defaultPlatform)
   H.div().data("fui-emulator", "1").data("platform", plat).data("theme", "light").holding([
       H.div().data("fui-standalone", "1").holding([
-          H.div().data("fui-player-actions", "1").holding([
-              platformBar(plat),
-              H.tag("button").at("type", "button").data("fui-tool-btn", "1").data("emu-theme", "toggle").says("Dark")
+          H.div().data("fui-footer-right", "1").holding([
+              H.tag("button").at("type", "button").data("fui-theme-pill", "1").data("emu-theme", "toggle").at("aria-label", "Toggle dark mode"),
+              platformBar(plat)
             ]),
           deviceChassis(title, node),
           H.div().data("fui-emu-log", "1").says("Interact with controls to inspect live mobile events.")
@@ -232,35 +237,50 @@ export fn frame(title: Str, defaultPlatform: Platform, node: &N.Node) -> H.Node 
     ])
 }
 
-/// Interactive split-pane player pairing copyable `App.pudu` source, Event Console, and live iOS/Android/Web device preview.
+/// Interactive split-pane live player pairing editable `App.pudu` source, Event Console, and live iOS/Android/Web preview.
 export fn player(title: Str, description: Str, source: Str, defaultPlatform: Platform, node: &N.Node) -> H.Node {
   let plat = platformName(defaultPlatform)
   let header = H.div().data("fui-player-header", "1").holding([
       H.div().data("fui-player-meta", "1").holding([
           H.tag("span").data("fui-player-title", "1").says(title),
-          H.tag("span").data("fui-player-desc", "1").says(description)
-        ]),
-      H.div().data("fui-player-actions", "1").holding([
-          platformBar(plat),
-          H.tag("button").at("type", "button").data("fui-tool-btn", "1").data("emu-theme", "toggle").says("Dark"),
+          H.tag("span").data("fui-info-btn", "1").at("title", description).says("i"),
           H.tag("button").at("type", "button").data("fui-tool-btn", "1").data("emu-copy", "1").says("Copy"),
+          H.tag("button").at("type", "button").data("fui-tool-btn", "1").data("emu-share", "1").says("Share"),
           H.tag("button").at("type", "button").data("fui-tool-btn", "1").data("emu-reset", "1").says("Reset")
+        ]),
+      H.div().data("fui-header-right", "1").holding([
+          H.tag("span").data("fui-brand", "1").holding([H.tag("span").data("fui-brand-mark", "1"), H.tag("span").says("Pudu")])
         ])
     ])
   let split = H.div().data("fui-player-split", "1").holding([
       codePane(source),
       H.div().data("fui-stage", "1").holding([deviceChassis(title, node)])
     ])
+  let footer = H.div().data("fui-player-footer", "1").holding([
+      H.div().data("fui-footer-left", "1").holding([
+          H.tag("span").data("fui-status-pill", "1").says("Live"),
+          H.tag("span").data("fui-line-count", "1").says("App.pudu"),
+          H.tag("button").at("type", "button").data("fui-tool-btn", "1").data("console-toggle", "1").holding([
+              H.tag("span").says("Console"),
+              H.tag("span").data("fui-console-count", "1").says("0")
+            ]),
+          H.div().data("fui-emu-log", "1").says("Edit App.pudu or interact with controls.")
+        ]),
+      H.div().data("fui-footer-right", "1").holding([
+          H.tag("button").at("type", "button").data("fui-theme-pill", "1").data("emu-theme", "toggle").at("aria-label", "Toggle dark mode"),
+          platformBar(plat)
+        ])
+    ])
   H.div().data("fui-emulator", "1").data("platform", plat).data("theme", "light").holding([
-      H.div().data("fui-player", "1").holding([header, split])
+      H.div().data("fui-player", "1").holding([header, split, footer])
     ])
 }
 
 /// Self-contained CSS styling the split-pane player and iOS, Android, and Web device frames.
 export fn styles() -> Str { Assets.PLAYER_STYLES }
 
-/// Minimal client script wiring platform/theme switching, live control state, copy, reset, and Event Console.
-export fn script() -> Str { Assets.PLAYER_SCRIPT }
+/// Zero-dependency in-browser live engine script powering live editing, parsing, projection, and Event Console.
+export fn script() -> Str { Engine.ENGINE_SCRIPT }
 
 /// Complete standalone HTML document showcasing `node` inside the compact device frame.
 export fn document(title: Str, defaultPlatform: Platform, node: &N.Node) -> Str {
@@ -276,7 +296,7 @@ export fn document(title: Str, defaultPlatform: Platform, node: &N.Node) -> Str 
   H.document(&page)
 }
 
-/// Complete standalone HTML document showcasing `source` and `node` inside the split-pane interactive player.
+/// Complete standalone HTML document showcasing editable `source` and live `node` inside the split-pane player.
 export fn playerDocument(title: Str, description: Str, source: Str, defaultPlatform: Platform, node: &N.Node) -> Str {
   let page = H.html().at("lang", "en").holding([
       H.head().holding([

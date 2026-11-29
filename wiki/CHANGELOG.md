@@ -7,8 +7,9 @@ tags: [changelog]
 
 ## 2026-11-29 — Split-pane interactive native device player (#7)
 
-- Upgraded `PuduLangFui.Native.Emulator` with `player`, `playerDocument`, and `Platform.Web`, pairing build-time syntax-highlighted `App.pudu` source (via `PuduLangFui.Utils.Paint`), copy/reset controls, a collapsible timestamped Event Console drawer, and live iOS, Android, and Web device previews with stateful steppers, sliders, toggles, and segments.
-- Extracted player stylesheet and minimal client script into `PuduLangFui.Constants.EmulatorAssets` to preserve layer boundaries and file size limits.
+- Upgraded `PuduLangFui.Native.Emulator` with `player`, `playerDocument`, and `Platform.Web`, pairing a live-editable syntax-highlighted `App.pudu` code pane, Share/Copy/Reset controls, a collapsible timestamped Event Console drawer, bottom-right theme pill and `Android` / `iOS` / `Web` switcher, and instant live device previews.
+- Added `PuduLangFui.Constants.EmulatorEngine` (`PuduPlayerEngine`): zero-dependency in-browser Pudu UI parser, evaluator, safe DOM projector, debounced `updateFiles` / `sendCodeChanges`, observable `addStateListener` / `addLogListener` / `getState`, inline syntax diagnostics, and serverless `#pudu=` URL hash sharing.
+- Extracted player stylesheet into `PuduLangFui.Constants.EmulatorAssets` to preserve layer boundaries and file size limits.
 - Deduplicated `website/NativePreviews.pudu` and wired every native documentation preview to `Emulator.playerDocument`.
 
 ## 2026-11-29 — Native mobile component suite and interactive device emulator (#5)
