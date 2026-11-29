@@ -140,19 +140,20 @@ fn previews() -> Array[Preview] {
     },
     Preview {
       slug: "native-surfaces",
-      title: "Surfaces, Toast & Canvas",
-      description: "Styled Box containers, floating Toast overlays, Opacity wrappers, and 2D Canvas surfaces",
+      title: "View & Surfaces Example",
+      description: "Horizontal Row boxes with color and text, Toast overlays, Opacity, and 2D Canvas",
       platform: Emulator.Ios,
-      source: "import PuduLangFui.Native.Composites as C\nimport PuduLangFui.Native.Primitives as P\n\nfn view() -> N.Node \{\n  P.stack([\n    C.header(\"Surfaces & Overlays\", \"Box, Toast, Opacity, and 2D Canvas\"),\n    P.toast(\"Keychain secret synced\", P.Primary),\n    P.box(\"#0ea5e91a\", 14u32, 12u32, P.stack([\n      P.subhead(\"Styled Box\"),\n      P.text(\"Rounded container with custom radius and padding.\")\n    ])),\n    P.opacity(65u32, P.card([P.muted(\"Composited at 65% opacity\")])),\n    P.canvas(280u32, 84u32, \"2D Vector Surface · 280x84\")\n  ])\n\}",
+      source: "import PuduLangFui.Native.Composites as C\nimport PuduLangFui.Native.Primitives as P\n\nfn view() -> N.Node \{\n  P.stack([\n    C.header(\"View Example\", \"Row boxes, Toast, Opacity, and 2D Canvas\"),\n    P.row([\n      P.box(\"#2563eb\", 8u32, 24u32, P.text(\"\")),\n      P.box(\"#dc2626\", 8u32, 24u32, P.text(\"\")),\n      P.text(\"Hello World!\")\n    ]),\n    P.toast(\"Keychain secret synced\", P.Primary),\n    P.opacity(65u32, P.card([P.muted(\"Composited at 65% opacity\")])),\n    P.canvas(240u32, 76u32, \"2D Vector Surface · 240x76\")\n  ])\n\}",
       body: P.stack([
-          C.header("Surfaces & Overlays", "Box, Toast, Opacity, and 2D Canvas"),
+          C.header("View Example", "Row boxes, Toast, Opacity, and 2D Canvas"),
+          P.row([
+              P.box("#2563eb", 8u32, 24u32, P.text("")),
+              P.box("#dc2626", 8u32, 24u32, P.text("")),
+              P.text("Hello World!")
+            ]),
           P.toast("Keychain secret synced", P.Primary),
-          P.box("#0ea5e91a", 14u32, 12u32, P.stack([
-                P.subhead("Styled Box"),
-                P.text("Rounded container with custom radius and padding.")
-              ])),
           P.opacity(65u32, P.card([P.muted("Composited at 65% opacity")])),
-          P.canvas(280u32, 84u32, "2D Vector Surface · 280x84")
+          P.canvas(240u32, 76u32, "2D Vector Surface · 240x76")
         ])
     }
   ]
