@@ -10,6 +10,8 @@
   href: blocks/
 - name: Native
   href: native/
+- name: API
+  href: api/
 - name: Create
   href: create.md
 - name: GitHub
