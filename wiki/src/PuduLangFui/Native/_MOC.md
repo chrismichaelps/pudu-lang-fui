@@ -8,7 +8,7 @@ tags: [moc]
 - [[src/PuduLangFui/Native/Node]] — Pure mobile UI node model and virtualization window math.
 - [[src/PuduLangFui/Native/Primitives]] — Typed native mobile primitives.
 - [[src/PuduLangFui/Native/Composites]] — Native mobile composites, virtualized lists, navigation screens, and agent interface elements.
-- [[src/PuduLangFui/Native/Emulator]] — Interactive browser device emulator rendering `Std.Mobile.View` trees with live iOS and Android presentation switching.
+- [[src/PuduLangFui/Native/Emulator]] — Interactive split-pane browser device player rendering `Native.Node` trees with syntax-highlighted source, live iOS/Android/Web switching, and an Event Console drawer.
 
 ## Referenced by
 

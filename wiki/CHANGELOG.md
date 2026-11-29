@@ -5,6 +5,12 @@ tags: [changelog]
 
 # Changelog
 
+## 2026-11-29 — Split-pane interactive native device player (#7)
+
+- Upgraded `PuduLangFui.Native.Emulator` with `player`, `playerDocument`, and `Platform.Web`, pairing build-time syntax-highlighted `App.pudu` source (via `PuduLangFui.Utils.Paint`), copy/reset controls, a collapsible timestamped Event Console drawer, and live iOS, Android, and Web device previews with stateful steppers, sliders, toggles, and segments.
+- Extracted player stylesheet and minimal client script into `PuduLangFui.Constants.EmulatorAssets` to preserve layer boundaries and file size limits.
+- Deduplicated `website/NativePreviews.pudu` and wired every native documentation preview to `Emulator.playerDocument`.
+
 ## 2026-11-29 — Native mobile component suite and interactive device emulator (#5)
 
 - Added `PuduLangFui.Native.Primitives`, `PuduLangFui.Native.Composites` (including virtualized `flatList`, navigation screens/sheets, and agent interface elements), and `PuduLangFui.Native.Emulator` for live interactive iOS and Android device previews in documentation.

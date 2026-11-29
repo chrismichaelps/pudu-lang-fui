@@ -11,6 +11,7 @@ tags: [moc]
 - [[src/PuduLangFui/Constants/Css]] — The fixed names the styling layer writes: the token prefix, the cascade layers, and the base layer's rules.
 - [[src/PuduLangFui/Constants/DesignOptions]] — Every choice a design can make: colors, families, radii, menu treatments, icon libraries, and the shape of a design code.
 - [[src/PuduLangFui/Constants/DrawerScript]] — The behavior of a drawer, as lines of script.
+- [[src/PuduLangFui/Constants/EmulatorAssets]] — Stylesheet and minimal interactive script for the split-pane native device player.
 - [[src/PuduLangFui/Constants/Fonts]] — The default font stacks.
 - [[src/PuduLangFui/Constants/Hues]] — The hues of status colors, which never follow the brand.
 - [[src/PuduLangFui/Constants/LookBase]] — What every look relies on: initial values of composed variables, the default border color, and the animations.
