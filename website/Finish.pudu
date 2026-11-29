@@ -102,7 +102,7 @@ fn nameOf(target: Str) -> Str {
 /// The frame standing for a preview, its document inside it.
 fn frameOf(name: Str, attributes: Str) -> Str {
   let document = Result.unwrapOr(Io.read(STATIC_PREVIEWS + "/" + name + ".html"), "")
-  let extra = if name.startsWith("native-") { " style=\"height:820px;width:100%;border:0;\"" } else { "" }
+  let extra = if name.startsWith("native-") { " style=\"height:760px;width:100%;border:0;border-radius:14px;\"" } else { "" }
 
   "<iframe title=\"" + name + " preview\"" + attributes + extra + " srcdoc=\"" + document.replace("&", "&amp;").replace("\"", "&quot;") + "\"></iframe>"
 }

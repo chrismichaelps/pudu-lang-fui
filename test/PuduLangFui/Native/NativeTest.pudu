@@ -1,4 +1,4 @@
-/** @Test.Native.Suite — verifies native mobile primitives, composites, and device emulator */
+/** @Test.Native.Suite — verifies native mobile primitives, composites, and live split-pane device player */
 module PuduLangFui.Native.NativeTest
 
 import Std.Io as Io
@@ -36,6 +36,7 @@ fn main() -> Int {
         P.segments(["Feed", "Agent", "Settings"], 0u32, 1u32),
         P.toggle("Notifications", true, 2u32),
         P.slider(0i32, 100i32, 5i32, 60i32, 3u32),
+        P.stepper(1i32, 10i32, 1i32, 4i32, 6u32),
         P.progress(75u32),
         C.agentTurn("Assistant", "Deployment ready."),
         C.reasoningCard("Plan", "Compiled native targets with zero warnings."),
@@ -46,18 +47,32 @@ fn main() -> Int {
   let demo = P.stack([
       P.heading("Inbox"),
       P.button("Compose", 1u32),
-      P.toggle("Focus", false, 2u32)
+      P.toggle("Focus", false, 2u32),
+      P.slider(0i32, 100i32, 5i32, 40i32, 3u32),
+      P.stepper(0i32, 5i32, 1i32, 2i32, 4u32)
     ])
   let html = Emulator.document("Inbox", Emulator.Ios, &demo)
+  let sampleCode = "fn view() -> N.Node \{\n  P.button(\"Compose\", 1u32)\n\}"
+  let splitHtml = Emulator.playerDocument("Inbox", "Interactive split preview", sampleCode, Emulator.Web, &demo)
+  let unsafeHtml = Emulator.playerDocument("Safe", "Escaping check", "<script>alert(1)</script>", Emulator.Ios, &demo)
   let checks = Test.suite("Native", &[
       Test.that("flatList materializes bounded window slice", checkFlatListWindow()),
       Test.that("flatList handles empty list safely", checkEmptyFlatList()),
       Test.that("agent composites project into Android emulator", fullHtml.contains("data-platform=\"android\"") && fullHtml.contains("Deployment ready.")),
       Test.that("emulator renders root container", html.contains("data-fui-emulator")),
       Test.that("emulator sets default iOS platform", html.contains("data-platform=\"ios\"")),
-      Test.that("emulator includes Android switcher", html.contains("data-emu-platform=\"android\"")),
+      Test.that("emulator includes Android and Web switchers", html.contains("data-emu-platform=\"android\"") && html.contains("data-emu-platform=\"web\"")),
       Test.that("emulator renders button label", html.contains("Compose")),
-      Test.that("emulator includes live event console", html.contains("data-fui-emu-log"))
+      Test.that("emulator includes live event log", html.contains("data-fui-emu-log")),
+      Test.that("split player renders header, live editor, and stage", splitHtml.contains("data-fui-player") && splitHtml.contains("data-fui-editor") && splitHtml.contains("data-fui-code-highlight") && splitHtml.contains("data-fui-stage")),
+      Test.that("split player supports Web platform default", splitHtml.contains("data-platform=\"web\"") && splitHtml.contains("data-fui-web-bar")),
+      Test.that("split player highlights Pudu code at build time", splitHtml.contains("tok-keyword") && splitHtml.contains("App.pudu")),
+      Test.that("split player includes share, copy, reset, and diagnostic banner", splitHtml.contains("data-emu-share") && splitHtml.contains("data-emu-copy") && splitHtml.contains("data-emu-reset") && splitHtml.contains("data-fui-error-banner") && splitHtml.contains("data-fui-status-pill")),
+      Test.that("split player embeds PuduPlayerEngine API", splitHtml.contains("PuduPlayerEngine") && splitHtml.contains("updateFiles") && splitHtml.contains("sendCodeChanges") && splitHtml.contains("addStateListener") && splitHtml.contains("addLogListener")),
+      Test.that("split player includes collapsible Event Console drawer", splitHtml.contains("data-fui-console") && splitHtml.contains("data-fui-console-count") && splitHtml.contains("data-console-clear") && splitHtml.contains("data-console-toggle")),
+      Test.that("stepper carries bounds and initial state attributes", splitHtml.contains("data-min=\"0\"") && splitHtml.contains("data-max=\"5\"") && splitHtml.contains("data-init=\"2\"")),
+      Test.that("slider carries live value readout", splitHtml.contains("data-fui-slider-val")),
+      Test.that("split player escapes HTML tags in source code", !unsafeHtml.contains("<script>alert(1)</script>") && unsafeHtml.contains("&lt;"))
     ])
   let report = Test.run(&checks)
 

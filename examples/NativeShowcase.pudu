@@ -1,4 +1,4 @@
-/** @Examples.NativeShowcase — standalone interactive iOS and Android preview page */
+/** @Examples.NativeShowcase — standalone split-pane interactive iOS, Android, and Web preview page */
 module NativeShowcase
 
 import PuduLangFui.Native.Composites as C
@@ -14,19 +14,25 @@ fn screenView() -> N.Node {
     ))
   P.stack([
       C.header("Foundation UI Native", "One view tree, native on device and live in docs"),
-      P.segments(["iOS", "Android", "Shared"], 0u32, 1u32),
-      P.card([P.toggle("Haptic Feedback", true, 2u32), P.slider(0i32, 100i32, 10i32, 70i32, 3u32), P.progress(70u32)]),
+      P.segments(["iOS", "Android", "Web"], 0u32, 1u32),
+      P.card([
+          P.toggle("Haptic Feedback", true, 2u32),
+          P.slider(0i32, 100i32, 10i32, 70i32, 3u32),
+          P.stepper(1i32, 10i32, 1i32, 3i32, 4u32),
+          P.progress(70u32)
+        ]),
       C.section("Virtualized Feed", [feed]),
       C.section("Agent Elements", [
           C.agentTurn("Assistant", "All native checks passed."),
           C.toolCallRow("simctl_launch", "OK", P.Primary),
-          C.promptBar("Message agent...", "", 4u32, 5u32)
+          C.promptBar("Message agent...", "", 5u32, 6u32)
         ])
     ])
 }
 
-/// Prints the standalone HTML document to standard output.
+/// Prints the standalone split-pane HTML document to standard output.
 fn main() -> () {
   let ui = screenView()
-  let _ = print(Emulator.document("Foundation UI Native", Emulator.Ios, &ui))
+  let code = "import PuduLangFui.Native.Composites as C\nimport PuduLangFui.Native.Primitives as P\n\nfn screenView() -> N.Node \{\n  P.stack([\n    C.header(\"Foundation UI Native\", \"One view tree across iOS, Android, and Web\"),\n    P.segments([\"iOS\", \"Android\", \"Web\"], 0u32, 1u32),\n    P.card([\n      P.toggle(\"Haptic Feedback\", true, 2u32),\n      P.slider(0i32, 100i32, 10i32, 70i32, 3u32),\n      P.stepper(1i32, 10i32, 1i32, 3i32, 4u32)\n    ])\n  ])\n\}"
+  let _ = print(Emulator.playerDocument("Foundation UI Native", "Interactive iOS, Android, and Web preview", code, Emulator.Ios, &ui))
 }

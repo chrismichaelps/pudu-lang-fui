@@ -1,4 +1,4 @@
-/** @Website.NativePreviews — generates live interactive iOS and Android preview pages */
+/** @Website.NativePreviews — generates live split-pane iOS, Android, and Web preview pages */
 module NativePreviews
 
 import Std.Io as Io
@@ -7,8 +7,8 @@ import PuduLangFui.Native.Emulator as Emulator
 import PuduLangFui.Native.Node as N
 import PuduLangFui.Native.Primitives as P
 
-/// Preview entry pairing an output slug, screen title, default platform, and mobile tree.
-type Preview = { slug: Str, title: Str, platform: Emulator.Platform, body: N.Node }
+/// Preview entry pairing an output slug, screen title, description, source snippet, default platform, and mobile tree.
+type Preview = { slug: Str, title: Str, description: Str, source: Str, platform: Emulator.Platform, body: N.Node }
 
 /// Builds all native documentation previews from one declarative list.
 fn previews() -> Array[Preview] {
@@ -20,7 +20,9 @@ fn previews() -> Array[Preview] {
     Preview {
       slug: "native-button",
       title: "Button",
+      description: "Semantic action buttons with live Tapped(tag) events",
       platform: Emulator.Ios,
+      source: "import PuduLangFui.Native.Composites as C\nimport PuduLangFui.Native.Primitives as P\n\nfn view() -> N.Node \{\n  P.stack([\n    C.header(\"Button\", \"Tap any button to inspect Tapped(tag)\"),\n    P.card([\n      P.button(\"Primary Action\", 1u32),\n      P.buttonWith(\"Secondary Action\", P.Secondary, 2u32),\n      P.buttonWith(\"Muted Action\", P.Muted, 3u32),\n      P.buttonWith(\"Delete Account\", P.Danger, 4u32)\n    ])\n  ])\n\}",
       body: P.stack([
           C.header("Button", "Tap any button to inspect Tapped(tag)"),
           P.card([
@@ -34,7 +36,9 @@ fn previews() -> Array[Preview] {
     Preview {
       slug: "native-input",
       title: "Input & Search",
+      description: "Single-line, search, and multi-line text inputs",
       platform: Emulator.Ios,
+      source: "import PuduLangFui.Native.Composites as C\nimport PuduLangFui.Native.Primitives as P\n\nfn view() -> N.Node \{\n  P.stack([\n    C.header(\"Text Inputs\", \"Type to inspect Changed(tag, value)\"),\n    P.card([\n      P.searchField(\"Search components...\", \"\", 10u32),\n      P.input(\"Full name\", \"Alex Rivera\", 11u32),\n      P.textArea(\"Notes synced natively.\", 12u32)\n    ])\n  ])\n\}",
       body: P.stack([
           C.header("Text Inputs", "Type to inspect Changed(tag, value)"),
           P.card([
@@ -47,9 +51,11 @@ fn previews() -> Array[Preview] {
     Preview {
       slug: "native-toggle",
       title: "Toggle",
+      description: "Platform-adaptive switches with live Toggled(tag, on) events",
       platform: Emulator.Ios,
+      source: "import PuduLangFui.Native.Composites as C\nimport PuduLangFui.Native.Primitives as P\n\nfn view() -> N.Node \{\n  P.stack([\n    C.header(\"Preferences\", \"Switch iOS, Android, and Web above\"),\n    P.card([\n      P.toggle(\"Push Notifications\", true, 20u32),\n      P.toggle(\"Haptic Feedback\", true, 21u32),\n      P.toggle(\"Reduce Motion\", false, 22u32)\n    ])\n  ])\n\}",
       body: P.stack([
-          C.header("Preferences", "Switch iOS and Android above"),
+          C.header("Preferences", "Switch iOS, Android, and Web above"),
           P.card([
               P.toggle("Push Notifications", true, 20u32),
               P.toggle("Haptic Feedback", true, 21u32),
@@ -60,9 +66,11 @@ fn previews() -> Array[Preview] {
     Preview {
       slug: "native-slider",
       title: "Slider & Segments",
+      description: "Bounded sliders, steppers, progress bars, and segmented controls",
       platform: Emulator.Android,
+      source: "import PuduLangFui.Native.Composites as C\nimport PuduLangFui.Native.Primitives as P\n\nfn view() -> N.Node \{\n  P.stack([\n    C.header(\"Controls\", \"Drag slider, tap stepper, or switch segments\"),\n    P.segments([\"Day\", \"Week\", \"Month\"], 1u32, 30u32),\n    P.card([\n      P.subhead(\"Volume\"),\n      P.slider(0i32, 100i32, 5i32, 65i32, 31u32),\n      P.subhead(\"Completion\"),\n      P.progress(65u32),\n      P.subhead(\"Copies\"),\n      P.stepper(1i32, 10i32, 1i32, 2i32, 32u32)\n    ])\n  ])\n\}",
       body: P.stack([
-          C.header("Controls", "Drag slider or switch segments"),
+          C.header("Controls", "Drag slider, tap stepper, or switch segments"),
           P.segments(["Day", "Week", "Month"], 1u32, 30u32),
           P.card([
               P.subhead("Volume"),
@@ -75,104 +83,60 @@ fn previews() -> Array[Preview] {
         ])
     },
     Preview {
-      slug: "native-button",
-      title: "Button",
-      platform: Emulator.Ios,
-      body: P.stack([
-        C.header("Button", "Tap any button to inspect Tapped(tag)"),
-        P.card([
-          P.button("Primary Action", 1u32),
-          P.buttonWith("Secondary Action", P.Secondary, 2u32),
-          P.buttonWith("Muted Action", P.Muted, 3u32),
-          P.buttonWith("Delete Account", P.Danger, 4u32)
-        ])
-      ])
-    },
-    Preview {
-      slug: "native-input",
-      title: "Input & Search",
-      platform: Emulator.Ios,
-      body: P.stack([
-        C.header("Text Inputs", "Type to inspect Changed(tag, value)"),
-        P.card([
-          P.searchField("Search components...", "", 10u32),
-          P.input("Full name", "Alex Rivera", 11u32),
-          P.textArea("Notes synced natively.", 12u32)
-        ])
-      ])
-    },
-    Preview {
-      slug: "native-toggle",
-      title: "Toggle",
-      platform: Emulator.Ios,
-      body: P.stack([
-        C.header("Preferences", "Switch iOS and Android above"),
-        P.card([
-          P.toggle("Push Notifications", true, 20u32),
-          P.toggle("Haptic Feedback", true, 21u32),
-          P.toggle("Reduce Motion", false, 22u32)
-        ])
-      ])
-    },
-    Preview {
-      slug: "native-slider",
-      title: "Slider & Segments",
-      platform: Emulator.Android,
-      body: P.stack([
-        C.header("Controls", "Drag slider or switch segments"),
-        P.segments(["Day", "Week", "Month"], 1u32, 30u32),
-        P.card([
-          P.subhead("Volume"),
-          P.slider(0i32, 100i32, 5i32, 65i32, 31u32),
-          P.subhead("Completion"),
-          P.progress(65u32),
-          P.subhead("Copies"),
-          P.stepper(1i32, 10i32, 1i32, 2i32, 32u32)
-        ])
-      ])
-    },
-    Preview {
       slug: "native-primitives",
       title: "Primitives",
+      description: "Typed mobile controls projecting 1-to-1 onto native hosts",
       platform: Emulator.Ios,
+      source: "import PuduLangFui.Native.Composites as C\nimport PuduLangFui.Native.Primitives as P\n\nfn view() -> N.Node \{\n  P.stack([\n    C.header(\"Primitives\", \"30 typed controls\"),\n    P.segments([\"Primary\", \"Muted\", \"Danger\"], 0u32, 1u32),\n    P.card([\n      P.input(\"Display name\", \"Pudu\", 2u32),\n      P.toggle(\"Haptic Feedback\", true, 3u32),\n      P.slider(0i32, 100i32, 10i32, 65i32, 4u32),\n      P.progress(65u32),\n      P.row([P.button(\"Save\", 5u32), P.buttonWith(\"Delete\", P.Danger, 6u32)])\n    ])\n  ])\n\}",
       body: P.stack([
-        C.header("Primitives", "30 typed controls"),
-        P.segments(["Primary", "Muted", "Danger"], 0u32, 1u32),
-        P.card([
-          P.input("Display name", "Pudu", 2u32),
-          P.toggle("Haptic Feedback", true, 3u32),
-          P.slider(0i32, 100i32, 10i32, 65i32, 4u32),
-          P.progress(65u32),
-          P.row([P.button("Save", 5u32), P.buttonWith("Delete", P.Danger, 6u32)])
+          C.header("Primitives", "30 typed controls"),
+          P.segments(["Primary", "Muted", "Danger"], 0u32, 1u32),
+          P.card([
+              P.input("Display name", "Pudu", 2u32),
+              P.toggle("Haptic Feedback", true, 3u32),
+              P.slider(0i32, 100i32, 10i32, 65i32, 4u32),
+              P.progress(65u32),
+              P.row([P.button("Save", 5u32), P.buttonWith("Delete", P.Danger, 6u32)])
+            ])
         ])
-      ])
     },
     Preview {
       slug: "native-flatlist",
       title: "FlatList",
+      description: "Bounded window recycling over 500 items with O(window) memory",
       platform: Emulator.Ios,
+      source: "import PuduLangFui.Native.Composites as C\nimport PuduLangFui.Native.Primitives as P\n\nfn view() -> N.Node \{\n  let feed = C.flatList(20u32, 500u32, 0u32, 6u32, 1u32, |idx: UInt32| (\n    \"item-\{idx\}\",\n    C.listRow(&C.ListItem\{key: \"item-\{idx\}\", title: \"Release #\{idx\}\", subtitle: \"Verified on iOS & Android\", badgeText: \"Live\"\}, 100u32 + idx)\n  ))\n  P.stack([C.header(\"Virtualized Feed\", \"500 items, bounded window\"), feed])\n\}",
       body: P.stack([C.header("Virtualized Feed", "500 items, bounded window"), feed])
     },
     Preview {
       slug: "native-composites",
       title: "Assistant",
+      description: "Agent conversation turns, reasoning cards, tool rows, and prompt bar",
       platform: Emulator.Android,
+      source: "import PuduLangFui.Native.Composites as C\nimport PuduLangFui.Native.Primitives as P\n\nfn view() -> N.Node \{\n  P.stack([\n    C.banner(\"Connected\", \"Native session active\", P.Primary),\n    C.agentTurn(\"Assistant\", \"All checks passed with zero diagnostics.\"),\n    C.reasoningCard(\"Verification\", \"15 suites passed across native and web layers.\"),\n    C.toolCallRow(\"build_app\", \"Done\", P.Primary),\n    C.promptBar(\"Ask a follow-up...\", \"\", 10u32, 11u32)\n  ])\n\}",
       body: P.stack([
-        C.banner("Connected", "Native session active", P.Primary),
-        C.agentTurn("Assistant", "All checks passed with zero diagnostics."),
-        C.reasoningCard("Verification", "15 suites passed across native and web layers."),
-        C.toolCallRow("build_app", "Done", P.Primary),
-        C.promptBar("Ask a follow-up...", "", 10u32, 11u32)
-      ])
+          C.banner("Connected", "Native session active", P.Primary),
+          C.agentTurn("Assistant", "All checks passed with zero diagnostics."),
+          C.reasoningCard("Verification", "15 suites passed across native and web layers."),
+          C.toolCallRow("build_app", "Done", P.Primary),
+          C.promptBar("Ask a follow-up...", "", 10u32, 11u32)
+        ])
     },
     Preview {
       slug: "native-emulator",
-      title: "Device Emulator",
+      title: "Interactive Player",
+      description: "Split-pane Pudu source, iOS/Android/Web frames, and live Event Console",
       platform: Emulator.Ios,
+      source: "import PuduLangFui.Native.Composites as C\nimport PuduLangFui.Native.Emulator as Emulator\nimport PuduLangFui.Native.Primitives as P\n\nfn view() -> N.Node \{\n  P.stack([\n    C.header(\"Live Device Frame\", \"Switch iOS, Android, Web, and Dark Mode\"),\n    P.card([\n      P.toggle(\"Reduce Motion\", false, 1u32),\n      P.slider(0i32, 100i32, 10i32, 60i32, 2u32),\n      P.stepper(1i32, 5i32, 1i32, 2i32, 3u32),\n      P.button(\"Trigger Event\", 4u32)\n    ])\n  ])\n\}",
       body: P.stack([
-        C.header("Live Device Frame", "Switch iOS, Android, and Dark Mode above"),
-        P.card([P.toggle("Reduce Motion", false, 1u32), P.button("Trigger Event", 2u32)])
-      ])
+          C.header("Live Device Frame", "Switch iOS, Android, Web, and Dark Mode"),
+          P.card([
+              P.toggle("Reduce Motion", false, 1u32),
+              P.slider(0i32, 100i32, 10i32, 60i32, 2u32),
+              P.stepper(1i32, 5i32, 1i32, 2i32, 3u32),
+              P.button("Trigger Event", 4u32)
+            ])
+        ])
     }
   ]
 }
@@ -182,7 +146,7 @@ fn main() -> () {
   let _ = Io.makeDirectory("website/docs/previews")
   let _ = Io.makeDirectory("website/.cache/previews")
   for item in previews() {
-    let html = Emulator.document(item.title, item.platform, &item.body)
+    let html = Emulator.playerDocument(item.title, item.description, item.source, item.platform, &item.body)
     let _ = Io.write("website/docs/previews/" + item.slug + ".html", html)
     let _ = Io.write("website/.cache/previews/" + item.slug + ".html", html)
   }
