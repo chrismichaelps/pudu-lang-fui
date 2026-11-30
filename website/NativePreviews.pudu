@@ -125,7 +125,7 @@ fn previews() -> Array[Preview] {
     Preview {
       slug: "native-emulator",
       title: "Interactive Player",
-      description: "Split-pane Pudu source, iOS/Android/Web frames, and live Event Console",
+      description: "Split-pane Pudu source, iOS/Android/Web frames, and live Events console",
       platform: Emulator.Ios,
       source: "import PuduLangFui.Native.Composites as C\nimport PuduLangFui.Native.Emulator as Emulator\nimport PuduLangFui.Native.Primitives as P\n\nfn view() -> N.Node \{\n  P.stack([\n    C.header(\"Live Device Frame\", \"Switch iOS, Android, Web, and Dark Mode\"),\n    P.card([\n      P.toggle(\"Reduce Motion\", false, 1u32),\n      P.slider(0i32, 100i32, 10i32, 60i32, 2u32),\n      P.stepper(1i32, 5i32, 1i32, 2i32, 3u32),\n      P.button(\"Trigger Event\", 4u32)\n    ])\n  ])\n\}",
       body: P.stack([
@@ -143,12 +143,12 @@ fn previews() -> Array[Preview] {
       title: "View & Surfaces Example",
       description: "Horizontal Row boxes with color and text, Toast overlays, Opacity, and 2D Canvas",
       platform: Emulator.Ios,
-      source: "import PuduLangFui.Native.Composites as C\nimport PuduLangFui.Native.Primitives as P\n\nfn view() -> N.Node \{\n  P.stack([\n    C.header(\"View Example\", \"Row boxes, Toast, Opacity, and 2D Canvas\"),\n    P.row([\n      P.box(\"#2563eb\", 8u32, 24u32, P.text(\"\")),\n      P.box(\"#dc2626\", 8u32, 24u32, P.text(\"\")),\n      P.text(\"Hello World!\")\n    ]),\n    P.toast(\"Keychain secret synced\", P.Primary),\n    P.opacity(65u32, P.card([P.muted(\"Composited at 65% opacity\")])),\n    P.canvas(240u32, 76u32, \"2D Vector Surface · 240x76\")\n  ])\n\}",
+      source: "import PuduLangFui.Native.Composites as C\nimport PuduLangFui.Native.Primitives as P\n\nfn view() -> N.Node \{\n  P.stack([\n    C.header(\"View Example\", \"Row boxes, Toast, Opacity, and 2D Canvas\"),\n    P.row([\n      P.box(\"var(--primary)\", 8u32, 24u32, P.text(\"\")),\n      P.box(\"var(--muted-fg)\", 8u32, 24u32, P.text(\"\")),\n      P.text(\"Hello World!\")\n    ]),\n    P.toast(\"Keychain secret synced\", P.Primary),\n    P.opacity(65u32, P.card([P.muted(\"Composited at 65% opacity\")])),\n    P.canvas(240u32, 76u32, \"2D Vector Surface · 240x76\")\n  ])\n\}",
       body: P.stack([
           C.header("View Example", "Row boxes, Toast, Opacity, and 2D Canvas"),
           P.row([
-              P.box("#2563eb", 8u32, 24u32, P.text("")),
-              P.box("#dc2626", 8u32, 24u32, P.text("")),
+              P.box("var(--primary)", 8u32, 24u32, P.text("")),
+              P.box("var(--muted-fg)", 8u32, 24u32, P.text("")),
               P.text("Hello World!")
             ]),
           P.toast("Keychain secret synced", P.Primary),

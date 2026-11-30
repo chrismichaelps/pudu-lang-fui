@@ -5,6 +5,18 @@ tags: [changelog]
 
 # Changelog
 
+## 2026-11-30 — Device player redesign with sandboxed screen runtime (#11)
+
+- Reworked `PuduLangFui.Native.Emulator` into a split pane: an editable `App.pudu` pane with gutter, build-time highlighting, an error banner, and an Events console, beside a stage with iOS, Android, and Web device chassis. Share, Copy, and Reset were removed.
+- The device screen is a sandboxed `<iframe sandbox="allow-scripts">` built by `screenDocument`, with its own control styles in the new `PuduLangFui.Constants.EmulatorScreen` and interaction runtime in `PuduLangFui.Constants.EmulatorRuntime`.
+- `PuduLangFui.Constants.EmulatorEngine` posts `pudu-host` config and render messages and receives `pudu-runtime` ready, rendered, and event messages. URL-hash sharing was removed.
+- Added `PuduLangFui.Constants.EmulatorIcons` for the inline SVG glyphs, and restyled `PuduLangFui.Constants.EmulatorAssets` for the new player shell and chassis.
+- Device power-on: a boot layer that assembles the Pudu logo — the stem rises, then the rounded bar sweeps in — before fading to the lock screen (about two seconds; skipped under reduced motion). The lock screen has a monochrome wallpaper, live date and time, and a "slide to open" track. Unlocking launches into the app, the power key locks again, and the engine logs `Device(locked|unlocked)`.
+- The status bar shows the viewer's local time, refreshed every 15 seconds. On iOS the time and icons center beside the island.
+- Danger buttons and toasts use a soft destructive tint, thin surfaces render as subtle cards, and only caption badges render as pills.
+- `test/PuduLangFui/Native/NativeTest.pudu` now runs 22 checks covering the sandboxed screen, the lock screen and live clock, the platform radiogroup, and the absence of share, copy, and reset controls.
+- On documentation pages the player gets a fixed 720px slot (780px and up to 70rem wide on screens 75rem and wider) and is excluded from the site's auto-height and centered-width preview rules (website/Finish.pudu marks player frames with data-player; website/template/public/main.css and main.js honor it).
+
 ## 2026-11-29 — Next-generation native surfaces and overlays (#9)
 
 - Added `Box(Str, UInt32, UInt32, Node)`, `Toast(Str, Role)`, `Opacity(UInt32, Node)`, and `Canvas(UInt32, UInt32, Str)` to `PuduLangFui.Native.Node` and typed builders (`box`, `toast`, `opacity`, `canvas`) to `PuduLangFui.Native.Primitives`.

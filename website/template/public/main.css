@@ -145,8 +145,11 @@ a:hover { text-decoration: none; }
 .fui-preview { display: block; inline-size: 100%; min-block-size: 18rem; margin-block: 24px; overflow: hidden; border: 1px solid var(--border); border-radius: 18px; background: var(--bg); }
 .fui-preview iframe, .fui-home iframe { display: block; inline-size: 100%; block-size: 100%; border: 0; background: transparent; }
 .fui-preview.is-canvas { position: relative; min-block-size: 0; }
+.fui-preview iframe[data-player] { block-size: 720px; }
+.fui-preview:has(iframe[data-player]) { border-radius: 14px; }
+@media (min-width: 75rem) { .fui-preview:has(iframe[data-player]) { inline-size: min(70rem, calc(100vw - var(--sidebar-width) - var(--affix-width) - 6rem)); } .fui-preview iframe[data-player] { block-size: 780px; } }
 .fui-preview.is-canvas iframe { position: absolute; inset: 0 auto auto 0; translate: none; transform-origin: 0 0; }
-@media (min-width: 62rem) { .fui-preview:not(.is-canvas) iframe { position: relative; inset-inline-start: 50%; inline-size: 48rem; translate: -50% 0; } }
+@media (min-width: 62rem) { .fui-preview:not(.is-canvas) iframe:not([data-player]) { position: relative; inset-inline-start: 50%; inline-size: 48rem; translate: -50% 0; } }
 
 .kind-landing .content { max-inline-size: none; }
 .layout-landing .main, .layout-landing .content { max-inline-size: none; padding: 0; }

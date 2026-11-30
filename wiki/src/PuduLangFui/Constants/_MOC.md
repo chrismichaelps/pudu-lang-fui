@@ -13,6 +13,9 @@ tags: [moc]
 - [[src/PuduLangFui/Constants/DrawerScript]] — The behavior of a drawer, as lines of script.
 - [[src/PuduLangFui/Constants/EmulatorAssets]] — Stylesheet for the split-pane native device player.
 - [[src/PuduLangFui/Constants/EmulatorEngine]] — Zero-dependency in-browser live Pudu UI player engine, parser, evaluator, and DOM projector.
+- [[src/PuduLangFui/Constants/EmulatorIcons]] — Inline SVG glyphs for the device status bar, Web address bar, and platform switcher.
+- [[src/PuduLangFui/Constants/EmulatorRuntime]] — The script that mounts and drives the tree inside the sandboxed device screen.
+- [[src/PuduLangFui/Constants/EmulatorScreen]] — Platform-adaptive control styles for the sandboxed screen.
 - [[src/PuduLangFui/Constants/Fonts]] — The default font stacks.
 - [[src/PuduLangFui/Constants/Hues]] — The hues of status colors, which never follow the brand.
 - [[src/PuduLangFui/Constants/LookBase]] — What every look relies on: initial values of composed variables, the default border color, and the animations.
