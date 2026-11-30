@@ -53,8 +53,11 @@ const NATIVE_LINK: (Str, Str) = (">Native</a>", ">Native<span class=\"fui-releas
 /// Where the page content starts; the navigation comes before it.
 const CONTENT_START: Str = "<main id=\"main\""
 
-/// The notice every Native page carries under its title.
-const NATIVE_NOTICE: Str = "<div class=\"fui-release-note\" role=\"note\"><span class=\"fui-release-note-icon\" aria-hidden=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg></span><div><p class=\"fui-release-note-title\">Native arrives in Pudu " + NATIVE_RELEASE + "</p><p>The iOS and Android kit needs the Pudu " + NATIVE_RELEASE + " compiler, which is not released yet. Until then, the previews on these pages run in the browser player.</p></div></div>"
+/// The banner every Native page carries under its title: the release it needs, beside two phones.
+const NATIVE_NOTICE: Str = "<div class=\"fui-release-note\" role=\"note\"><div class=\"fui-release-note-copy\"><p class=\"fui-release-note-title\">Native arrives in Pudu " + NATIVE_RELEASE + "</p><p>The iOS and Android kit needs the Pudu " + NATIVE_RELEASE + " compiler, which is not released yet. Until then, the previews on these pages run in the browser player.</p></div><div class=\"fui-release-note-art\" aria-hidden=\"true\"><span class=\"fui-release-phone is-back\"><b></b><b></b><b></b></span><span class=\"fui-release-phone is-front\"><i></i><b></b><b></b><b></b></span></div></div>"
+
+/// The Native page that introduces the section and carries its own release mark.
+const NATIVE_LANDING: Str = "index.html"
 
 /// The text before and after the first separator, or nothing without one.
 fn around(text: Str, separator: Str) -> Option[(Str, Str)] {
@@ -173,9 +176,9 @@ fn noticed(page: Str) -> Str {
 }
 
 /// A page with its samples colored, its previews in place, its assets versioned, and the Native section marked.
-fn finished(folder: Str, page: Str, version: Str) -> Str {
+fn finished(folder: Str, name: Str, page: Str, version: Str) -> Str {
   let marked = markedNative(page)
-  var done = paintedCode(if folder == "/native" { noticed(marked) } else { marked })
+  var done = paintedCode(if folder == "/native" && name != NATIVE_LANDING { noticed(marked) } else { marked })
 
   for (holder, attributes) in HOLDERS { done = embedded(done, holder, attributes) }
   for asset in ASSETS { done = done.replace(asset + "\"", asset + "?v=" + version + "\"") }
@@ -192,7 +195,7 @@ fn finishFolder(folder: Str, version: Str) -> Int {
     if name.endsWith(".html") {
       let path = directory + "/" + name
 
-      match Io.write(path, finished(folder, Result.unwrapOr(Io.read(path), ""), version)) {
+      match Io.write(path, finished(folder, name, Result.unwrapOr(Io.read(path), ""), version)) {
         case Ok(_) => {}
         case Err(problem) => {
           let _said = Io.writeErrorLine(path + ": " + problem)

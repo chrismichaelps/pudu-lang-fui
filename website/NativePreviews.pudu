@@ -159,6 +159,18 @@ fn previews() -> Array[Preview] {
   ]
 }
 
+/// The landing page's sample: one tree shown running on iOS and Android at once.
+fn showcaseTree() -> N.Node {
+  P.stack([
+      C.header("Hello, Pudu", "One tree. Two native platforms."),
+      P.card([
+          P.toggle("Notifications", true, 1u32),
+          P.segments(["Day", "Week", "Month"], 1u32, 2u32),
+          P.button("Get started", 3u32)
+        ])
+    ])
+}
+
 /// Writes every preview HTML file under both `website/docs/previews/` and `website/.cache/previews/`.
 fn main() -> () {
   let _ = Io.makeDirectory("website/docs/previews")
@@ -168,4 +180,8 @@ fn main() -> () {
     let _ = Io.write("website/docs/previews/" + item.slug + ".html", html)
     let _ = Io.write("website/.cache/previews/" + item.slug + ".html", html)
   }
+  let pair = showcaseTree()
+  let showcase = Emulator.showcaseDocument("Hello, Pudu", &pair)
+  let _ = Io.write("website/docs/previews/native-showcase.html", showcase)
+  let _ = Io.write("website/.cache/previews/native-showcase.html", showcase)
 }

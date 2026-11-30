@@ -27,6 +27,8 @@ export fn styles() -> Str
 export fn script() -> Str
 export fn document(title: Str, defaultPlatform: Platform, node: &N.Node) -> Str
 export fn playerDocument(title: Str, description: Str, source: Str, defaultPlatform: Platform, node: &N.Node) -> Str
+export fn showcase(title: Str, node: &N.Node) -> H.Node
+export fn showcaseDocument(title: Str, node: &N.Node) -> Str
 ```
 
 ### Linkage
@@ -42,6 +44,7 @@ export fn playerDocument(title: Str, description: Str, source: Str, defaultPlatf
 5. `footer` builds the bottom bar: the Events toggle with its count, the last event, the appearance button, and a sliding radiogroup switcher for iOS, Android, and Web.
 6. `player` assembles the header (title, description, and a device readout such as "iOS · 393 × 852"), the split body (code pane and stage), and the footer. The header has no info, Copy, Share, or Reset buttons.
 7. `frame` builds the stage and footer without the code pane, for standalone previews. `document` and `playerDocument` wrap these in complete pages, and `styles` and `script` expose the player stylesheet and engine.
+8. `showcase` renders the same node on an iOS and an Android device side by side, each already unlocked (`data-locked="false"`) with the boot layer off (`data-boot="off"`) and no editor or footer. `showcaseDocument` wraps it in a complete page. The Native landing page uses both.
 8. On iOS and Android, `device` opens on a brief boot layer. The boot layer assembles the Pudu logo — the stem rises, then the rounded bar sweeps in — before fading to the lock screen (about two seconds; skipped under reduced motion). The lock screen has a monochrome wallpaper, the live date and time (centered on iOS, left-aligned and stacked hour over minute on Android), and a horizontal "slide to open" track. Dragging the thumb past about 72% of the track, tapping it, or pressing Enter or Space on it unlocks the device with a launch animation into the app. Clicking the device's power key locks it again. The root carries `data-locked="true"` until the first unlock. Web loads straight to the app. Motion respects `prefers-reduced-motion`.
 
 ## Negative Logic (Prohibited Paths)
@@ -70,6 +73,9 @@ export fn playerDocument(title: Str, description: Str, source: Str, defaultPlatf
 
 - **Q:** Why render the screen at the device's logical size and scale it into the bezel, rather than sizing controls for the small bezel?
   **A:** Rendering at logical size and scaling the result gives real-device proportions for free on every platform: fonts, the island or camera, touch targets, and status icons keep their true relative sizes. It also keeps one control stylesheet that matches the platform specifications, with no second set of shrunken values to maintain. _Rejected:_ hand-shrinking each control's dimensions for the bezel, which would drift from the platform specifications and need a separate sheet per scale.
+
+- **Q:** Why does the Native landing show two live devices instead of illustrations?
+  **A:** Two live devices prove that one tree renders natively on both platforms, and they use the same player the documentation uses, so the claim is checked on every build rather than drawn. _Rejected:_ static illustrations, which cannot show the tree responding on both platforms and drift from the renderer.
 
 ## Referenced by
 

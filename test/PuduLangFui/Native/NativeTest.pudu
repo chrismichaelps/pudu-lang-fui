@@ -73,6 +73,7 @@ fn main() -> Int {
   let sampleCode = "fn view() -> N.Node \{\n  P.button(\"Compose\", 1u32)\n\}"
   let splitHtml = Emulator.playerDocument("Inbox", "Interactive split preview", sampleCode, Emulator.Web, &demo)
   let screenHtml = Emulator.screenDocument(Emulator.Web, &demo)
+  let pairHtml = Emulator.showcaseDocument("Pair", &demo)
   let unsafeHtml = Emulator.playerDocument("Safe", "Escaping check", "<script>alert(1)</script>", Emulator.Ios, &demo)
   let checks = Test.suite("Native", &[
       Test.that("flatList materializes bounded window slice", checkFlatListWindow()),
@@ -90,6 +91,7 @@ fn main() -> Int {
       Test.that("device screen runs in a sandboxed frame", splitHtml.contains("data-fui-runtime") && splitHtml.contains("sandbox=\"allow-scripts\"") && splitHtml.contains("srcdoc=")),
       Test.that("screen document carries platform, runtime bridge, and projected tree", screenHtml.contains("data-platform=\"web\"") && screenHtml.contains("pudu-runtime") && screenHtml.contains("Compose")),
       Test.that("device powers on to a lock screen with a live clock and slide to open", html.contains("data-locked=\"true\"") && html.contains("data-fui-lock") && html.contains("data-fui-slide-thumb") && html.contains("data-fui-clock") && html.contains("data-fui-boot")),
+      Test.that("showcase runs one tree on unlocked iOS and Android devices", pairHtml.contains("data-fui-showcase") && pairHtml.contains("data-platform=\"ios\"") && pairHtml.contains("data-platform=\"android\"") && pairHtml.contains("data-locked=\"false\"") && !pairHtml.contains("data-fui-editor=\"1\"")),
       Test.that("platform switcher exposes a radiogroup with a sliding thumb", html.contains("role=\"radiogroup\"") && html.contains("data-fui-emu-thumb") && html.contains("aria-checked=\"true\"")),
       Test.that("split player embeds PuduPlayerEngine API", splitHtml.contains("PuduPlayerEngine") && splitHtml.contains("updateFiles") && splitHtml.contains("sendCodeChanges") && splitHtml.contains("addStateListener") && splitHtml.contains("addLogListener")),
       Test.that("split player includes collapsible Event Console drawer", splitHtml.contains("data-fui-console") && splitHtml.contains("data-fui-console-count") && splitHtml.contains("data-console-clear") && splitHtml.contains("data-console-toggle")),

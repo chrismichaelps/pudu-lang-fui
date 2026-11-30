@@ -357,6 +357,25 @@ export fn frame(title: Str, defaultPlatform: Platform, node: &N.Node) -> H.Node 
     ])
 }
 
+/// One already-unlocked device for the showcase, without boot, lock, or controls.
+fn showcaseDevice(title: Str, platform: Platform, node: &N.Node) -> H.Node {
+  H.div()
+    .data("fui-emulator", "1")
+    .data("platform", platformName(platform))
+    .data("theme", "light")
+    .data("locked", "false")
+    .data("boot", "off")
+    .holding([H.div().data("fui-stage", "1").holding([device(title, platform, node)])])
+}
+
+/// The same `node` running side by side on an iOS and an Android device.
+export fn showcase(title: Str, node: &N.Node) -> H.Node {
+  H.div().data("fui-showcase", "1").holding([
+      showcaseDevice(title, Ios, node),
+      showcaseDevice(title, Android, node)
+    ])
+}
+
 /// Split-pane live player pairing editable `App.pudu` source with a live iOS, Android, or Web device.
 export fn player(title: Str, description: Str, source: Str, defaultPlatform: Platform, node: &N.Node) -> H.Node {
   let header = H.div().data("fui-player-header", "1").holding([
@@ -403,4 +422,9 @@ export fn document(title: Str, defaultPlatform: Platform, node: &N.Node) -> Str 
 /// Complete standalone HTML document showcasing editable `source` and live `node` inside the split-pane player.
 export fn playerDocument(title: Str, description: Str, source: Str, defaultPlatform: Platform, node: &N.Node) -> Str {
   page(title, player(title, description, source, defaultPlatform, node))
+}
+
+/// Complete standalone HTML document showing `node` on an iOS and an Android device side by side.
+export fn showcaseDocument(title: Str, node: &N.Node) -> Str {
+  page(title, showcase(title, node))
 }
