@@ -5,6 +5,12 @@ tags: [changelog]
 
 # Changelog
 
+## 2026-11-30 — Native landing and device banner (#17)
+
+- The Native overview opens with a hero (an eyebrow carrying the 0.1.4 tag, a headline, two actions, and a lineup of Web, iOS, Android, and Tablet wireframes) followed by a feature row.
+- A "Write it once" section runs one tree on live iOS and Android devices through `Emulator.showcase`. `website/NativePreviews.pudu` writes `previews/native-showcase.html` with `Emulator.showcaseDocument`.
+- The 0.1.4 notice on other Native pages is now a banner with two tilted phone outlines. The landing page skips it (`website/Finish.pudu` and `website/template/public/main.css`).
+
 ## 2026-11-30 — Device player at true device scale (#13)
 
 - The device screen is laid out at the device's logical size and scaled into the bezel, as a screenshot of a real device is: iOS 393×845 points at 0.707, Android 412×891 dp at 0.684, and Web unscaled. A `[data-fui-logical]` layer holds the screen frame, lock screen, status bar, home indicator, and boot layer, so controls, fonts, the island or camera, and status icons keep real-device proportions. Safe-area insets are 54/34 (iOS) and 38/24 (Android) logical units, and lock-screen dragging converts pointer distance by the fit scale times the logical scale.

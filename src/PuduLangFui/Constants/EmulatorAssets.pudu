@@ -133,3 +133,8 @@ export const PLAYER_STYLES: Str =
   + "@keyframes logo-out\{to\{opacity:0;transform:scale(.86)\}\}\n"
   + "[data-fui-emulator][data-platform=\"web\"] [data-fui-boot]\{display:none\}\n"
   + "@media (prefers-reduced-motion:reduce)\{[data-fui-lock-wall],[data-fui-slide-label],[data-fui-boot],[data-fui-boot] svg,[data-fui-logo-stem],[data-fui-logo-bar]\{animation:none\}[data-fui-boot]\{display:none\}\}\n"
+  + "[data-fui-showcase]\{display:flex;justify-content:center;align-items:stretch;gap:40px;height:100%;padding:8px 16px\}\n"
+  + "[data-fui-showcase] [data-fui-emulator]\{flex:0 1 330px;min-width:0;height:100%\}\n"
+  + "[data-fui-showcase] [data-fui-stage]\{border:0;background:none;padding:12px\}\n"
+  + "[data-fui-emulator][data-boot=\"off\"] [data-fui-boot]\{display:none\}\n"
+  + "@media (max-width:640px)\{[data-fui-showcase]\{gap:8px;padding:4px\}\}\n"
