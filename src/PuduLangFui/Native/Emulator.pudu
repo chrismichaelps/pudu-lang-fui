@@ -1,9 +1,12 @@
-/** @Fui.Native.Emulator — interactive split-pane live browser device player for Native.Node trees */
+/** @Fui.Native.Emulator — split-pane live player rendering Native.Node trees inside a sandboxed device screen */
 module PuduLangFui.Native.Emulator
 
 import Std.Html.Build as H
 import PuduLangFui.Constants.EmulatorAssets as Assets
 import PuduLangFui.Constants.EmulatorEngine as Engine
+import PuduLangFui.Constants.EmulatorIcons as Icons
+import PuduLangFui.Constants.EmulatorRuntime as Runtime
+import PuduLangFui.Constants.EmulatorScreen as Screen
 import PuduLangFui.Native.Node as N
 import PuduLangFui.Utils.Paint as Paint
 
@@ -166,37 +169,122 @@ export fn project(node: &N.Node) -> H.Node {
   }
 }
 
-/// Platform switcher segmented bar for Android, iOS, and Web.
-fn platformBar(plat: Str) -> H.Node {
-  let andActive = if plat == "android" { "true" } else { "false" }
-  let iosActive = if plat == "ios" { "true" } else { "false" }
-  let webActive = if plat == "web" { "true" } else { "false" }
-  H.div().data("fui-emu-bar", "1").holding([
-      H.tag("button").at("type", "button").data("emu-platform", "android").data("active", andActive).says("Android"),
-      H.tag("button").at("type", "button").data("emu-platform", "ios").data("active", iosActive).says("iOS"),
-      H.tag("button").at("type", "button").data("emu-platform", "web").data("active", webActive).says("Web")
+/// Device readout shown in the player header for a platform.
+fn deviceLabel(platform: Platform) -> Str {
+  match platform {
+    case Ios => "iOS · 393 × 852"
+    case Android => "Android · 412 × 915"
+    case Web => "Web · responsive"
+  }
+}
+
+/// Position of a platform in the switcher, driving the sliding thumb.
+fn platformIndex(platform: Platform) -> Int {
+  match platform {
+    case Ios => 0
+    case Android => 1
+    case Web => 2
+  }
+}
+
+/// One switcher option pairing a glyph with its platform label.
+fn platformOption(token: Str, label: Str, glyph: Str, active: Platform) -> H.Node {
+  let on = if token == platformName(active) { "true" } else { "false" }
+  H.tag("button")
+    .at("type", "button")
+    .at("role", "radio")
+    .at("aria-checked", on)
+    .data("emu-platform", token)
+    .data("active", on)
+    .raw(glyph + "<span>" + label + "</span>")
+}
+
+/// Sliding segmented switcher choosing the iOS, Android, or Web preview target.
+fn platformBar(active: Platform) -> H.Node {
+  H.div()
+    .data("fui-emu-bar", "1")
+    .at("role", "radiogroup")
+    .at("aria-label", "Preview platform")
+    .at("style", "--i:{platformIndex(active)}")
+    .holding([
+      H.tag("span").data("fui-emu-thumb", "1"),
+      platformOption("ios", "iOS", Icons.PHONE_PILL, active),
+      platformOption("android", "Android", Icons.PHONE_DOT, active),
+      platformOption("web", "Web", Icons.WINDOW, active)
     ])
 }
 
-/// Device bezel hosting the status bar, web chrome bar, navigation bar, projected viewport, and home indicator.
-fn deviceChassis(title: Str, node: &N.Node) -> H.Node {
-  let dots = H.div().data("fui-web-dots", "1").holding([H.tag("span"), H.tag("span"), H.tag("span")])
-  let webBar = H.div().data("fui-web-bar", "1").holding([dots, H.div().data("fui-web-url", "1").says("pudu://preview/" + title.toLower().replace(" ", "-"))])
-  let statusBar = H.div().data("fui-status-bar", "1").holding([
-      H.tag("span").says("9:41"),
-      H.div().data("fui-notch", "1"),
-      H.tag("span").says("5G 100%")
+/// Appearance button flipping the chrome and the device screen between light and dark.
+fn themeButton() -> H.Node {
+  H.tag("button")
+    .at("type", "button")
+    .at("aria-label", "Toggle dark appearance")
+    .at("aria-pressed", "false")
+    .data("fui-theme-btn", "1")
+    .data("emu-theme", "toggle")
+    .raw(Icons.SUN + Icons.MOON)
+}
+
+/// Standalone document loaded into the sandboxed screen: control styles, the projected tree, and the runtime.
+export fn screenDocument(platform: Platform, node: &N.Node) -> Str {
+  let screenRoot = H.html().at("lang", "en").data("platform", platformName(platform)).data("theme", "light").holding([
+      H.head().holding([
+          H.meta().at("charset", "utf-8"),
+          H.meta().name("viewport").at("content", "width=device-width, initial-scale=1"),
+          H.style().raw(Screen.SCREEN_STYLES)
+        ]),
+      H.body().holding([
+          H.div().at("id", "inset").at("aria-hidden", "true"),
+          H.tag("main").at("id", "app").holding([project(node)]),
+          H.script().raw(Runtime.RUNTIME_SCRIPT)
+        ])
     ])
-  H.div().data("fui-phone", "1").holding([
-      webBar,
-      statusBar,
-      H.div().data("fui-nav-bar", "1").says(title),
-      H.div().data("fui-viewport", "1").holding([project(node)]),
-      H.div().data("fui-home-bar", "1")
+  H.document(&screenRoot)
+}
+
+/// Lock screen shown when the device powers on: wallpaper, live clock, and a horizontal slide to open the app.
+fn lockScreen() -> H.Node {
+  let slider = H.div().data("fui-slide", "1").holding([
+      H.tag("span").data("fui-slide-label", "1").says("slide to open"),
+      H.tag("button").at("type", "button").at("aria-label", "Open the app").data("fui-slide-thumb", "1").raw(Icons.ARROW)
+    ])
+  H.div().data("fui-lock", "1").holding([
+      H.div().data("fui-lock-wall", "1").at("aria-hidden", "true"),
+      H.div().data("fui-lock-clock", "1").holding([
+          H.div().data("fui-lock-date", "1"),
+          H.div().data("fui-lock-time", "1").says("9:41")
+        ]),
+      slider
     ])
 }
 
-/// Live-editable, line-numbered, syntax-highlighted `App.pudu` code pane with diagnostic banner and Event Console.
+/// Device chassis: hardware keys, status bar, browser chrome, and the sandboxed screen frame.
+fn device(title: Str, platform: Platform, node: &N.Node) -> H.Node {
+  let slug = title.toLower().replace(" ", "-")
+  let status = H.div().data("fui-status-bar", "1").at("aria-hidden", "true").holding([
+      H.tag("span").data("fui-clock", "1").says("9:41"),
+      H.tag("span").data("fui-island", "1"),
+      H.tag("span").data("fui-status-icons", "1").raw(Icons.SIGNAL + Icons.WIFI + Icons.BATTERY)
+    ])
+  let webBar = H.div().data("fui-web-bar", "1").at("aria-hidden", "true").holding([
+      H.div().data("fui-web-dots", "1").holding([H.tag("span"), H.tag("span"), H.tag("span")]),
+      H.div().data("fui-web-url", "1").raw(Icons.LOCK + "<span>localhost/" + slug + "</span>")
+    ])
+  let screen = H.tag("iframe")
+    .data("fui-runtime", "1")
+    .at("title", title + " screen")
+    .at("sandbox", "allow-scripts")
+    .at("srcdoc", screenDocument(platform, node))
+  H.div().data("fui-device", "1").holding([
+      H.tag("span").data("fui-hw", "action"),
+      H.tag("span").data("fui-hw", "vol-up"),
+      H.tag("span").data("fui-hw", "vol-down"),
+      H.tag("span").data("fui-hw", "power"),
+      H.div().data("fui-screen", "1").holding([screen, lockScreen(), status, webBar, H.div().data("fui-home-bar", "1"), H.div().data("fui-boot", "1").at("aria-hidden", "true").raw(Icons.LOGO)])
+    ])
+}
+
+/// Live-editable, line-numbered, syntax-highlighted `App.pudu` pane with diagnostic banner and event console.
 fn codePane(source: Str) -> H.Node {
   let lines = source.split("\n")
   var gutterLines: Array[Str] = []
@@ -208,7 +296,6 @@ fn codePane(source: Str) -> H.Node {
   let highlight = H.tag("pre").data("fui-code-highlight", "1").at("aria-hidden", "true").raw(Paint.paint("pudu", source) + "\n")
   let editor = H.tag("textarea")
     .data("fui-editor", "1")
-    .data("init-source", source)
     .at("spellcheck", "false")
     .at("autocapitalize", "off")
     .at("autocomplete", "off")
@@ -219,107 +306,93 @@ fn codePane(source: Str) -> H.Node {
       H.div().data("fui-editor-stack", "1").holding([highlight, editor])
     ])
   let consoleHead = H.div().data("fui-console-head", "1").holding([
-      H.tag("span").says("Event Console"),
-      H.div().data("fui-console-btns", "1").holding([
-          H.tag("button").at("type", "button").data("console-clear", "1").says("Clear")
-        ])
+      H.tag("span").says("Events"),
+      H.tag("button").at("type", "button").data("console-clear", "1").says("Clear")
     ])
-  let initialLog = H.div().data("fui-log-row", "1").holding([H.tag("span").data("fui-log-msg", "1").says("Edit App.pudu for live preview or interact with device controls.")])
   let consoleDrawer = H.div().data("fui-console", "1").data("collapsed", "true").holding([
       consoleHead,
-      H.div().data("fui-console-list", "1").holding([initialLog])
+      H.div().data("fui-console-list", "1").holding([
+          H.div().data("fui-log-row", "1").says("Interact with the device to record events.")
+        ])
     ])
   H.div().data("fui-code-pane", "1").holding([
+      H.div().data("fui-file-tabs", "1").holding([H.tag("span").data("fui-file-tab", "1").says("App.pudu")]),
       editorWrap,
       H.div().data("fui-error-banner", "1").at("role", "alert"),
       consoleDrawer
     ])
 }
 
-/// Interactive standalone device emulator frame wrapping `node`.
+/// Footer pairing live status and events with the appearance button and platform switcher.
+fn footer(platform: Platform, withConsole: Bool) -> H.Node {
+  let status = H.tag("span").data("fui-status-pill", "1").says("Live")
+  let console = H.tag("button")
+    .at("type", "button")
+    .at("aria-expanded", "false")
+    .data("fui-tool-btn", "1")
+    .data("console-toggle", "1")
+    .holding([H.tag("span").says("Events"), H.tag("span").data("fui-console-count", "1").says("0")])
+  let left = if withConsole { [status, console] } else { [status] }
+  H.div().data("fui-player-footer", "1").holding([
+      H.div().data("fui-footer-left", "1").holding(left.concat([H.div().data("fui-emu-log", "1").says("Ready")])),
+      H.div().data("fui-footer-right", "1").holding([themeButton(), platformBar(platform)])
+    ])
+}
+
+/// Interactive standalone device preview wrapping `node`.
 export fn frame(title: Str, defaultPlatform: Platform, node: &N.Node) -> H.Node {
-  let plat = platformName(defaultPlatform)
-  H.div().data("fui-emulator", "1").data("platform", plat).data("theme", "light").holding([
+  H.div().data("fui-emulator", "1").data("platform", platformName(defaultPlatform)).data("theme", "light").data("locked", "true").holding([
       H.div().data("fui-standalone", "1").holding([
-          H.div().data("fui-footer-right", "1").holding([
-              H.tag("button").at("type", "button").data("fui-theme-pill", "1").data("emu-theme", "toggle").at("aria-label", "Toggle dark mode"),
-              platformBar(plat)
-            ]),
-          deviceChassis(title, node),
-          H.div().data("fui-emu-log", "1").says("Interact with controls to inspect live mobile events.")
+          H.div().data("fui-stage", "1").holding([device(title, defaultPlatform, node)]),
+          footer(defaultPlatform, false)
         ])
     ])
 }
 
-/// Interactive split-pane live player pairing editable `App.pudu` source, Event Console, and live iOS/Android/Web preview.
+/// Split-pane live player pairing editable `App.pudu` source with a live iOS, Android, or Web device.
 export fn player(title: Str, description: Str, source: Str, defaultPlatform: Platform, node: &N.Node) -> H.Node {
-  let plat = platformName(defaultPlatform)
   let header = H.div().data("fui-player-header", "1").holding([
       H.div().data("fui-player-meta", "1").holding([
           H.tag("span").data("fui-player-title", "1").says(title),
-          H.tag("span").data("fui-info-btn", "1").at("title", description).says("i"),
-          H.tag("button").at("type", "button").data("fui-tool-btn", "1").data("emu-copy", "1").says("Copy"),
-          H.tag("button").at("type", "button").data("fui-tool-btn", "1").data("emu-share", "1").says("Share"),
-          H.tag("button").at("type", "button").data("fui-tool-btn", "1").data("emu-reset", "1").says("Reset")
+          H.tag("span").data("fui-player-desc", "1").says(description)
         ]),
-      H.div().data("fui-header-right", "1").holding([
-          H.tag("span").data("fui-brand", "1").holding([H.tag("span").data("fui-brand-mark", "1"), H.tag("span").says("Pudu")])
-        ])
+      H.tag("span").data("fui-device-readout", "1").says(deviceLabel(defaultPlatform))
     ])
   let split = H.div().data("fui-player-split", "1").holding([
       codePane(source),
-      H.div().data("fui-stage", "1").holding([deviceChassis(title, node)])
+      H.div().data("fui-stage", "1").holding([device(title, defaultPlatform, node)])
     ])
-  let footer = H.div().data("fui-player-footer", "1").holding([
-      H.div().data("fui-footer-left", "1").holding([
-          H.tag("span").data("fui-status-pill", "1").says("Live"),
-          H.tag("span").data("fui-line-count", "1").says("App.pudu"),
-          H.tag("button").at("type", "button").data("fui-tool-btn", "1").data("console-toggle", "1").holding([
-              H.tag("span").says("Console"),
-              H.tag("span").data("fui-console-count", "1").says("0")
-            ]),
-          H.div().data("fui-emu-log", "1").says("Edit App.pudu or interact with controls.")
-        ]),
-      H.div().data("fui-footer-right", "1").holding([
-          H.tag("button").at("type", "button").data("fui-theme-pill", "1").data("emu-theme", "toggle").at("aria-label", "Toggle dark mode"),
-          platformBar(plat)
-        ])
-    ])
-  H.div().data("fui-emulator", "1").data("platform", plat).data("theme", "light").holding([
-      H.div().data("fui-player", "1").holding([header, split, footer])
+  H.div().data("fui-emulator", "1").data("platform", platformName(defaultPlatform)).data("theme", "light").data("locked", "true").holding([
+      H.div().data("fui-player", "1").holding([header, split, footer(defaultPlatform, true)])
     ])
 }
 
-/// Self-contained CSS styling the split-pane player and iOS, Android, and Web device frames.
+/// Stylesheet for the player shell and device chassis.
 export fn styles() -> Str { Assets.PLAYER_STYLES }
 
-/// Zero-dependency in-browser live engine script powering live editing, parsing, projection, and Event Console.
+/// Player engine driving the editor, evaluator, console, and screen bridge.
 export fn script() -> Str { Engine.ENGINE_SCRIPT }
 
-/// Complete standalone HTML document showcasing `node` inside the compact device frame.
-export fn document(title: Str, defaultPlatform: Platform, node: &N.Node) -> Str {
-  let page = H.html().at("lang", "en").holding([
+/// Standalone HTML page around one rendered body.
+fn page(title: Str, body: H.Node) -> Str {
+  let root = H.html().at("lang", "en").holding([
       H.head().holding([
           H.meta().at("charset", "utf-8"),
           H.meta().name("viewport").at("content", "width=device-width, initial-scale=1"),
           H.tag("title").says(title),
           H.style().raw(styles())
         ]),
-      H.body().holding([frame(title, defaultPlatform, node), H.script().raw(script())])
+      H.body().holding([body, H.script().raw(script())])
     ])
-  H.document(&page)
+  H.document(&root)
+}
+
+/// Complete standalone HTML document showcasing `node` inside the device preview.
+export fn document(title: Str, defaultPlatform: Platform, node: &N.Node) -> Str {
+  page(title, frame(title, defaultPlatform, node))
 }
 
 /// Complete standalone HTML document showcasing editable `source` and live `node` inside the split-pane player.
 export fn playerDocument(title: Str, description: Str, source: Str, defaultPlatform: Platform, node: &N.Node) -> Str {
-  let page = H.html().at("lang", "en").holding([
-      H.head().holding([
-          H.meta().at("charset", "utf-8"),
-          H.meta().name("viewport").at("content", "width=device-width, initial-scale=1"),
-          H.tag("title").says(title),
-          H.style().raw(styles())
-        ]),
-      H.body().holding([player(title, description, source, defaultPlatform, node), H.script().raw(script())])
-    ])
-  H.document(&page)
+  page(title, player(title, description, source, defaultPlatform, node))
 }

@@ -57,7 +57,7 @@ function fit(frame) {
   holder.style.height = page.documentElement.scrollHeight + "px";
 }
 
-document.querySelectorAll(".fui-preview iframe, .fui-home iframe").forEach(function (frame) {
+document.querySelectorAll(".fui-preview iframe:not([data-player]), .fui-home iframe").forEach(function (frame) {
   frame.addEventListener("load", function () {
     fit(frame);
     setTimeout(function () { fit(frame); }, 300);
@@ -76,7 +76,7 @@ document.querySelectorAll(".toc .has-children > a").forEach(function (link) {
 });
 
 new MutationObserver(function () {
-  document.querySelectorAll(".fui-preview iframe, .fui-home iframe").forEach(fit);
+  document.querySelectorAll(".fui-preview iframe:not([data-player]), .fui-home iframe").forEach(fit);
 }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
 addEventListener("resize", function () {
