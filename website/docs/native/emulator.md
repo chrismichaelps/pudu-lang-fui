@@ -40,9 +40,11 @@ The player has three regions.
 | Left pane | An `App.pudu` file tab, a live editor with line numbers and syntax highlighting, an error banner that shows line diagnostics, and a collapsible Events console. |
 | Right pane | A stage holding the device chassis and the screen. |
 
-The chassis depends on the platform. iOS draws a rounded body with a dynamic island and side keys. Android draws a body with a punch-hole camera. Web draws a browser window with an address bar. The screen is a sandboxed frame (`<iframe sandbox="allow-scripts">`) built by `Emulator.screenDocument(platform, &node)`. The frame is scaled to fit the stage.
+The chassis depends on the platform. iOS draws a rounded body with a dynamic island and side keys. Android draws a body with a punch-hole camera. Web draws a browser window with an address bar. The screen is a sandboxed frame (`<iframe sandbox="allow-scripts">`) built by `Emulator.screenDocument(platform, &node)`.
 
-The footer holds the live status with the last render time, an Events toggle with an event count, the last logged event, an appearance button, and a sliding platform switcher for iOS, Android, and Web. The switcher accepts arrow keys. The appearance button starts from the theme of the docs page.
+The screen is laid out at the device's logical size and scaled into the bezel, the way a screenshot of a real device is. iOS is 393 × 845 points scaled by 0.707, Android is 412 × 891 dp scaled by 0.684, and Web is unscaled. A `[data-fui-logical]` layer holds the screen frame, lock screen, status bar, home indicator, and boot layer. Controls, fonts, the island or camera, and status icons therefore keep their real-device proportions. For example, the Android slider handle is a 4 × 44 dp Material handle on a 16 dp track.
+
+The footer holds an Events toggle with an event count, the last logged event, an appearance button, and a sliding platform switcher for iOS, Android, and Web. Diagnostics appear in the editor's error banner. The switcher accepts arrow keys. The appearance button starts from the theme of the docs page.
 
 Controls use the neutral default palette of the create page in both light and dark appearance. Danger buttons use a soft destructive tint so screens stay within the black-and-white palette.
 

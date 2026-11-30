@@ -23,7 +23,7 @@ export const PLAYER_STYLES: Str
 
 ## Algorithm
 
-Defines custom properties on the player root for surfaces, borders, text, the danger color, and the syntax palette. Layout uses logical properties. The stylesheet defines the header and meta row, the split body, the editor overlay with gutter, the error banner, the collapsible Events drawer, the status pill, the footer, the switcher thumb positioned by `--i`, the appearance button, and the device chassis with its hardware keys, island, punch-hole, status bar, and web bar. On iOS the status bar centers its time and icons in the two areas beside the island. The boot and lock layers use the chassis tokens and drop their motion under `prefers-reduced-motion`. A `data-theme="dark"` block on the player root redefines the same tokens.
+Defines custom properties on the player root for surfaces, borders, text, the danger color, and the syntax palette. Layout uses logical properties. The stylesheet defines the header and meta row, the split body, the editor overlay with gutter, the error banner, the collapsible Events drawer, the footer, the switcher thumb positioned by `--i`, the appearance button, and the device chassis with its hardware keys, island, punch-hole, status bar, and web bar. On iOS the status bar centers its time and icons in the two areas beside the island. The device's `[data-fui-logical]` layer is sized at the platform's logical dimensions and scaled into the bezel, so the status bar, home indicator, island or camera, boot, and lock layers keep real-device proportions. The boot and lock layers use the chassis tokens and drop their motion under `prefers-reduced-motion`. A `data-theme="dark"` block on the player root redefines the same tokens.
 
 ## Negative Logic (Prohibited Paths)
 
