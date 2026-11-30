@@ -246,3 +246,15 @@ a:hover { text-decoration: none; }
   .fui-design-inspector { border-inline-start: 0; border-block-start: 1px solid var(--border); }
   .fui-design-sections { overflow: visible; }
 }
+
+/* The release a section needs, beside its name in the navigation. */
+.fui-release-tag { display: inline-flex; align-items: center; block-size: 18px; margin-inline-start: 6px; padding-inline: 6px; border-radius: 999px; font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; line-height: 1; letter-spacing: 0; color: var(--text-muted); background: var(--bg-muted); box-shadow: inset 0 0 0 1px var(--border); vertical-align: 1px; }
+.toc a.active .fui-release-tag, .toc a[aria-current] .fui-release-tag { color: var(--text); }
+@media (max-width: 62rem) { .navbar .fui-release-tag { display: none; } }
+
+/* The notice a section carries until the release it needs ships. */
+.fui-release-note { display: flex; gap: 12px; align-items: flex-start; margin-block: 16px 28px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-subtle); }
+.fui-release-note-icon { display: grid; place-items: center; flex: none; inline-size: 28px; block-size: 28px; border-radius: 8px; color: var(--text); background: var(--bg-muted); box-shadow: inset 0 0 0 1px var(--border); }
+.fui-release-note-icon svg { fill: none; }
+.fui-release-note p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--text-muted); }
+.fui-release-note .fui-release-note-title { margin-block-end: 2px; font-size: 14px; font-weight: 600; color: var(--text); }

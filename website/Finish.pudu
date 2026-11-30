@@ -44,6 +44,18 @@ const TREE_REVEAL: Str = "active.scrollIntoView(\{ block: \"center\" \});"
 /// A reveal that scrolls only the tree.
 const TREE_SCROLL: Str = "var box = toc.closest(\".sidebar-inner\"); box.scrollTop += active.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2;"
 
+/// The Pudu release the Native kit needs.
+const NATIVE_RELEASE: Str = "0.1.4"
+
+/// How the navigation names the Native section, and what marks it with its release.
+const NATIVE_LINK: (Str, Str) = (">Native</a>", ">Native<span class=\"fui-release-tag\" title=\"Available in Pudu " + NATIVE_RELEASE + "\">" + NATIVE_RELEASE + "</span></a>")
+
+/// Where the page content starts; the navigation comes before it.
+const CONTENT_START: Str = "<main id=\"main\""
+
+/// The notice every Native page carries under its title.
+const NATIVE_NOTICE: Str = "<div class=\"fui-release-note\" role=\"note\"><span class=\"fui-release-note-icon\" aria-hidden=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg></span><div><p class=\"fui-release-note-title\">Native arrives in Pudu " + NATIVE_RELEASE + "</p><p>The iOS and Android kit needs the Pudu " + NATIVE_RELEASE + " compiler, which is not released yet. Until then, the previews on these pages run in the browser player.</p></div></div>"
+
 /// The text before and after the first separator, or nothing without one.
 fn around(text: Str, separator: Str) -> Option[(Str, Str)] {
   let parts = text.split(separator)
@@ -144,9 +156,26 @@ fn assetVersion() -> Str {
   show(total)
 }
 
-/// A page with its samples colored, its previews in place, and its assets versioned.
-fn finished(page: Str, version: Str) -> Str {
-  var done = paintedCode(page)
+/// A page whose navigation marks the Native section with the release it needs.
+fn markedNative(page: Str) -> Str {
+  match around(page, CONTENT_START) {
+    case Some((navigation, content)) => navigation.replace(NATIVE_LINK[0], NATIVE_LINK[1]) + CONTENT_START + content
+    case None => page
+  }
+}
+
+/// A Native page with the release notice under its title.
+fn noticed(page: Str) -> Str {
+  match around(page, "</h1>") {
+    case Some((before, after)) => before + "</h1>" + NATIVE_NOTICE + after
+    case None => page
+  }
+}
+
+/// A page with its samples colored, its previews in place, its assets versioned, and the Native section marked.
+fn finished(folder: Str, page: Str, version: Str) -> Str {
+  let marked = markedNative(page)
+  var done = paintedCode(if folder == "/native" { noticed(marked) } else { marked })
 
   for (holder, attributes) in HOLDERS { done = embedded(done, holder, attributes) }
   for asset in ASSETS { done = done.replace(asset + "\"", asset + "?v=" + version + "\"") }
@@ -163,7 +192,7 @@ fn finishFolder(folder: Str, version: Str) -> Int {
     if name.endsWith(".html") {
       let path = directory + "/" + name
 
-      match Io.write(path, finished(Result.unwrapOr(Io.read(path), ""), version)) {
+      match Io.write(path, finished(folder, Result.unwrapOr(Io.read(path), ""), version)) {
         case Ok(_) => {}
         case Err(problem) => {
           let _said = Io.writeErrorLine(path + ": " + problem)
