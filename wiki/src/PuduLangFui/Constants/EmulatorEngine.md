@@ -30,7 +30,7 @@ export const ENGINE_SCRIPT: Str
 5. The editor is highlighted on every keystroke: a `<pre>` overlay with token spans sits under the `<textarea>`, and the gutter keeps line numbers in step.
 6. Syntax or evaluation errors write to the error banner and the Events console.
 7. The engine posts `{source:'pudu-host', type:'config'}` when the platform or theme changes and `{source:'pudu-host', type:'render'}` with a new tree after each successful pass. It accepts `{source:'pudu-runtime', type:'ready'|'rendered'|'event'}` from the screen. `event` messages (Tapped, Toggled, Valued, Changed) are written to the console and counted on the Events toggle, and the last one shows in the footer.
-8. The device is scaled to fit the stage, and the footer status pill shows the render time of the last pass. The status bar clock is refreshed every 15 seconds from the viewer's local time.
+8. The device's logical layer (`[data-fui-logical]`) is scaled to fit the stage: the fit scale times the platform's logical scale (0.707 on iOS, 0.684 on Android, 1 on Web). Lock-screen dragging converts pointer distance by the same product. The status bar clock is refreshed every 15 seconds from the viewer's local time.
 9. The lock state is a single value. Each change logs `Device(locked)` or `Device(unlocked)` to the Events console and sets `data-locked` on the player root, which starts as `"true"`.
 
 ## Negative Logic (Prohibited Paths)

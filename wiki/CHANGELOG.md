@@ -5,6 +5,12 @@ tags: [changelog]
 
 # Changelog
 
+## 2026-11-30 — Device player at true device scale (#13)
+
+- The device screen is laid out at the device's logical size and scaled into the bezel, as a screenshot of a real device is: iOS 393×845 points at 0.707, Android 412×891 dp at 0.684, and Web unscaled. A `[data-fui-logical]` layer holds the screen frame, lock screen, status bar, home indicator, and boot layer, so controls, fonts, the island or camera, and status icons keep real-device proportions. Safe-area insets are 54/34 (iOS) and 38/24 (Android) logical units, and lock-screen dragging converts pointer distance by the fit scale times the logical scale.
+- The footer no longer shows a live status pill with render time. It shows the Events toggle with its count and the last event, then the appearance button and the platform switcher. Diagnostics stay in the editor's error banner.
+- The split-player test asserts that the status pill is absent.
+
 ## 2026-11-30 — Device player redesign with sandboxed screen runtime (#11)
 
 - Reworked `PuduLangFui.Native.Emulator` into a split pane: an editable `App.pudu` pane with gutter, build-time highlighting, an error banner, and an Events console, beside a stage with iOS, Android, and Web device chassis. Share, Copy, and Reset were removed.

@@ -258,7 +258,7 @@ fn lockScreen() -> H.Node {
     ])
 }
 
-/// Device chassis: hardware keys, status bar, browser chrome, and the sandboxed screen frame.
+/// Device chassis: hardware keys, browser chrome, and a screen laid out at the device's logical size and scaled into the bezel.
 fn device(title: Str, platform: Platform, node: &N.Node) -> H.Node {
   let slug = title.toLower().replace(" ", "-")
   let status = H.div().data("fui-status-bar", "1").at("aria-hidden", "true").holding([
@@ -280,7 +280,16 @@ fn device(title: Str, platform: Platform, node: &N.Node) -> H.Node {
       H.tag("span").data("fui-hw", "vol-up"),
       H.tag("span").data("fui-hw", "vol-down"),
       H.tag("span").data("fui-hw", "power"),
-      H.div().data("fui-screen", "1").holding([screen, lockScreen(), status, webBar, H.div().data("fui-home-bar", "1"), H.div().data("fui-boot", "1").at("aria-hidden", "true").raw(Icons.LOGO)])
+      H.div().data("fui-screen", "1").holding([
+          H.div().data("fui-logical", "1").holding([
+              screen,
+              lockScreen(),
+              status,
+              H.div().data("fui-home-bar", "1"),
+              H.div().data("fui-boot", "1").at("aria-hidden", "true").raw(Icons.LOGO)
+            ]),
+          webBar
+        ])
     ])
 }
 
@@ -323,16 +332,15 @@ fn codePane(source: Str) -> H.Node {
     ])
 }
 
-/// Footer pairing live status and events with the appearance button and platform switcher.
+/// Footer pairing the events console and last event with the appearance button and platform switcher.
 fn footer(platform: Platform, withConsole: Bool) -> H.Node {
-  let status = H.tag("span").data("fui-status-pill", "1").says("Live")
   let console = H.tag("button")
     .at("type", "button")
     .at("aria-expanded", "false")
     .data("fui-tool-btn", "1")
     .data("console-toggle", "1")
     .holding([H.tag("span").says("Events"), H.tag("span").data("fui-console-count", "1").says("0")])
-  let left = if withConsole { [status, console] } else { [status] }
+  let left = if withConsole { [console] } else { [] }
   H.div().data("fui-player-footer", "1").holding([
       H.div().data("fui-footer-left", "1").holding(left.concat([H.div().data("fui-emu-log", "1").says("Ready")])),
       H.div().data("fui-footer-right", "1").holding([themeButton(), platformBar(platform)])
