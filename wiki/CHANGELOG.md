@@ -5,6 +5,11 @@ tags: [changelog]
 
 # Changelog
 
+## 2026-11-30 — Native section marked as arriving in Pudu 0.1.4 (#15)
+
+- The navigation shows a 0.1.4 tag beside Native, hidden in the top bar on narrow screens.
+- Every Native page carries a notice under its title that the kit needs the unreleased Pudu 0.1.4 compiler, while previews run in the browser player. Styles live in `website/template/public/main.css` (`.fui-release-tag`, `.fui-release-note`).
+
 ## 2026-11-30 — Device player redesign with sandboxed screen runtime (#11)
 
 - Reworked `PuduLangFui.Native.Emulator` into a split pane: an editable `App.pudu` pane with gutter, build-time highlighting, an error banner, and an Events console, beside a stage with iOS, Android, and Web device chassis. Share, Copy, and Reset were removed.
