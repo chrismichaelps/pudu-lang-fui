@@ -10,6 +10,12 @@ export type Role = Ink | Accent | Muted | Danger
 /** @Fui.Native.Material — surface material elevation */
 export type Material = Thin | Regular | Thick
 
+/** @Fui.Native.DateMode — what a native date picker selects */
+export type DateMode = Day | Time | DayAndTime
+
+/** @Fui.Native.SheetDetent — resting height detent of a native bottom sheet */
+export type SheetDetent = Compact | Medium | Large
+
 /** @Fui.Native.Window — virtualized recycling list window */
 export type Window = { tag: UInt32, total: UInt32, first: UInt32, columns: UInt32, rows: Array[(Str, Node)] }
 
@@ -48,6 +54,13 @@ export type Node
   | Toast(Str, Role)
   | Opacity(UInt32, Node)
   | Canvas(UInt32, UInt32, Str)
+  | Wheel(Array[Str], UInt32, UInt32)
+  | DatePicker(DateMode, Str, UInt32)
+  | PageIndicator(UInt32, UInt32, UInt32)
+  | ColorWell(Str, UInt32)
+  | WebView(Str, UInt32)
+  | Video(Str, Bool, Bool, UInt32)
+  | BottomSheet(Str, SheetDetent, Bool, UInt32, Node)
 
 /// First index of a window of `size` items placing `visible` a quarter from the start.
 export fn windowStart(visible: UInt32, total: UInt32, size: UInt32) -> UInt32 {

@@ -1,118 +1,269 @@
 /** @Fui.Constants.EmulatorScreen — stylesheet for native controls inside the device screen */
 module PuduLangFui.Constants.EmulatorScreen
 
+import Std.Web.Style.Extended as Ex
+import Std.Web.Style.Property as Prop
+import Std.Web.Style as S
+import Std.Web.Style.Select as Sel
+import PuduLangFui.Constants.EmulatorScreenWidgets as Widgets
+import PuduLangFui.Constants.StyleHelpers as Sh
+
+/// Shorthand for `[data-fui-native="..."]`.
+fn nat(kind: Str) -> S.Selector { Sel.attrIs("data-fui-native", kind) }
+
+/// Shorthand for `[data-fui-text-style="..."]`.
+fn txt(kind: Str) -> S.Selector { Sel.attrIs("data-fui-text-style", kind) }
+
+/// Shorthand for `[data-fui-role="..."]`.
+fn role(kind: Str) -> S.Selector { Sel.attrIs("data-fui-role", kind) }
+
+/// Shorthand for `:root[data-platform="..."]`.
+fn plat(name: Str) -> S.Selector { Sh.compound([Sel.root(), Sel.attrIs("data-platform", name)]) }
+
+/// Shorthand for `:root[data-theme="dark"]`.
+fn darkRoot() -> S.Selector { Sh.compound([Sel.root(), Sel.attrIs("data-theme", "dark")]) }
+
+/// Root tokens, resets, inset, app container, and layout rules.
+fn rootAndLayout() -> Array[S.Statement] {
+  let lightColors = Sh.colorTokens([
+      ("background", S.oklch(1.0, 0.0, 0.0)), ("foreground", S.oklch(0.145, 0.0, 0.0)),
+      ("card", S.oklch(1.0, 0.0, 0.0)), ("primary", S.oklch(0.205, 0.0, 0.0)),
+      ("primary-fg", S.oklch(0.985, 0.0, 0.0)), ("secondary", S.oklch(0.97, 0.0, 0.0)),
+      ("secondary-fg", S.oklch(0.205, 0.0, 0.0)), ("muted", S.oklch(0.97, 0.0, 0.0)),
+      ("muted-fg", S.oklch(0.556, 0.0, 0.0)), ("destructive", S.oklch(0.577, 0.245, 27.325)),
+      ("destructive-fg", S.oklch(0.985, 0.0, 0.0)), ("border", S.oklch(0.922, 0.0, 0.0)),
+      ("input", S.oklch(0.922, 0.0, 0.0)), ("ring", S.oklch(0.708, 0.0, 0.0)),
+      ("canvas", S.oklch(0.97, 0.0, 0.0)), ("surface", S.tokenRef("card")), ("surface-line", S.tokenRef("border"))
+    ])
+  let lightMetrics = Sh.customProps([
+      ("radius", "10px"), ("control-h", "44px"), ("control-r", "12px"), ("gap", "10px"), ("pad", "16px"),
+      ("inset-top", "54px"), ("inset-bottom", "34px"),
+      ("font", "-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,'Segoe UI',Roboto,sans-serif")
+    ])
+  let darkColors = Sh.colorTokens([
+      ("background", S.oklch(0.145, 0.0, 0.0)), ("foreground", S.oklch(0.985, 0.0, 0.0)),
+      ("card", S.oklch(0.205, 0.0, 0.0)), ("primary", S.oklch(0.922, 0.0, 0.0)),
+      ("primary-fg", S.oklch(0.205, 0.0, 0.0)), ("secondary", S.oklch(0.269, 0.0, 0.0)),
+      ("secondary-fg", S.oklch(0.985, 0.0, 0.0)), ("muted", S.oklch(0.269, 0.0, 0.0)),
+      ("muted-fg", S.oklch(0.708, 0.0, 0.0)), ("destructive", S.oklch(0.704, 0.191, 22.216)),
+      ("destructive-fg", S.oklch(0.985, 0.0, 0.0)), ("border", Sh.oklchA(1.0, 0.0, 0.0, "10%")),
+      ("input", Sh.oklchA(1.0, 0.0, 0.0, "15%")), ("ring", S.oklch(0.556, 0.0, 0.0)),
+      ("canvas", S.oklch(0.145, 0.0, 0.0))
+    ])
+  let row = nat("row")
+
+  Sh.rules([
+      (Sel.root(), lightColors.concat(lightMetrics).concat([S.colorScheme(S.SchemeLight)])),
+      (darkRoot(), darkColors.concat([S.colorScheme(S.SchemeDark)])),
+      (plat("android"), Sh.customProps([
+            ("canvas", "var(--background)"), ("surface", "var(--muted)"), ("surface-line", "transparent"),
+            ("control-h", "40px"), ("control-r", "999px"), ("inset-top", "38px"), ("inset-bottom", "24px"),
+            ("font", "Roboto,'Google Sans',system-ui,'Segoe UI',sans-serif")
+          ])),
+      (plat("web"), Sh.customProps([
+            ("canvas", "var(--background)"), ("control-h", "36px"), ("control-r", "var(--radius)"),
+            ("inset-top", "0px"), ("inset-bottom", "0px"), ("pad", "20px"),
+            ("font", "ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif")
+          ])),
+      (Sh.selList([Sel.sel("*"), Sel.sel("*::before"), Sel.sel("*::after")]), [Ex.boxSizingBorderBox()]),
+      (Sh.selList([Sel.el("html"), Sel.el("body")]), [
+          Prop.length(Prop.Margin, S.zero()), Prop.length(Prop.MinHeight, S.pct(100.0)), S.background(S.tokenRef("canvas")),
+          S.color(S.tokenRef("foreground")), Prop.token(Prop.FontFamily, "font"), S.fontSize(S.px(15)), S.lineHeight(1.4),
+          S.decl("-webkit-font-smoothing", "antialiased"), Prop.set(Prop.WebkitTapHighlightColor, "transparent"),
+          S.transition("background-color .2s,color .2s")
+        ]),
+      (Sel.el("body"), [Prop.token(Prop.PaddingBlockEnd, "inset-bottom")]),
+      (Sel.sel("::-webkit-scrollbar"), [Prop.length(Prop.Width, S.zero()), Prop.length(Prop.Height, S.zero())]),
+      (Sel.sel("#inset"), [
+          Ex.position(Ex.PosSticky), Prop.length(Prop.Top, S.zero()), Ex.zIndex(5), S.blockSize(S.rawLen("var(--inset-top)")),
+          S.background(Ex.colorMixOklab(S.tokenRef("canvas"), 82, S.transparent())),
+          S.decl("-webkit-backdrop-filter", "saturate(1.6) blur(14px)"), Ex.backdropFilter("saturate(1.6) blur(14px)")
+        ]),
+      (Sel.sel("#app"), [
+          Prop.set(Prop.Padding, "6px var(--pad) var(--pad)"), S.displayMode(S.Flex), S.flexDirection(S.Column),
+          S.gap(S.rawLen("var(--gap)"))
+        ]),
+      (Sel.sel("#app>*:not(:has([data-fui-native=\"bottom-sheet\"]))"), [
+          Ex.animation("rise .28s cubic-bezier(.2,.8,.2,1) backwards")
+        ])
+    ]).concat([
+      S.keyframes("rise", [("from", [Ex.opacity(0.0), Ex.transform("translateY(4px)")])])
+    ]).concat(Sh.rules([
+        (Sh.selList([Sel.el("button"), Sel.el("input"), Sel.el("textarea")]), [
+            Prop.set(Prop.Font, "inherit"), Prop.set(Prop.Color, "inherit")
+          ]),
+        (nat("column"), [
+            S.displayMode(S.Flex), S.flexDirection(S.Column), S.gap(S.rawLen("var(--gap)")), S.alignItems(S.AlignStretch)
+          ]),
+        (row, [
+            S.displayMode(S.Flex), S.flexDirection(S.Row), S.alignItems(S.AlignCenter), S.justifyContent(S.SpaceBetween),
+            S.gap(S.rawLen("var(--gap)")), Prop.length(Prop.MinWidth, S.zero())
+          ]),
+        (Sel.child(row, Sel.sel("*")), [Prop.length(Prop.MinWidth, S.zero())]),
+        (Sh.selList([Sel.child(row, nat("field")), Sel.child(row, nat("search"))]), [
+            Prop.set(Prop.Flex, "1"), S.inlineSize(S.autoSize())
+          ]),
+        (Sel.child(Sel.child(row, Sel.attr("data-fui-role")), nat("button")), [Prop.set(Prop.Flex, "none")])
+      ]))
+}
+
+/// Typography, roles, surfaces, buttons, text fields, and switches.
+fn typographyAndControls() -> Array[S.Statement] {
+  let android = plat("android")
+  let web = plat("web")
+  let ios = plat("ios")
+  let surf = Sel.attr("data-fui-surface")
+  let surfThin = Sel.attrIs("data-fui-surface", "thin")
+  let captionBadge = Sel.hasSel(surfThin, Sel.sel(">[data-fui-role]>[data-fui-text-style=\"caption\"]"))
+  let btn = nat("button")
+  let field = nat("field")
+  let search = nat("search")
+  let area = nat("textarea")
+  let toggle = nat("toggle")
+  let thumb = Sel.attr("data-fui-switch-thumb")
+  let checked = Sel.attrIs("data-checked", "true")
+  let searchBg = "var(--muted) no-repeat 12px 50%/14px url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E\")"
+
+  Sh.rules([
+      (nat("label"), [S.displayMode(S.Block), Ex.overflowWrap(Ex.Anywhere)]),
+      (txt("large-title"), [S.fontSize(S.px(32)), S.fontWeight(700), Ex.letterSpacing(S.em(-0.025)), S.lineHeight(1.1)]),
+      (txt("title"), [S.fontSize(S.px(22)), S.fontWeight(700), Ex.letterSpacing(S.em(-0.02)), S.lineHeight(1.2)]),
+      (txt("headline"), [S.fontSize(S.px(16)), S.fontWeight(600), Ex.letterSpacing(S.em(-0.01))]),
+      (txt("body"), [S.fontSize(S.px(15))]),
+      (txt("subheadline"), [
+          S.fontSize(S.px(13)), S.fontWeight(600), Prop.set(Prop.TextTransform, "uppercase"),
+          Ex.letterSpacing(S.em(0.04)), S.color(S.tokenRef("muted-fg")), S.paddingInline(S.px(4))
+        ]),
+      (txt("footnote"), [S.fontSize(S.px(13))]),
+      (txt("caption"), [S.fontSize(Sh.pxF(11.5)), S.fontWeight(500)]),
+      (Sel.descendant(android, txt("title")), [S.fontSize(S.px(22)), S.fontWeight(500), Ex.letterSpacing(S.zero())]),
+      (Sel.descendant(android, txt("large-title")), [S.fontSize(S.px(30)), S.fontWeight(400), Ex.letterSpacing(S.zero())]),
+      (Sel.descendant(android, txt("subheadline")), [
+          Prop.set(Prop.TextTransform, "none"), Ex.letterSpacing(S.em(0.01)), S.fontWeight(500),
+          S.fontSize(S.px(14)), S.color(S.tokenRef("foreground"))
+        ]),
+      (Sel.descendant(web, txt("title")), [S.fontSize(S.px(20)), S.fontWeight(600), Ex.letterSpacing(S.em(-0.015))]),
+      (Sel.descendant(web, txt("subheadline")), [
+          Prop.set(Prop.TextTransform, "none"), Ex.letterSpacing(S.zero()), S.fontSize(S.px(13)),
+          S.fontWeight(500), S.paddingInline(S.zero()), S.color(S.tokenRef("foreground"))
+        ]),
+      (role("muted"), [S.color(S.tokenRef("muted-fg"))]),
+      (Sel.child(role("danger"), Sel.notSel(Sel.sel(""), btn)), [S.color(S.tokenRef("destructive"))]),
+      (surf, [
+          S.background(S.tokenRef("surface")), S.border(S.px(1), S.tokenRef("surface-line")),
+          S.borderRadius(S.rawLen("calc(var(--radius) + 4px)")), S.padding(S.px(14))
+        ]),
+      (Sel.child(surf, nat("column")), [S.gap(S.px(10))]),
+      (surfThin, [
+          Prop.set(Prop.Padding, "12px 14px"), S.background(Ex.colorMixOklab(S.tokenRef("foreground"), 4, S.tokenRef("surface"))),
+          Prop.color(Prop.BorderColor, S.transparent())
+        ]),
+      (captionBadge, [
+          Prop.set(Prop.Padding, "2px 9px"), S.borderRadius(S.px(999)), S.displayMode(S.InlineFlex),
+          Prop.set(Prop.AlignSelf, "flex-start"), S.background(S.tokenRef("secondary")),
+          Ex.boxShadow("inset 0 0 0 1px var(--border)")
+        ]),
+      (Sel.child(Sel.child(surf, nat("column")), captionBadge), [S.background(S.tokenRef("canvas"))]),
+      (Sel.attrIs("data-fui-surface", "thick"), [Ex.boxShadow("0 8px 24px -12px oklch(0 0 0 / .25)")]),
+      (Sel.descendant(android, surf), [S.borderRadius(S.px(16))]),
+      (Sel.descendant(web, surf), [Ex.boxShadow("0 1px 2px oklch(0 0 0 / .05)")]),
+      (btn, [
+          Prop.set(Prop.Appearance, "none"), S.displayMode(S.InlineFlex), S.alignItems(S.AlignCenter),
+          S.justifyContent(S.JustifyCenter), Prop.set(Prop.AlignSelf, "flex-start"), Ex.minBlockSize(S.rawLen("var(--control-h)")),
+          Prop.set(Prop.Padding, "0 18px"), S.border(S.px(1), S.transparent()), S.borderRadius(S.rawLen("var(--control-r)")),
+          S.background(S.tokenRef("primary")), S.color(S.tokenRef("primary-fg")), S.fontSize(S.px(15)), S.fontWeight(600),
+          Ex.letterSpacing(S.em(-0.01)), S.cursor("pointer"),
+          S.transition("transform .12s,filter .15s,background-color .15s"), Ex.whiteSpace(Ex.WsNoWrap)
+        ]),
+      (Sel.pseudo(btn, ":active"), [Ex.transform("scale(.97)"), Ex.filter("brightness(.92)")]),
+      (Sel.focusVisible(btn), [Ex.outline(S.px(2), S.tokenRef("ring")), Ex.outlineOffset(S.px(2))]),
+      (Sel.child(role("ink"), btn), [
+          S.background(Ex.colorMixOklab(S.tokenRef("foreground"), 8, S.transparent())), S.color(S.tokenRef("foreground"))
+        ]),
+      (Sel.child(role("muted"), btn), [
+          S.background(S.transparent()), S.color(S.tokenRef("foreground")), Prop.color(Prop.BorderColor, S.tokenRef("border"))
+        ]),
+      (Sel.child(role("danger"), btn), [
+          S.background(Ex.colorMixOklab(S.tokenRef("destructive"), 10, S.transparent())), S.color(S.tokenRef("destructive"))
+        ]),
+      (Sel.descendant(android, btn), [
+          S.fontSize(S.px(14)), S.fontWeight(500), Ex.letterSpacing(S.em(0.01)), Prop.set(Prop.Padding, "0 24px")
+        ]),
+      (Sel.descendant(android, Sel.child(role("muted"), btn)), [Prop.color(Prop.BorderColor, S.tokenRef("ring"))]),
+      (Sel.descendant(web, btn), [S.fontSize(S.px(14)), S.fontWeight(500), Prop.set(Prop.Padding, "0 16px")]),
+      (Sh.selList([field, search, area]), [
+          S.inlineSize(S.pct(100.0)), Ex.minBlockSize(S.rawLen("var(--control-h)")), Prop.set(Prop.Padding, "0 14px"),
+          S.border(S.px(1), S.tokenRef("input")), S.borderRadius(S.rawLen("var(--radius)")),
+          S.background(S.tokenRef("background")), S.color(S.tokenRef("foreground")), S.fontSize(S.px(15)),
+          Prop.set(Prop.Outline, "none"), S.transition("border-color .15s,box-shadow .15s")
+        ]),
+      (area, [Prop.set(Prop.Padding, "10px 14px"), Ex.minBlockSize(S.px(84)), Prop.set(Prop.Resize, "none"), S.lineHeight(1.45)]),
+      (Sh.selList([Sel.pseudo(field, ":focus"), Sel.pseudo(search, ":focus"), Sel.pseudo(area, ":focus")]), [
+          Prop.color(Prop.BorderColor, S.tokenRef("ring")),
+          Ex.boxShadow("0 0 0 3px color-mix(in oklab,var(--ring) 30%,transparent)")
+        ]),
+      (search, [
+          Prop.length(Prop.PaddingInlineStart, S.px(34)), Prop.set(Prop.Background, searchBg),
+          Prop.color(Prop.BorderColor, S.transparent())
+        ]),
+      (Sel.descendant(ios, search), [S.borderRadius(S.px(11)), Ex.minBlockSize(S.px(38))]),
+      (Sel.descendant(android, search), [
+          S.borderRadius(S.px(999)), Ex.minBlockSize(S.px(48)), Prop.length(Prop.PaddingInlineStart, S.px(40)),
+          Prop.set(Prop.BackgroundPosition, "16px 50%")
+        ]),
+      (Sh.selList([Sel.descendant(android, field), Sel.descendant(android, area)]), [
+          S.borderRadius(S.px(6)), Prop.color(Prop.BorderColor, S.tokenRef("ring")), Ex.minBlockSize(S.px(48))
+        ]),
+      (Sel.sel("::placeholder"), [S.color(S.tokenRef("muted-fg")), Ex.opacity(1.0)]),
+      (toggle, [
+          Prop.set(Prop.Appearance, "none"), S.displayMode(S.Flex), S.alignItems(S.AlignCenter),
+          S.justifyContent(S.SpaceBetween), S.gap(S.px(12)), S.inlineSize(S.pct(100.0)),
+          Ex.minBlockSize(S.rawLen("var(--control-h)")), S.padding(S.zero()), Prop.set(Prop.Border, "0"),
+          S.background(S.transparent()), Ex.textAlign(Ex.TextStart), S.fontSize(S.px(15)), S.cursor("pointer")
+        ]),
+      (Sel.sel("[data-fui-native=\"toggle\"]+[data-fui-native=\"toggle\"]"), [
+          Prop.set(Prop.BorderBlockStart, "1px solid var(--border)"), Prop.length(Prop.PaddingBlockStart, S.px(6))
+        ]),
+      (thumb, [
+          Ex.position(Ex.PosRelative), Prop.set(Prop.Flex, "none"), S.inlineSize(S.px(51)), S.blockSize(S.px(31)),
+          S.borderRadius(S.px(999)), S.background(Ex.colorMixOklab(S.tokenRef("foreground"), 16, S.transparent())),
+          S.transition("background-color .2s")
+        ]),
+      (Sel.pseudo(thumb, "::after"), [
+          Prop.set(Prop.Content, "''"), Ex.position(Ex.PosAbsolute), Ex.insetBlockStart(S.px(2)), Ex.insetInlineStart(S.px(2)),
+          S.inlineSize(S.px(27)), S.blockSize(S.px(27)), S.borderRadius(S.pct(50.0)), S.background(S.hex("#fff")),
+          Ex.boxShadow("0 2px 5px oklch(0 0 0 / .22),0 0 0 .5px oklch(0 0 0 / .05)"),
+          S.transition("transform .25s cubic-bezier(.3,1.4,.6,1)")
+        ]),
+      (Sel.descendant(checked, thumb), [S.background(S.tokenRef("primary"))]),
+      (Sel.pseudo(Sel.descendant(checked, thumb), "::after"), [Ex.transform("translateX(20px)")]),
+      (Sel.pseudo(Sel.descendant(darkRoot(), Sel.descendant(checked, thumb)), "::after"), [S.background(S.tokenRef("primary-fg"))]),
+      (Sel.descendant(android, thumb), [
+          S.inlineSize(S.px(52)), S.blockSize(S.px(32)), S.background(S.tokenRef("muted")),
+          Ex.boxShadow("inset 0 0 0 2px var(--ring)")
+        ]),
+      (Sel.pseudo(Sel.descendant(android, thumb), "::after"), [
+          Ex.insetBlockStart(S.px(8)), Ex.insetInlineStart(S.px(8)), S.inlineSize(S.px(16)), S.blockSize(S.px(16)),
+          S.background(S.tokenRef("ring")), Ex.boxShadow("none"),
+          S.transition("transform .2s,inline-size .2s,block-size .2s,inset .2s")
+        ]),
+      (Sel.descendant(android, Sel.descendant(checked, thumb)), [S.background(S.tokenRef("primary")), Ex.boxShadow("none")]),
+      (Sel.pseudo(Sel.descendant(android, Sel.descendant(checked, thumb)), "::after"), [
+          Ex.insetBlockStart(S.px(4)), Ex.insetInlineStart(S.px(4)), S.inlineSize(S.px(24)), S.blockSize(S.px(24)),
+          S.background(S.tokenRef("primary-fg")), Ex.transform("translateX(20px)")
+        ]),
+      (Sel.descendant(web, thumb), [S.inlineSize(S.px(36)), S.blockSize(S.px(20))]),
+      (Sel.pseudo(Sel.descendant(web, thumb), "::after"), [
+          S.inlineSize(S.px(16)), S.blockSize(S.px(16)), Ex.boxShadow("0 1px 2px oklch(0 0 0 / .2)")
+        ]),
+      (Sel.pseudo(Sel.descendant(web, Sel.descendant(checked, thumb)), "::after"), [Ex.transform("translateX(16px)")])
+    ])
+}
+
+/// Builds the full platform-adaptive screen stylesheet.
+fn screenSheet() -> S.Sheet {
+  S.sheet(rootAndLayout().concat(typographyAndControls()).concat(Widgets.statements()))
+}
+
 /// Platform-adaptive control styles in the create page's default neutral palette; the screen document reads data-platform and data-theme from its root.
-export const SCREEN_STYLES: Str =
-":root\{--background:oklch(1 0 0);--foreground:oklch(0.145 0 0);--card:oklch(1 0 0);--primary:oklch(0.205 0 0);--primary-fg:oklch(0.985 0 0);--secondary:oklch(0.97 0 0);--secondary-fg:oklch(0.205 0 0);--muted:oklch(0.97 0 0);--muted-fg:oklch(0.556 0 0);--destructive:oklch(0.577 0.245 27.325);--destructive-fg:oklch(0.985 0 0);--border:oklch(0.922 0 0);--input:oklch(0.922 0 0);--ring:oklch(0.708 0 0);--radius:10px;--canvas:oklch(0.97 0 0);--surface:var(--card);--surface-line:var(--border);--control-h:44px;--control-r:12px;--gap:10px;--pad:16px;--inset-top:54px;--inset-bottom:34px;--font:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,'Segoe UI',Roboto,sans-serif;color-scheme:light\}\n"
-  + ":root[data-theme=\"dark\"]\{--background:oklch(0.145 0 0);--foreground:oklch(0.985 0 0);--card:oklch(0.205 0 0);--primary:oklch(0.922 0 0);--primary-fg:oklch(0.205 0 0);--secondary:oklch(0.269 0 0);--secondary-fg:oklch(0.985 0 0);--muted:oklch(0.269 0 0);--muted-fg:oklch(0.708 0 0);--destructive:oklch(0.704 0.191 22.216);--destructive-fg:oklch(0.985 0 0);--border:oklch(1 0 0 / 10%);--input:oklch(1 0 0 / 15%);--ring:oklch(0.556 0 0);--canvas:oklch(0.145 0 0);color-scheme:dark\}\n"
-  + ":root[data-platform=\"android\"]\{--canvas:var(--background);--surface:var(--muted);--surface-line:transparent;--control-h:40px;--control-r:999px;--inset-top:38px;--inset-bottom:24px;--font:Roboto,'Google Sans',system-ui,'Segoe UI',sans-serif\}\n"
-  + ":root[data-platform=\"web\"]\{--canvas:var(--background);--control-h:36px;--control-r:var(--radius);--inset-top:0px;--inset-bottom:0px;--pad:20px;--font:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif\}\n"
-  + "*,*::before,*::after\{box-sizing:border-box\}\n"
-  + "html,body\{margin:0;min-height:100%;background:var(--canvas);color:var(--foreground);font-family:var(--font);font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;transition:background-color .2s,color .2s\}\n"
-  + "body\{padding-block-end:var(--inset-bottom)\}\n"
-  + "::-webkit-scrollbar\{width:0;height:0\}\n"
-  + "#inset\{position:sticky;top:0;z-index:5;block-size:var(--inset-top);background:color-mix(in oklab,var(--canvas) 82%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px)\}\n"
-  + "#app\{padding:6px var(--pad) var(--pad);display:flex;flex-direction:column;gap:var(--gap)\}\n"
-  + "#app>*\{animation:rise .28s cubic-bezier(.2,.8,.2,1) both\}\n"
-  + "@keyframes rise\{from\{opacity:0;transform:translateY(4px)\}\}\n"
-  + "button,input,textarea\{font:inherit;color:inherit\}\n"
-  + "[data-fui-native=\"column\"]\{display:flex;flex-direction:column;gap:var(--gap);align-items:stretch\}\n"
-  + "[data-fui-native=\"row\"]\{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:var(--gap);min-width:0\}\n"
-  + "[data-fui-native=\"row\"]>*\{min-width:0\}\n"
-  + "[data-fui-native=\"row\"]>[data-fui-native=\"field\"],[data-fui-native=\"row\"]>[data-fui-native=\"search\"]\{flex:1;inline-size:auto\}\n"
-  + "[data-fui-native=\"row\"]>[data-fui-role]>[data-fui-native=\"button\"]\{flex:none\}\n"
-  + "[data-fui-native=\"label\"]\{display:block;overflow-wrap:anywhere\}\n"
-  + "[data-fui-text-style=\"large-title\"]\{font-size:32px;font-weight:700;letter-spacing:-.025em;line-height:1.1\}\n"
-  + "[data-fui-text-style=\"title\"]\{font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.2\}\n"
-  + "[data-fui-text-style=\"headline\"]\{font-size:16px;font-weight:600;letter-spacing:-.01em\}\n"
-  + "[data-fui-text-style=\"body\"]\{font-size:15px\}\n"
-  + "[data-fui-text-style=\"subheadline\"]\{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted-fg);padding-inline:4px\}\n"
-  + "[data-fui-text-style=\"footnote\"]\{font-size:13px\}\n"
-  + "[data-fui-text-style=\"caption\"]\{font-size:11.5px;font-weight:500\}\n"
-  + ":root[data-platform=\"android\"] [data-fui-text-style=\"title\"]\{font-size:22px;font-weight:500;letter-spacing:0\}\n"
-  + ":root[data-platform=\"android\"] [data-fui-text-style=\"large-title\"]\{font-size:30px;font-weight:400;letter-spacing:0\}\n"
-  + ":root[data-platform=\"android\"] [data-fui-text-style=\"subheadline\"]\{text-transform:none;letter-spacing:.01em;font-weight:500;font-size:14px;color:var(--foreground)\}\n"
-  + ":root[data-platform=\"web\"] [data-fui-text-style=\"title\"]\{font-size:20px;font-weight:600;letter-spacing:-.015em\}\n"
-  + ":root[data-platform=\"web\"] [data-fui-text-style=\"subheadline\"]\{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;padding-inline:0;color:var(--foreground)\}\n"
-  + "[data-fui-role=\"muted\"]\{color:var(--muted-fg)\}\n"
-  + "[data-fui-role=\"danger\"]>:not([data-fui-native=\"button\"])\{color:var(--destructive)\}\n"
-  + "[data-fui-surface]\{background:var(--surface);border:1px solid var(--surface-line);border-radius:calc(var(--radius) + 4px);padding:14px\}\n"
-  + "[data-fui-surface]>[data-fui-native=\"column\"]\{gap:10px\}\n"
-  + "[data-fui-surface=\"thin\"]\{padding:12px 14px;background:color-mix(in oklab,var(--foreground) 4%,var(--surface));border-color:transparent\}\n"
-  + "[data-fui-surface=\"thin\"]:has(>[data-fui-role]>[data-fui-text-style=\"caption\"])\{padding:2px 9px;border-radius:999px;display:inline-flex;align-self:flex-start;background:var(--secondary);box-shadow:inset 0 0 0 1px var(--border)\}\n"
-  + "[data-fui-surface]>[data-fui-native=\"column\"]>[data-fui-surface=\"thin\"]:has(>[data-fui-role]>[data-fui-text-style=\"caption\"])\{background:var(--canvas)\}\n"
-  + "[data-fui-surface=\"thick\"]\{box-shadow:0 8px 24px -12px oklch(0 0 0 / .25)\}\n"
-  + ":root[data-platform=\"android\"] [data-fui-surface]\{border-radius:16px\}\n"
-  + ":root[data-platform=\"web\"] [data-fui-surface]\{box-shadow:0 1px 2px oklch(0 0 0 / .05)\}\n"
-  + "[data-fui-native=\"button\"]\{appearance:none;display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;min-block-size:var(--control-h);padding:0 18px;border:1px solid transparent;border-radius:var(--control-r);background:var(--primary);color:var(--primary-fg);font-size:15px;font-weight:600;letter-spacing:-.01em;cursor:pointer;transition:transform .12s,filter .15s,background-color .15s;white-space:nowrap\}\n"
-  + "[data-fui-native=\"button\"]:active\{transform:scale(.97);filter:brightness(.92)\}\n"
-  + "[data-fui-native=\"button\"]:focus-visible\{outline:2px solid var(--ring);outline-offset:2px\}\n"
-  + "[data-fui-role=\"ink\"]>[data-fui-native=\"button\"]\{background:color-mix(in oklab,var(--foreground) 8%,transparent);color:var(--foreground)\}\n"
-  + "[data-fui-role=\"muted\"]>[data-fui-native=\"button\"]\{background:transparent;color:var(--foreground);border-color:var(--border)\}\n"
-  + "[data-fui-role=\"danger\"]>[data-fui-native=\"button\"]\{background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive)\}\n"
-  + ":root[data-platform=\"android\"] [data-fui-native=\"button\"]\{font-size:14px;font-weight:500;letter-spacing:.01em;padding:0 24px\}\n"
-  + ":root[data-platform=\"android\"] [data-fui-role=\"muted\"]>[data-fui-native=\"button\"]\{border-color:var(--ring)\}\n"
-  + ":root[data-platform=\"web\"] [data-fui-native=\"button\"]\{font-size:14px;font-weight:500;padding:0 16px\}\n"
-  + "[data-fui-native=\"field\"],[data-fui-native=\"search\"],[data-fui-native=\"textarea\"]\{inline-size:100%;min-block-size:var(--control-h);padding:0 14px;border:1px solid var(--input);border-radius:var(--radius);background:var(--background);color:var(--foreground);font-size:15px;outline:none;transition:border-color .15s,box-shadow .15s\}\n"
-  + "[data-fui-native=\"textarea\"]\{padding:10px 14px;min-block-size:84px;resize:none;line-height:1.45\}\n"
-  + "[data-fui-native=\"field\"]:focus,[data-fui-native=\"search\"]:focus,[data-fui-native=\"textarea\"]:focus\{border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring) 30%,transparent)\}\n"
-  + "[data-fui-native=\"search\"]\{padding-inline-start:34px;background:var(--muted) no-repeat 12px 50%/14px url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E\");border-color:transparent\}\n"
-  + ":root[data-platform=\"ios\"] [data-fui-native=\"search\"]\{border-radius:11px;min-block-size:38px\}\n"
-  + ":root[data-platform=\"android\"] [data-fui-native=\"search\"]\{border-radius:999px;min-block-size:48px;padding-inline-start:40px;background-position:16px 50%\}\n"
-  + ":root[data-platform=\"android\"] [data-fui-native=\"field\"],:root[data-platform=\"android\"] [data-fui-native=\"textarea\"]\{border-radius:6px;border-color:var(--ring);min-block-size:48px\}\n"
-  + "::placeholder\{color:var(--muted-fg);opacity:1\}\n"
-  + "[data-fui-native=\"toggle\"]\{appearance:none;display:flex;align-items:center;justify-content:space-between;gap:12px;inline-size:100%;min-block-size:var(--control-h);padding:0;border:0;background:transparent;text-align:start;font-size:15px;cursor:pointer\}\n"
-  + "[data-fui-native=\"toggle\"]+[data-fui-native=\"toggle\"]\{border-block-start:1px solid var(--border);padding-block-start:6px\}\n"
-  + "[data-fui-switch-thumb]\{position:relative;flex:none;inline-size:51px;block-size:31px;border-radius:999px;background:color-mix(in oklab,var(--foreground) 16%,transparent);transition:background-color .2s\}\n"
-  + "[data-fui-switch-thumb]::after\{content:'';position:absolute;inset-block-start:2px;inset-inline-start:2px;inline-size:27px;block-size:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px oklch(0 0 0 / .22),0 0 0 .5px oklch(0 0 0 / .05);transition:transform .25s cubic-bezier(.3,1.4,.6,1)\}\n"
-  + "[data-checked=\"true\"] [data-fui-switch-thumb]\{background:var(--primary)\}\n"
-  + "[data-checked=\"true\"] [data-fui-switch-thumb]::after\{transform:translateX(20px)\}\n"
-  + ":root[data-theme=\"dark\"] [data-checked=\"true\"] [data-fui-switch-thumb]::after\{background:var(--primary-fg)\}\n"
-  + ":root[data-platform=\"android\"] [data-fui-switch-thumb]\{inline-size:52px;block-size:32px;background:var(--muted);box-shadow:inset 0 0 0 2px var(--ring)\}\n"
-  + ":root[data-platform=\"android\"] [data-fui-switch-thumb]::after\{inset-block-start:8px;inset-inline-start:8px;inline-size:16px;block-size:16px;background:var(--ring);box-shadow:none;transition:transform .2s,inline-size .2s,block-size .2s,inset .2s\}\n"
-  + ":root[data-platform=\"android\"] [data-checked=\"true\"] [data-fui-switch-thumb]\{background:var(--primary);box-shadow:none\}\n"
-  + ":root[data-platform=\"android\"] [data-checked=\"true\"] [data-fui-switch-thumb]::after\{inset-block-start:4px;inset-inline-start:4px;inline-size:24px;block-size:24px;background:var(--primary-fg);transform:translateX(20px)\}\n"
-  + ":root[data-platform=\"web\"] [data-fui-switch-thumb]\{inline-size:36px;block-size:20px\}\n"
-  + ":root[data-platform=\"web\"] [data-fui-switch-thumb]::after\{inline-size:16px;block-size:16px;box-shadow:0 1px 2px oklch(0 0 0 / .2)\}\n"
-  + ":root[data-platform=\"web\"] [data-checked=\"true\"] [data-fui-switch-thumb]::after\{transform:translateX(16px)\}\n"
-  + "[data-fui-slider-wrap]\{display:flex;align-items:center;gap:12px\}\n"
-  + "[data-fui-native=\"slider\"]\{--fill:50%;appearance:none;-webkit-appearance:none;flex:1;block-size:4px;border-radius:999px;margin:14px 0;background:linear-gradient(to right,var(--primary) var(--fill),color-mix(in oklab,var(--foreground) 14%,transparent) var(--fill));outline:none;cursor:pointer\}\n"
-  + "[data-fui-native=\"slider\"]::-webkit-slider-thumb\{-webkit-appearance:none;inline-size:26px;block-size:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px oklch(0 0 0 / .22),0 0 0 .5px oklch(0 0 0 / .06)\}\n"
-  + "[data-fui-native=\"slider\"]::-moz-range-thumb\{inline-size:26px;block-size:26px;border:0;border-radius:50%;background:#fff;box-shadow:0 2px 6px oklch(0 0 0 / .22)\}\n"
-  + ":root[data-platform=\"android\"] [data-fui-native=\"slider\"]\{block-size:14px;border-radius:999px\}\n"
-  + ":root[data-platform=\"android\"] [data-fui-native=\"slider\"]::-webkit-slider-thumb\{inline-size:4px;block-size:40px;border-radius:2px;background:var(--primary);box-shadow:0 0 0 4px var(--canvas)\}\n"
-  + ":root[data-platform=\"web\"] [data-fui-native=\"slider\"]::-webkit-slider-thumb\{inline-size:16px;block-size:16px;background:var(--background);box-shadow:0 0 0 1.5px var(--primary)\}\n"
-  + "[data-fui-slider-val]\{min-inline-size:32px;text-align:end;font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted-fg)\}\n"
-  + "[data-fui-native=\"stepper\"]\{display:inline-flex;align-items:center;align-self:flex-start;border-radius:9px;background:var(--muted);overflow:hidden\}\n"
-  + "[data-fui-native=\"stepper\"] button\{appearance:none;inline-size:46px;block-size:32px;border:0;background:transparent;font-size:19px;font-weight:500;cursor:pointer;color:var(--foreground)\}\n"
-  + "[data-fui-native=\"stepper\"] button:disabled\{opacity:.3;cursor:default\}\n"
-  + "[data-fui-native=\"stepper\"] button:active:not(:disabled)\{background:color-mix(in oklab,var(--foreground) 8%,transparent)\}\n"
-  + "[data-stepper-val]\{min-inline-size:36px;padding-inline:4px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600;font-size:14px;border-inline:1px solid color-mix(in oklab,var(--foreground) 12%,transparent);line-height:20px\}\n"
-  + ":root[data-platform=\"android\"] [data-fui-native=\"stepper\"]\{border-radius:999px;background:transparent;box-shadow:inset 0 0 0 1px var(--ring)\}\n"
-  + "[data-fui-native=\"segments\"]\{display:flex;padding:2px;border-radius:9px;background:color-mix(in oklab,var(--foreground) 7%,transparent);gap:2px\}\n"
-  + "[data-fui-native=\"segments\"] button\{appearance:none;flex:1;min-block-size:30px;padding:0 8px;border:0;border-radius:7px;background:transparent;font-size:13px;font-weight:500;cursor:pointer;transition:background-color .2s,box-shadow .2s\}\n"
-  + "[data-fui-native=\"segments\"] button[data-active=\"true\"]\{background:var(--background);font-weight:600;box-shadow:0 2px 6px oklch(0 0 0 / .12),0 0 0 .5px oklch(0 0 0 / .04)\}\n"
-  + ":root[data-theme=\"dark\"] [data-fui-native=\"segments\"] button[data-active=\"true\"]\{background:oklch(0.371 0 0)\}\n"
-  + ":root[data-platform=\"android\"] [data-fui-native=\"segments\"]\{padding:0;gap:0;border-radius:999px;background:transparent;box-shadow:inset 0 0 0 1px var(--ring);overflow:hidden\}\n"
-  + ":root[data-platform=\"android\"] [data-fui-native=\"segments\"] button\{border-radius:0;min-block-size:40px\}\n"
-  + ":root[data-platform=\"android\"] [data-fui-native=\"segments\"] button+button\{box-shadow:inset 1px 0 0 var(--ring)\}\n"
-  + ":root[data-platform=\"android\"] [data-fui-native=\"segments\"] button[data-active=\"true\"]\{background:var(--secondary);box-shadow:none\}\n"
-  + ":root[data-platform=\"android\"] [data-fui-native=\"segments\"] button[data-active=\"true\"]::before\{content:'\\2713  '\}\n"
-  + ":root[data-platform=\"web\"] [data-fui-native=\"segments\"]\{border-radius:var(--radius);background:var(--muted);padding:3px\}\n"
-  + "[data-fui-native=\"progress\"]\{block-size:6px;border-radius:999px;background:color-mix(in oklab,var(--foreground) 10%,transparent);overflow:hidden\}\n"
-  + "[data-fui-progress-fill]\{block-size:100%;border-radius:inherit;background:var(--primary);transition:width .3s\}\n"
-  + "[data-fui-native=\"activity\"]\{inline-size:22px;block-size:22px;border-radius:50%;border:2.5px solid color-mix(in oklab,var(--foreground) 15%,transparent);border-block-start-color:var(--foreground);font-size:0;animation:spin .8s linear infinite\}\n"
-  + "[data-fui-native=\"activity\"][data-active=\"false\"]\{animation:none;opacity:.35\}\n"
-  + "@keyframes spin\{to\{transform:rotate(360deg)\}\}\n"
-  + "[data-fui-native=\"symbol\"]\{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;min-inline-size:40px;block-size:40px;padding:0 10px;border-radius:12px;background:var(--muted);color:var(--muted-fg);font-size:12px;font-weight:600\}\n"
-  + "[data-fui-native=\"image\"]\{display:flex;align-items:flex-end;min-block-size:140px;padding:10px;border-radius:calc(var(--radius) + 4px);background:linear-gradient(160deg,color-mix(in oklab,var(--foreground) 6%,var(--muted)),var(--muted));color:var(--muted-fg);font-size:12px\}\n"
-  + "[data-fui-native=\"recycled\"]\{display:flex;flex-direction:column;gap:8px\}\n"
-  + "[data-fui-native=\"recycled-meta\"]\{font-size:11.5px;font-weight:500;color:var(--muted-fg);font-variant-numeric:tabular-nums;padding-inline:4px\}\n"
-  + "[data-fui-native=\"refreshing\"][data-active=\"true\"]::before\{content:'';display:block;inline-size:20px;block-size:20px;margin:0 auto 8px;border-radius:50%;border:2.5px solid color-mix(in oklab,var(--foreground) 15%,transparent);border-block-start-color:var(--foreground);animation:spin .8s linear infinite\}\n"
-  + "[data-fui-native=\"toast\"]\{align-self:center;padding:10px 16px;border-radius:999px;background:var(--foreground);color:var(--background);font-size:13px;font-weight:500;box-shadow:0 10px 30px -10px oklch(0 0 0 / .4)\}\n"
-  + "[data-fui-native=\"toast\"][data-fui-role=\"danger\"]\{background:color-mix(in oklab,var(--destructive) 12%,var(--background));color:var(--destructive)\}\n"
-  + ":root[data-platform=\"android\"] [data-fui-native=\"toast\"]\{align-self:stretch;border-radius:4px;padding:14px 16px;text-align:start\}\n"
-  + ":root[data-platform=\"web\"] [data-fui-native=\"toast\"]\{align-self:stretch;border-radius:var(--radius);background:var(--background);color:var(--foreground);border:1px solid var(--border)\}\n"
-  + "[data-fui-native=\"canvas\"]\{display:flex;align-items:center;justify-content:center;align-self:center;border-radius:calc(var(--radius) + 2px);border:1px dashed color-mix(in oklab,var(--foreground) 22%,transparent);background:repeating-linear-gradient(45deg,transparent 0 8px,color-mix(in oklab,var(--foreground) 3%,transparent) 8px 9px);color:var(--muted-fg);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px\}\n"
-  + "[data-fui-native=\"box\"]\{flex:none;min-inline-size:48px;min-block-size:48px\}\n"
-  + ":root[data-platform=\"web\"] #app\{padding-top:var(--pad)\}\n"
+export const SCREEN_STYLES: Str = S.render(&screenSheet())

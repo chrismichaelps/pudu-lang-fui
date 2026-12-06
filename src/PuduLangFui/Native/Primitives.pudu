@@ -1,20 +1,17 @@
 /** @Fui.Native.Primitives — typed mobile primitives projecting onto Native.Node */
 module PuduLangFui.Native.Primitives
 
+import Std.Option as Option
 import PuduLangFui.Native.Node as N
 
 /** @Fui.Native.Variant — semantic visual emphasis for native controls */
 export type Variant = Primary | Secondary | Muted | Danger
 
+/// Maps each semantic variant to its platform color role.
+const ROLES: Map[Variant, N.Role] = mapOf([(Primary, N.Accent), (Secondary, N.Ink), (Muted, N.Muted), (Danger, N.Danger)])
+
 /// Maps a semantic variant to its color role.
-export fn roleOf(variant: Variant) -> N.Role {
-  match variant {
-    case Primary => N.Accent
-    case Secondary => N.Ink
-    case Muted => N.Muted
-    case Danger => N.Danger
-  }
-}
+export fn roleOf(variant: Variant) -> N.Role { Option.unwrapOr(ROLES.get(variant), N.Ink) }
 
 /// Large display heading using the large-title text style.
 export fn largeTitle(content: Str) -> N.Node { N.Styled(N.LargeTitle, N.Label(content)) }
@@ -128,3 +125,32 @@ export fn opacity(percent: UInt32, inner: N.Node) -> N.Node {
 
 /// 2D vector drawing surface with explicit logical width, height, and caption label.
 export fn canvas(width: UInt32, height: UInt32, label: Str) -> N.Node { N.Canvas(width, height, label) }
+
+/// Emphasized headline text using the headline text style.
+export fn headline(content: Str) -> N.Node { N.Styled(N.Headline, N.Label(content)) }
+
+/// Picker wheel selecting one option index from `labels`.
+export fn wheel(labels: Array[Str], selected: UInt32, tag: UInt32) -> N.Node { N.Wheel(labels, selected, tag) }
+
+/// Platform date or time picker carrying its mode, ISO value, and event tag.
+export fn datePicker(mode: N.DateMode, value: Str, tag: UInt32) -> N.Node { N.DatePicker(mode, value, tag) }
+
+/// Page indicator showing `total` pages with `current` active.
+export fn pageIndicator(total: UInt32, current: UInt32, tag: UInt32) -> N.Node { N.PageIndicator(total, current, tag) }
+
+/// Native color well control carrying an initial CSS color and event tag.
+export fn colorWell(color: Str, tag: UInt32) -> N.Node { N.ColorWell(color, tag) }
+
+/// Embedded native web view displaying `url` with load-event tag.
+export fn webView(url: Str, tag: UInt32) -> N.Node { N.WebView(url, tag) }
+
+/// Native video player displaying `source` with playback flags and event tag.
+export fn video(source: Str, playing: Bool, looping: Bool, tag: UInt32) -> N.Node { N.Video(source, playing, looping, tag) }
+
+/// Subtle horizontal hairline divider.
+export fn divider() -> N.Node { N.Box("var(--border)", 0u32, 0u32, N.Label("")) }
+
+/// Modal bottom sheet with title, resting detent, open state, dismiss tag, and content body.
+export fn bottomSheet(title: Str, detent: N.SheetDetent, open: Bool, dismissTag: UInt32, body: N.Node) -> N.Node {
+  N.BottomSheet(title, detent, open, dismissTag, body)
+}

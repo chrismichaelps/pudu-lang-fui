@@ -12,24 +12,29 @@ import PuduLangFui.Components.Composites.Combobox as Combobox
 import PuduLangFui.Components.Composites.Dialog as Dialog
 import PuduLangFui.Components.Composites.Drawer as Drawer
 import PuduLangFui.Components.Composites.Field as Field
+import PuduLangFui.Components.Composites.FileUpload as FileUpload
 import PuduLangFui.Components.Composites.InputOtp as InputOtp
 import PuduLangFui.Components.Composites.Pagination as Pagination
 import PuduLangFui.Components.Composites.SearchField as SearchField
 import PuduLangFui.Components.Composites.Stepper as Stepper
+import PuduLangFui.Components.Composites.Timeline as Timeline
 import PuduLangFui.Components.Composites.Toast as Toast
 import PuduLangFui.Components.Composites.ToggleGroup as ToggleGroup
 import PuduLangFui.Components.Composites.Trace as Trace
 import PuduLangFui.Components.Patterns.Chart as Chart
 import PuduLangFui.Components.Patterns.Command as Command
 import PuduLangFui.Components.Primitives.Alert as Alert
+import PuduLangFui.Components.Primitives.Banner as Banner
 import PuduLangFui.Components.Primitives.Button as Button
 import PuduLangFui.Components.Primitives.Checkbox as Checkbox
 import PuduLangFui.Components.Primitives.Image as Image
 import PuduLangFui.Components.Primitives.PageControl as PageControl
+import PuduLangFui.Components.Primitives.Rating as Rating
 import PuduLangFui.Components.Primitives.Resizable as Resizable
 import PuduLangFui.Components.Primitives.SectionHeader as SectionHeader
 import PuduLangFui.Components.Primitives.SegmentedControl as SegmentedControl
 import PuduLangFui.Components.Primitives.Slider as Slider
+import PuduLangFui.Components.Primitives.Stat as Stat
 import PuduLangFui.Components.Primitives.Toolbar as Toolbar
 import PuduLangFui.Components.Primitives.Typography as Typography
 import PuduLangFui.Core.Styling as Core
@@ -137,7 +142,12 @@ fn main() -> Int {
       Test.that("an image is described and framed", text(Image.image("a.png", "A hill", "16 / 9")).contains("alt=\"A hill\"") && text(Image.image("a.png", "A hill", "16 / 9")).contains("--image-ratio: 16 / 9")),
       Test.that("an image loads lazily", text(Image.image("a.png", "A hill")).contains("loading=\"lazy\"")),
       Test.that("a page dot is named and current", text(PageControl.page("p", 2, true)).contains("aria-label=\"Page 2\"") && text(PageControl.page("p", 2, true)).contains(" checked=\"checked\"")),
-      Test.that("source links are hardened", text(Sources.sources([Sources.source("a", "https://x")])).contains("noopener"))
+      Test.that("source links are hardened", text(Sources.sources([Sources.source("a", "https://x")])).contains("noopener")),
+      Test.that("destructive banner uses alert role and neutral uses status", text(Banner.banner(Banner.Destructive)).contains("role=\"alert\"") && text(Banner.banner(Banner.Neutral)).contains("role=\"status\"")),
+      Test.that("stat delta carries semantic trend and label", text(Stat.delta(Stat.Up)).contains("data-trend=\"up\"") && text(Stat.delta(Stat.Up)).contains("Positive trend")),
+      Test.that("rating exposes img role, label, and filled state", text(Rating.rating(Rating.Large, "4 out of 5").holding([Rating.item(true), Rating.item(false)])).contains("role=\"img\"") && text(Rating.item(true)).contains("data-filled=\"true\"")),
+      Test.that("timeline renders ordered list with status items", text(Timeline.timeline().holding([Timeline.item(Timeline.Complete)])).startsWith("<ol") && text(Timeline.item(Timeline.Complete)).contains("data-status=\"complete\"")),
+      Test.that("file upload links dropzone label to native file input", text(FileUpload.fileUpload(FileUpload.Compact).holding([FileUpload.dropzone("up"), FileUpload.input("up", ".png", true)])).contains("for=\"up\"") && text(FileUpload.input("up", ".png", true)).contains("accept=\".png\"") && text(FileUpload.input("up", ".png", true)).contains("multiple=\"multiple\""))
     ])
   let report = Test.run(&checks)
 

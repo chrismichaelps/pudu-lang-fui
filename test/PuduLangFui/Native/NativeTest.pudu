@@ -47,6 +47,36 @@ fn checkSurfaces() -> Bool {
     && rendered.contains("Vector Surface")
 }
 
+/// Verifies Pudu 0.1.4 native picker, media, and composite controls.
+fn checkNativeExpansion() -> Bool {
+  let tree = P.stack([
+      C.metricCard("Active Users", "12,480", "+8.4%", P.Primary),
+      C.settingRow("Accent Color", "Theme highlight", P.colorWell("#4f6ef7", 50u32)),
+      P.wheel(["Daily", "Weekly", "Monthly"], 1u32, 51u32),
+      P.datePicker(N.Day, "2026-12-06", 52u32),
+      P.pageIndicator(4u32, 1u32, 53u32),
+      P.webView("https://www.pudu-lang.org", 54u32),
+      P.video("intro.mp4", true, false, 55u32),
+      C.tabBar(["Home", "Search", "Profile"], 0u32, 56u32),
+      C.actionSheet("Publish", "Choose release channel", [("Beta", P.Primary, 57u32), ("Cancel", P.Muted, 58u32)]),
+      C.mediaCard("Release Keynote", "1080p stream", "keynote.png", 59u32),
+      C.bottomSheet("Export", N.Medium, true, 60u32, [P.button("Export Archive", 61u32)])
+    ])
+  let rendered = Emulator.screenDocument(Emulator.Ios, &tree)
+
+  rendered.contains("data-fui-native=\"wheel\"")
+    && rendered.contains("data-fui-native=\"date-picker\"")
+    && rendered.contains("data-fui-native=\"page-indicator\"")
+    && rendered.contains("data-fui-native=\"color-well\"")
+    && rendered.contains("data-fui-native=\"webview\"")
+    && rendered.contains("data-fui-native=\"video\"")
+    && rendered.contains("data-fui-native=\"bottom-sheet\"")
+    && rendered.contains("data-detent=\"medium\"")
+    && rendered.contains("data-fui-sheet-handle")
+    && rendered.contains("Active Users")
+    && rendered.contains("Publish")
+}
+
 /// Runs the native test suite.
 fn main() -> Int {
   let tree = P.scroll(P.stack([
@@ -98,7 +128,8 @@ fn main() -> Int {
       Test.that("stepper carries bounds and initial state attributes", screenHtml.contains("data-min=\"0\"") && screenHtml.contains("data-max=\"5\"") && screenHtml.contains("data-init=\"2\"")),
       Test.that("slider carries live value readout", screenHtml.contains("data-fui-slider-val")),
       Test.that("split player escapes HTML tags in source code", !unsafeHtml.contains("<script>alert(1)</script>") && unsafeHtml.contains("&lt;")),
-      Test.that("Box, Toast, Opacity, and Canvas project cleanly", checkSurfaces())
+      Test.that("Box, Toast, Opacity, and Canvas project cleanly", checkSurfaces()),
+      Test.that("Wheel, DatePicker, PageIndicator, ColorWell, WebView, Video, and new composites project cleanly", checkNativeExpansion())
     ])
   let report = Test.run(&checks)
 

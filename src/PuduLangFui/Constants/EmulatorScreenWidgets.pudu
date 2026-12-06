@@ -1,0 +1,273 @@
+/** @Fui.Constants.EmulatorScreenWidgets — typed Std.Web.Style rules for native emulator widgets, media, and bottom sheet */
+module PuduLangFui.Constants.EmulatorScreenWidgets
+
+import Std.Web.Style.Extended as Ex
+import Std.Web.Style.Property as Prop
+import Std.Web.Style as S
+import Std.Web.Style.Select as Sel
+import PuduLangFui.Constants.StyleHelpers as Sh
+
+/// Shorthand for `[data-fui-native="..."]`.
+fn nat(kind: Str) -> S.Selector { Sel.attrIs("data-fui-native", kind) }
+
+/// Shorthand for `:root[data-platform="..."]`.
+fn plat(name: Str) -> S.Selector { Sh.compound([Sel.root(), Sel.attrIs("data-platform", name)]) }
+
+/// Shorthand for `:root[data-theme="dark"]`.
+fn darkRoot() -> S.Selector { Sh.compound([Sel.root(), Sel.attrIs("data-theme", "dark")]) }
+
+/// Sliders, steppers, segmented controls, progress bars, and activity indicators.
+fn controlWidgets() -> Array[S.Statement] {
+  let slider = nat("slider")
+  let stepper = nat("stepper")
+  let stepBtn = Sel.descendant(stepper, Sel.el("button"))
+  let segs = nat("segments")
+  let segBtn = Sel.descendant(segs, Sel.el("button"))
+  let segActive = Sh.compound([segBtn, Sel.attrIs("data-active", "true")])
+  let android = plat("android")
+  let web = plat("web")
+  let sliderTrack = "linear-gradient(to right,var(--primary) var(--fill),color-mix(in oklab,var(--foreground) 14%,transparent) var(--fill))"
+
+  Sh.rules([
+      (Sel.attr("data-fui-slider-wrap"), [S.displayMode(S.Flex), S.alignItems(S.AlignCenter), S.gap(S.px(12))]),
+      (slider, [
+          Sh.customProp("fill", "50%"), Prop.set(Prop.Appearance, "none"), Prop.set(Prop.WebkitAppearance, "none"),
+          Prop.set(Prop.Flex, "1"), S.blockSize(S.px(4)), S.borderRadius(S.px(999)), Prop.set(Prop.Margin, "14px 0"),
+          Prop.set(Prop.Background, sliderTrack), Prop.set(Prop.Outline, "none"), S.cursor("pointer")
+        ]),
+      (Sel.pseudo(slider, "::-webkit-slider-thumb"), [
+          Prop.set(Prop.WebkitAppearance, "none"), S.inlineSize(S.px(26)), S.blockSize(S.px(26)), S.borderRadius(S.pct(50.0)),
+          S.background(S.hex("#fff")), Ex.boxShadow("0 2px 6px oklch(0 0 0 / .22),0 0 0 .5px oklch(0 0 0 / .06)")
+        ]),
+      (Sel.pseudo(slider, "::-moz-range-thumb"), [
+          S.inlineSize(S.px(26)), S.blockSize(S.px(26)), Prop.set(Prop.Border, "0"), S.borderRadius(S.pct(50.0)),
+          S.background(S.hex("#fff")), Ex.boxShadow("0 2px 6px oklch(0 0 0 / .22)")
+        ]),
+      (Sel.descendant(android, slider), [S.blockSize(S.px(14)), S.borderRadius(S.px(999))]),
+      (Sel.pseudo(Sel.descendant(android, slider), "::-webkit-slider-thumb"), [
+          S.inlineSize(S.px(4)), S.blockSize(S.px(40)), S.borderRadius(S.px(2)), S.background(S.tokenRef("primary")),
+          Ex.boxShadow("0 0 0 4px var(--canvas)")
+        ]),
+      (Sel.pseudo(Sel.descendant(web, slider), "::-webkit-slider-thumb"), [
+          S.inlineSize(S.px(16)), S.blockSize(S.px(16)), S.background(S.tokenRef("background")),
+          Ex.boxShadow("0 0 0 1.5px var(--primary)")
+        ]),
+      (Sel.attr("data-fui-slider-val"), [
+          S.minInlineSize(S.px(32)), Ex.textAlign(Ex.TextEnd), Ex.fontVariantNumericTabular(),
+          S.fontSize(S.px(13)), S.color(S.tokenRef("muted-fg"))
+        ]),
+      (stepper, [
+          S.displayMode(S.InlineFlex), S.alignItems(S.AlignCenter), Prop.set(Prop.AlignSelf, "flex-start"),
+          S.borderRadius(S.px(9)), S.background(S.tokenRef("muted")), S.overflow(S.OverflowHidden)
+        ]),
+      (stepBtn, [
+          Prop.set(Prop.Appearance, "none"), S.inlineSize(S.px(46)), S.blockSize(S.px(32)), Prop.set(Prop.Border, "0"),
+          S.background(S.transparent()), S.fontSize(S.px(19)), S.fontWeight(500), S.cursor("pointer"),
+          S.color(S.tokenRef("foreground"))
+        ]),
+      (Sel.pseudo(stepBtn, ":disabled"), [Ex.opacity(0.3), S.cursor("default")]),
+      (Sel.pseudo(stepBtn, ":active:not(:disabled)"), [S.background(Ex.colorMixOklab(S.tokenRef("foreground"), 8, S.transparent()))]),
+      (Sel.attr("data-stepper-val"), [
+          S.minInlineSize(S.px(36)), S.paddingInline(S.px(4)), Ex.textAlign(Ex.TextCenter), Ex.fontVariantNumericTabular(),
+          S.fontWeight(600), S.fontSize(S.px(14)),
+          Prop.set(Prop.BorderInline, "1px solid color-mix(in oklab,var(--foreground) 12%,transparent)"),
+          Prop.length(Prop.LineHeight, S.px(20))
+        ]),
+      (Sel.descendant(android, stepper), [
+          S.borderRadius(S.px(999)), S.background(S.transparent()), Ex.boxShadow("inset 0 0 0 1px var(--ring)")
+        ]),
+      (segs, [
+          S.displayMode(S.Flex), S.padding(S.px(2)), S.borderRadius(S.px(9)),
+          S.background(Ex.colorMixOklab(S.tokenRef("foreground"), 7, S.transparent())), S.gap(S.px(2))
+        ]),
+      (segBtn, [
+          Prop.set(Prop.Appearance, "none"), Prop.set(Prop.Flex, "1"), Ex.minBlockSize(S.px(30)), Prop.set(Prop.Padding, "0 8px"),
+          Prop.set(Prop.Border, "0"), S.borderRadius(S.px(7)), S.background(S.transparent()), S.fontSize(S.px(13)),
+          S.fontWeight(500), S.cursor("pointer"), S.transition("background-color .2s,box-shadow .2s")
+        ]),
+      (segActive, [
+          S.background(S.tokenRef("background")), S.fontWeight(600),
+          Ex.boxShadow("0 2px 6px oklch(0 0 0 / .12),0 0 0 .5px oklch(0 0 0 / .04)")
+        ]),
+      (Sel.descendant(darkRoot(), segActive), [S.background(S.oklch(0.371, 0.0, 0.0))]),
+      (Sel.descendant(android, segs), [
+          S.padding(S.zero()), S.gap(S.zero()), S.borderRadius(S.px(999)), S.background(S.transparent()),
+          Ex.boxShadow("inset 0 0 0 1px var(--ring)"), S.overflow(S.OverflowHidden)
+        ]),
+      (Sel.descendant(android, segBtn), [S.borderRadius(S.zero()), Ex.minBlockSize(S.px(40))]),
+      (Sel.sel(":root[data-platform=\"android\"] [data-fui-native=\"segments\"] button+button"), [
+          Ex.boxShadow("inset 1px 0 0 var(--ring)")
+        ]),
+      (Sel.descendant(android, segActive), [S.background(S.tokenRef("secondary")), Ex.boxShadow("none")]),
+      (Sel.pseudo(Sel.descendant(android, segActive), "::before"), [Prop.set(Prop.Content, "'\\2713  '")]),
+      (Sel.descendant(web, segs), [
+          S.borderRadius(S.rawLen("var(--radius)")), S.background(S.tokenRef("muted")), S.padding(S.px(3))
+        ]),
+      (nat("progress"), [
+          S.blockSize(S.px(6)), S.borderRadius(S.px(999)),
+          S.background(Ex.colorMixOklab(S.tokenRef("foreground"), 10, S.transparent())), S.overflow(S.OverflowHidden)
+        ]),
+      (Sel.attr("data-fui-progress-fill"), [
+          S.blockSize(S.pct(100.0)), Prop.set(Prop.BorderRadius, "inherit"), S.background(S.tokenRef("primary")),
+          S.transition("width .3s")
+        ]),
+      (nat("activity"), [
+          S.inlineSize(S.px(22)), S.blockSize(S.px(22)), S.borderRadius(S.pct(50.0)),
+          Prop.set(Prop.Border, "2.5px solid color-mix(in oklab,var(--foreground) 15%,transparent)"),
+          Prop.color(Prop.BorderBlockStartColor, S.tokenRef("foreground")), S.fontSize(S.zero()),
+          Ex.animation("spin .8s linear infinite")
+        ]),
+      (Sh.compound([nat("activity"), Sel.attrIs("data-active", "false")]), [Ex.animation("none"), Ex.opacity(0.35)])
+    ]).concat([
+      S.keyframes("spin", [("to", [Ex.transform("rotate(360deg)")])])
+    ])
+}
+
+/// Symbols, images, recycled lists, toasts, canvas, pickers, webview, video, and bottom sheet.
+fn mediaAndSheetWidgets() -> Array[S.Statement] {
+  let android = plat("android")
+  let web = plat("web")
+  let toast = nat("toast")
+  let sheet = nat("bottom-sheet")
+  let sheetPanel = Sel.attr("data-fui-sheet-panel")
+  let canvasBg = "repeating-linear-gradient(45deg,transparent 0 8px,color-mix(in oklab,var(--foreground) 3%,transparent) 8px 9px)"
+
+  Sh.rules([
+      (nat("symbol"), [
+          S.displayMode(S.InlineFlex), S.alignItems(S.AlignCenter), S.justifyContent(S.JustifyCenter),
+          Prop.set(Prop.AlignSelf, "flex-start"), S.minInlineSize(S.px(40)), S.blockSize(S.px(40)),
+          Prop.set(Prop.Padding, "0 10px"), S.borderRadius(S.px(12)), S.background(S.tokenRef("muted")),
+          S.color(S.tokenRef("muted-fg")), S.fontSize(S.px(12)), S.fontWeight(600)
+        ]),
+      (nat("image"), [
+          S.displayMode(S.Flex), Prop.set(Prop.AlignItems, "flex-end"), Ex.minBlockSize(S.px(140)), S.padding(S.px(10)),
+          S.borderRadius(S.rawLen("calc(var(--radius) + 4px)")),
+          Prop.set(Prop.Background, "linear-gradient(160deg,color-mix(in oklab,var(--foreground) 6%,var(--muted)),var(--muted))"),
+          S.color(S.tokenRef("muted-fg")), S.fontSize(S.px(12))
+        ]),
+      (nat("recycled"), [S.displayMode(S.Flex), S.flexDirection(S.Column), S.gap(S.px(8))]),
+      (nat("recycled-meta"), [
+          S.fontSize(Sh.pxF(11.5)), S.fontWeight(500), S.color(S.tokenRef("muted-fg")), Ex.fontVariantNumericTabular(),
+          S.paddingInline(S.px(4))
+        ]),
+      (Sel.pseudo(Sh.compound([nat("refreshing"), Sel.attrIs("data-active", "true")]), "::before"), [
+          Prop.set(Prop.Content, "''"), S.displayMode(S.Block), S.inlineSize(S.px(20)), S.blockSize(S.px(20)),
+          Prop.set(Prop.Margin, "0 auto 8px"), S.borderRadius(S.pct(50.0)),
+          Prop.set(Prop.Border, "2.5px solid color-mix(in oklab,var(--foreground) 15%,transparent)"),
+          Prop.color(Prop.BorderBlockStartColor, S.tokenRef("foreground")), Ex.animation("spin .8s linear infinite")
+        ]),
+      (toast, [
+          Prop.set(Prop.AlignSelf, "center"), Prop.set(Prop.Padding, "10px 16px"), S.borderRadius(S.px(999)),
+          S.background(S.tokenRef("foreground")), S.color(S.tokenRef("background")), S.fontSize(S.px(13)), S.fontWeight(500),
+          Ex.boxShadow("0 10px 30px -10px oklch(0 0 0 / .4)")
+        ]),
+      (Sh.compound([toast, Sel.attrIs("data-fui-role", "danger")]), [
+          S.background(Ex.colorMixOklab(S.tokenRef("destructive"), 12, S.tokenRef("background"))),
+          S.color(S.tokenRef("destructive"))
+        ]),
+      (Sel.descendant(android, toast), [
+          Prop.set(Prop.AlignSelf, "stretch"), S.borderRadius(S.px(4)), Prop.set(Prop.Padding, "14px 16px"),
+          Ex.textAlign(Ex.TextStart)
+        ]),
+      (Sel.descendant(web, toast), [
+          Prop.set(Prop.AlignSelf, "stretch"), S.borderRadius(S.rawLen("var(--radius)")),
+          S.background(S.tokenRef("background")), S.color(S.tokenRef("foreground")), S.border(S.px(1), S.tokenRef("border"))
+        ]),
+      (nat("canvas"), [
+          S.displayMode(S.Flex), S.alignItems(S.AlignCenter), S.justifyContent(S.JustifyCenter), Prop.set(Prop.AlignSelf, "center"),
+          S.borderRadius(S.rawLen("calc(var(--radius) + 2px)")),
+          Prop.set(Prop.Border, "1px dashed color-mix(in oklab,var(--foreground) 22%,transparent)"),
+          Prop.set(Prop.Background, canvasBg), S.color(S.tokenRef("muted-fg")),
+          S.fontFamily("ui-monospace,SFMono-Regular,Menlo,monospace"), S.fontSize(S.px(11))
+        ]),
+      (nat("box"), [Prop.set(Prop.Flex, "none"), S.minInlineSize(S.px(48)), Ex.minBlockSize(S.px(48))]),
+      (Sel.descendant(web, Sel.sel("#app")), [Prop.token(Prop.PaddingTop, "pad")]),
+      (Sh.selList([nat("wheel"), nat("date-picker")]), [
+          S.inlineSize(S.pct(100.0)), Prop.set(Prop.Padding, "9px 11px"), S.borderRadius(S.px(10)),
+          S.border(S.px(1), S.tokenRef("border")), S.background(S.tokenRef("surface")),
+          S.color(S.tokenRef("foreground")), Prop.set(Prop.Font, "inherit")
+        ]),
+      (nat("color-well"), [
+          S.inlineSize(S.px(44)), S.blockSize(S.px(32)), S.padding(S.px(2)), S.borderRadius(S.px(8)),
+          S.border(S.px(1), S.tokenRef("border")), S.background(S.tokenRef("surface")), S.cursor("pointer")
+        ]),
+      (nat("page-indicator"), [S.displayMode(S.Flex), S.justifyContent(S.JustifyCenter), S.gap(S.px(6)), S.paddingBlock(S.px(6))]),
+      (Sel.attr("data-fui-page-dot"), [
+          S.inlineSize(S.px(7)), S.blockSize(S.px(7)), S.borderRadius(S.px(999)), S.background(S.tokenRef("border"))
+        ]),
+      (Sh.compound([Sel.attr("data-fui-page-dot"), Sel.attrIs("data-active", "true")]), [S.background(S.tokenRef("primary"))]),
+      (nat("webview"), [
+          S.displayMode(S.Flex), S.flexDirection(S.Column), S.overflow(S.OverflowHidden), S.borderRadius(S.px(14)),
+          S.border(S.px(1), S.tokenRef("border")), S.background(S.tokenRef("surface"))
+        ]),
+      (Sel.attr("data-fui-web-head"), [
+          Prop.set(Prop.Padding, "6px 10px"), S.borderBlockEnd(S.px(1), S.tokenRef("border")), S.background(S.tokenRef("muted")),
+          S.fontSize(S.px(11)), S.fontFamily("ui-monospace,monospace"), S.color(S.tokenRef("muted-fg")),
+          Ex.whiteSpace(Ex.WsNoWrap), S.overflow(S.OverflowHidden), Prop.set(Prop.TextOverflow, "ellipsis")
+        ]),
+      (Sel.attr("data-fui-web-frame"), [
+          S.inlineSize(S.pct(100.0)), S.blockSize(S.px(210)), Prop.set(Prop.Border, "0"), S.background(S.hex("#fff"))
+        ]),
+      (nat("video"), [
+          S.displayMode(S.Flex), S.flexDirection(S.Column), S.overflow(S.OverflowHidden), S.borderRadius(S.px(14)),
+          S.border(S.px(1), S.tokenRef("border")), S.background(S.hex("#111318")), S.color(S.hex("#f5f7fb"))
+        ]),
+      (Sel.attr("data-fui-video-stage"), [
+          S.displayMode(S.Flex), S.flexDirection(S.Column), S.alignItems(S.AlignCenter), S.justifyContent(S.JustifyCenter),
+          S.gap(S.px(8)), Ex.minBlockSize(S.px(120)), S.padding(S.px(16)),
+          Prop.set(Prop.Background, "radial-gradient(circle at 50% 35%,#23293a,#111318)")
+        ]),
+      (Sel.attr("data-fui-video-play"), [
+          Prop.set(Prop.Padding, "7px 16px"), S.borderRadius(S.px(999)), Prop.set(Prop.Border, "0"),
+          S.background(S.tokenRef("primary")), S.color(S.hex("#fff")), S.fontSize(S.px(13)), S.fontWeight(600), S.cursor("pointer")
+        ]),
+      (Sel.attr("data-fui-video-name"), [
+          S.fontSize(Sh.pxF(11.5)), S.fontFamily("ui-monospace,monospace"), S.color(S.hex("#a5b0c7"))
+        ]),
+      (Sel.attr("data-fui-video-bar"), [
+          S.displayMode(S.Flex), S.alignItems(S.AlignCenter), S.gap(S.px(8)), Prop.set(Prop.Padding, "8px 12px"),
+          S.background(S.hex("#181c24")), S.fontSize(S.px(11)), S.fontFamily("ui-monospace,monospace"), S.color(S.hex("#a5b0c7"))
+        ]),
+      (Sel.attr("data-fui-video-fill"), [
+          Prop.set(Prop.Flex, "1"), S.blockSize(S.px(4)), S.borderRadius(S.px(999)),
+          Prop.set(Prop.Background, "linear-gradient(90deg,var(--primary) 35%,#2d3444 35%)")
+        ]),
+      (Sel.descendant(Sh.compound([nat("video"), Sel.attrIs("data-playing", "true")]), Sel.attr("data-fui-video-fill")), [
+          Prop.set(Prop.Background, "linear-gradient(90deg,var(--primary) 68%,#2d3444 68%)")
+        ]),
+      (sheet, [
+          Ex.position(Ex.PosFixed), Ex.inset(S.zero()), Ex.zIndex(40), S.displayMode(S.Flex), S.flexDirection(S.Column),
+          Prop.set(Prop.JustifyContent, "flex-end"), S.transition("opacity .2s ease")
+        ]),
+      (Sh.compound([sheet, Sel.attrIs("data-open", "false")]), [Ex.pointerEvents("none"), Ex.opacity(0.0)]),
+      (Sel.attr("data-fui-sheet-backdrop"), [
+          Ex.position(Ex.PosAbsolute), Ex.inset(S.zero()), Prop.set(Prop.Background, "rgba(0,0,0,.42)"),
+          Ex.backdropFilter("blur(2px)")
+        ]),
+      (sheetPanel, [
+          Ex.position(Ex.PosRelative), Ex.zIndex(1), S.displayMode(S.Flex), S.flexDirection(S.Column), S.gap(S.px(12)),
+          Prop.set(Prop.Padding, "10px 18px calc(var(--inset-bottom) + 20px)"), Prop.set(Prop.BorderRadius, "22px 22px 0 0"),
+          Prop.set(Prop.BorderBlockStart, "1px solid var(--border)"), S.background(S.tokenRef("card")),
+          S.color(S.tokenRef("foreground")), Ex.boxShadow("0 -12px 32px rgba(0,0,0,.28)"), Ex.transform("translateY(0)"),
+          S.transition("transform .24s cubic-bezier(.22,1,.36,1)")
+        ]),
+      (Sel.descendant(Sh.compound([sheet, Sel.attrIs("data-open", "false")]), sheetPanel), [Ex.transform("translateY(105%)")]),
+      (Sel.descendant(Sh.compound([sheet, Sel.attrIs("data-detent", "large")]), sheetPanel), [Ex.minBlockSize(S.rawLen("66vh"))]),
+      (Sel.attr("data-fui-sheet-handle"), [
+          S.inlineSize(S.px(38)), S.blockSize(S.px(4)), S.marginInline(S.autoSize()), S.borderRadius(S.px(999)),
+          S.background(S.tokenRef("border"))
+        ]),
+      (Sel.attr("data-fui-sheet-head"), [
+          S.displayMode(S.Flex), S.alignItems(S.AlignCenter), S.justifyContent(S.SpaceBetween), S.gap(S.px(8))
+        ]),
+      (Sel.attr("data-fui-sheet-title"), [S.fontSize(S.px(16)), S.fontWeight(600), S.color(S.tokenRef("foreground"))]),
+      (Sel.attr("data-fui-sheet-close"), [
+          Prop.set(Prop.Padding, "5px 12px"), S.borderRadius(S.px(999)), S.border(S.px(1), S.tokenRef("border")),
+          S.background(S.tokenRef("muted")), S.color(S.tokenRef("foreground")), S.fontSize(S.px(13)), S.fontWeight(500),
+          S.cursor("pointer")
+        ])
+    ])
+}
+
+/// All widget, media, and bottom-sheet statements for the native emulator screen.
+export fn statements() -> Array[S.Statement] { controlWidgets().concat(mediaAndSheetWidgets()) }

@@ -8,6 +8,9 @@ import Std.Map as Map
 import Std.Option as Option
 import Std.Path as Path
 import Std.Result as Result
+import Std.Web.Script as Js
+import Std.Web.Style.Select as Sel
+import Std.Web.Style as Ws
 import PuduLangFui.Blocks.Dashboard as Dashboard
 import PuduLangFui.Blocks.Login as Login
 import PuduLangFui.Blocks.Pricing as Pricing
@@ -31,6 +34,7 @@ import PuduLangFui.Components.Composites.Dialog as Dialog
 import PuduLangFui.Components.Composites.Drawer as Drawer
 import PuduLangFui.Components.Composites.DropdownMenu as DropdownMenu
 import PuduLangFui.Components.Composites.Field as Field
+import PuduLangFui.Components.Composites.FileUpload as FileUpload
 import PuduLangFui.Components.Composites.InputGroup as InputGroup
 import PuduLangFui.Components.Composites.InputOtp as InputOtp
 import PuduLangFui.Components.Composites.Message as Message
@@ -42,6 +46,7 @@ import PuduLangFui.Components.Composites.Select as Select
 import PuduLangFui.Components.Composites.Sheet as Sheet
 import PuduLangFui.Components.Composites.Spinner as Spinner
 import PuduLangFui.Components.Composites.Stepper as Stepper
+import PuduLangFui.Components.Composites.Timeline as Timeline
 import PuduLangFui.Components.Composites.Toast as Toast
 import PuduLangFui.Components.Composites.ToggleGroup as ToggleGroup
 import PuduLangFui.Components.Composites.Trace as Trace
@@ -57,6 +62,7 @@ import PuduLangFui.Components.Primitives.Alert as Alert
 import PuduLangFui.Components.Primitives.AspectRatio as AspectRatio
 import PuduLangFui.Components.Primitives.Avatar as Avatar
 import PuduLangFui.Components.Primitives.Badge as Badge
+import PuduLangFui.Components.Primitives.Banner as Banner
 import PuduLangFui.Components.Primitives.Bubble as Bubble
 import PuduLangFui.Components.Primitives.Button as Button
 import PuduLangFui.Components.Primitives.ButtonGroup as ButtonGroup
@@ -79,6 +85,7 @@ import PuduLangFui.Components.Primitives.PageControl as PageControl
 import PuduLangFui.Components.Primitives.Popover as Popover
 import PuduLangFui.Components.Primitives.Progress as Progress
 import PuduLangFui.Components.Primitives.RadioGroup as RadioGroup
+import PuduLangFui.Components.Primitives.Rating as Rating
 import PuduLangFui.Components.Primitives.Resizable as Resizable
 import PuduLangFui.Components.Primitives.ScrollArea as ScrollArea
 import PuduLangFui.Components.Primitives.SectionHeader as SectionHeader
@@ -86,6 +93,7 @@ import PuduLangFui.Components.Primitives.SegmentedControl as SegmentedControl
 import PuduLangFui.Components.Primitives.Separator as Separator
 import PuduLangFui.Components.Primitives.Skeleton as Skeleton
 import PuduLangFui.Components.Primitives.Slider as Slider
+import PuduLangFui.Components.Primitives.Stat as Stat
 import PuduLangFui.Components.Primitives.Switch as Switch
 import PuduLangFui.Components.Primitives.Table as Table
 import PuduLangFui.Components.Primitives.Tabs as Tabs
@@ -173,14 +181,14 @@ fn sizeField(name: Str, caption: Str, value: Str) -> H.Node {
 
 /// Every component's demonstration.
 const DEMOS: Map[Str, fn() -> H.Node] = mapOf([
-    ("accordion", demoAccordion), ("action-sheet", demoActionSheet), ("alert", demoAlert), ("alert-dialog", demoAlertDialog), ("aspect-ratio", demoAspectRatio), ("attachment", demoAttachment), ("avatar", demoAvatar), ("badge", demoBadge),
+    ("accordion", demoAccordion), ("action-sheet", demoActionSheet), ("alert", demoAlert), ("alert-dialog", demoAlertDialog), ("aspect-ratio", demoAspectRatio), ("attachment", demoAttachment), ("avatar", demoAvatar), ("badge", demoBadge), ("banner", demoBanner),
     ("breadcrumb", demoBreadcrumb), ("bubble", demoBubble), ("button", demoButton), ("button-group", demoButtonGroup), ("calendar", demoCalendar), ("card", demoCard), ("carousel", demoCarousel), ("chart", demoChart),
     ("checkbox", demoCheckbox), ("chip", demoChip), ("code-block", demoCodeBlock), ("collapsible", demoCollapsible), ("combobox", demoCombobox), ("command", demoCommand), ("context-menu", demoContextMenu), ("data-table", demoDataTable),
-    ("date-picker", demoDatePicker), ("dialog", demoDialog), ("direction", demoDirection), ("drawer", demoDrawer), ("dropdown-menu", demoDropdownMenu), ("effects", demoEffects), ("empty", demoEmpty), ("field", demoField), ("form", demoForm),
+    ("date-picker", demoDatePicker), ("dialog", demoDialog), ("direction", demoDirection), ("drawer", demoDrawer), ("dropdown-menu", demoDropdownMenu), ("effects", demoEffects), ("empty", demoEmpty), ("field", demoField), ("file-upload", demoFileUpload), ("form", demoForm),
     ("hover-card", demoHoverCard), ("icon", demoIcon), ("image", demoImage), ("input", demoInput), ("input-group", demoInputGroup), ("input-otp", demoInputOtp), ("item", demoItem), ("kbd", demoKbd), ("label", demoLabel), ("marker", demoMarker),
     ("menubar", demoMenubar), ("message", demoMessage), ("message-scroller", demoMessageScroller), ("native-select", demoNativeSelect), ("navigation-menu", demoNavigationMenu), ("page-control", demoPageControl), ("pagination", demoPagination), ("popover", demoPopover),
-    ("progress", demoProgress), ("questionnaire", demoQuestionnaire), ("radio-group", demoRadioGroup), ("resizable", demoResizable), ("scroll-area", demoScrollArea), ("search-field", demoSearchField), ("section-header", demoSectionHeader), ("segmented-control", demoSegmentedControl), ("select", demoSelect), ("separator", demoSeparator), ("sheet", demoSheet),
-    ("sidebar", demoSidebar), ("skeleton", demoSkeleton), ("slider", demoSlider), ("spinner", demoSpinner), ("stepper", demoStepper), ("switch", demoSwitch), ("table", demoTable), ("tabs", demoTabs), ("textarea", demoTextarea), ("toast", demoToast), ("toggle", demoToggle),
+    ("progress", demoProgress), ("questionnaire", demoQuestionnaire), ("radio-group", demoRadioGroup), ("rating", demoRating), ("resizable", demoResizable), ("scroll-area", demoScrollArea), ("search-field", demoSearchField), ("section-header", demoSectionHeader), ("segmented-control", demoSegmentedControl), ("select", demoSelect), ("separator", demoSeparator), ("sheet", demoSheet),
+    ("sidebar", demoSidebar), ("skeleton", demoSkeleton), ("slider", demoSlider), ("spinner", demoSpinner), ("stat", demoStat), ("stepper", demoStepper), ("switch", demoSwitch), ("table", demoTable), ("tabs", demoTabs), ("textarea", demoTextarea), ("timeline", demoTimeline), ("toast", demoToast), ("toggle", demoToggle),
     ("toggle-group", demoToggleGroup), ("toolbar", demoToolbar), ("tooltip", demoTooltip), ("trace", demoTrace), ("typeset", demoTypeset), ("typography", demoTypography),
     ("chain-of-thought", demoChainOfThought), ("chat", demoChat), ("checkpoint", demoCheckpoint), ("confirmation", demoConfirmation), ("context", demoContext), ("file-tree", demoFileTree), ("inline-citation", demoInlineCitation), ("model-selector", demoModelSelector),
     ("plan", demoPlan), ("prompt-input", demoPromptInput), ("queue", demoQueue), ("reasoning", demoReasoning), ("sources", demoSources), ("stack-trace", demoStackTrace), ("subagent", demoSubagent), ("suggestion", demoSuggestion),
@@ -189,6 +197,55 @@ const DEMOS: Map[Str, fn() -> H.Node] = mapOf([
   ])
 
 fn demoStepper() -> H.Node { Stepper.stepper("guests", 2, 1, 8) }
+
+fn demoBanner() -> H.Node {
+  Banner.banner(Banner.Accent).css("inline-size", "28rem").holding([
+      Banner.content().holding([
+          Banner.title().says("Pudu 0.1.4 is available"),
+          Banner.description().says("Compile native executables, mobile apps, and desktop bundles.")
+        ]),
+      Banner.actions().holding([Button.button(Button.props().size(Button.Small)).says("Release notes")])
+    ])
+}
+
+fn demoStat() -> H.Node {
+  H.div().css("display", "grid").css("grid-template-columns", "repeat(2, minmax(0, 1fr))").css("gap", "var(--fui-space-3)").css("inline-size", "26rem").holding([
+      Stat.stat().holding([Stat.label().says("Active workspaces"), Stat.value().says("14,820"), Stat.delta(Stat.Up).says("+12.4%"), Stat.note().says("Compared to last month")]),
+      Stat.stat().holding([Stat.label().says("Median build"), Stat.value().says("184 ms"), Stat.delta(Stat.Down).says("-9.1%"), Stat.note().says("Native C11 pipeline")])
+    ])
+}
+
+fn demoRating() -> H.Node {
+  Rating.rating(Rating.Large, "4 out of 5").holding([
+      Rating.item(true),
+      Rating.item(true),
+      Rating.item(true),
+      Rating.item(true),
+      Rating.item(false),
+      Rating.score().says("4.0 / 5")
+    ])
+}
+
+fn demoTimeline() -> H.Node {
+  Timeline.timeline().css("inline-size", "24rem").holding([
+      Timeline.item(Timeline.Complete).holding([Timeline.marker(), Timeline.body().holding([Timeline.heading().says("Compiler 0.1.4 tagged"), Timeline.time().says("09:15"), Timeline.detail().says("Native, mobile, and desktop targets verified.")])]),
+      Timeline.item(Timeline.Active).holding([Timeline.marker(), Timeline.body().holding([Timeline.heading().says("Publishing package registry"), Timeline.time().says("09:22"), Timeline.detail().says("Uploading macOS, Linux, and Windows archives.")])]),
+      Timeline.item(Timeline.Pending).holding([Timeline.marker(), Timeline.body().holding([Timeline.heading().says("Announce release"), Timeline.time().says("Pending"), Timeline.detail().says("Update documentation and changelog.")])])
+    ])
+}
+
+fn demoFileUpload() -> H.Node {
+  FileUpload.fileUpload(FileUpload.Comfortable).css("inline-size", "24rem").holding([
+      FileUpload.dropzone("release-bundle").holding([
+          FileUpload.input("release-bundle", ".tar.gz,.zip", true),
+          FileUpload.prompt().says("Drop release archives here or browse"),
+          FileUpload.hint().says("TAR.GZ or ZIP up to 50 MB")
+        ]),
+      FileUpload.list().holding([
+          FileUpload.fileItem().holding([H.words("pudu-0.1.4-darwin-arm64.tar.gz"), Badge.badge(Badge.Secondary).says("Ready")])
+        ])
+    ])
+}
 
 fn demoSegmentedControl() -> H.Node {
   SegmentedControl.control("View").holding([
@@ -972,8 +1029,86 @@ fn tocOf(items: &Array[Item.Item]) -> Str {
   lines.join("\n") + "\n"
 }
 
+/// Runs `steps` and stops when the submitted form matches `selector`.
+fn demoBranch(selector: Str, steps: Array[Js.Stmt]) -> Js.Stmt {
+  Js.when(Js.callAt("form.matches", [Js.str(selector)]), steps.push(Js.returnStmt(None)))
+}
+
+/// Builds the bubbling `input` event expression for demo controls.
+fn demoInputEvent() -> Js.Expr { Js.newExpr("Event", [Js.str("input"), Js.objLit([("bubbles", Js.bool(true))])]) }
+
+/// Builds the demonstration form, table filter, and column visibility script.
+fn buildDemoScript() -> Str {
+  let confirmAnswer = Js.ternary(Js.eq(Js.path("pressed.value"), Js.str("approve")), Js.str("Approved"), Js.str("Denied"))
+  let onConfirm = demoBranch("[data-slot=confirmation]", [Js.setText(Js.query(Js.path("form"), "[data-slot=card-footer]"), confirmAnswer)])
+  let onSuggest = demoBranch("[data-slot=suggestions]", [
+      Js.varDecl("field", Js.query(Js.path("document"), "[data-slot=prompt-input] textarea")),
+      Js.setAt("field.value", Js.path("pressed.value")),
+      Js.run("field.focus", []),
+      Js.run("field.dispatchEvent", [demoInputEvent()])
+    ])
+  let postBubble = Js.when(Js.path("thread"), [
+      Js.varDecl("bubble", Js.method(Js.query(Js.path("thread"), "[data-demo-template]"), "cloneNode", [Js.bool(false)])),
+      Js.setAt("bubble.style.display", Js.str("")),
+      Js.run("bubble.removeAttribute", [Js.str("data-demo-template")]),
+      Js.setAt("bubble.textContent", Js.path("text.value")),
+      Js.varDecl("empty", Js.query(Js.path("thread"), "[data-slot=empty]")),
+      Js.when(Js.path("empty"), [Js.run("empty.remove", [])]),
+      Js.run("thread.appendChild", [Js.path("bubble")])
+    ])
+  let onPrompt = demoBranch("[data-slot=prompt-input]", [
+      Js.varDecl("text", Js.query(Js.path("form"), "textarea")),
+      Js.varDecl("thread", Js.query(Js.path("document"), "[data-demo-thread]")),
+      postBubble,
+      Js.setAt("text.value", Js.str("")),
+      Js.run("text.dispatchEvent", [demoInputEvent()])
+    ])
+  let restoreSave = Js.func([], [Js.setAt("pressed.textContent", Js.path("before")), Js.setAt("pressed.disabled", Js.bool(false))])
+  let onSave = Js.when(Js.and(Js.path("pressed"), Js.eq(Js.path("pressed.type"), Js.str("submit"))), [
+      Js.varDecl("before", Js.path("pressed.textContent")),
+      Js.setAt("pressed.textContent", Js.str("Saved")),
+      Js.setAt("pressed.disabled", Js.bool(true)),
+      Js.run("setTimeout", [restoreSave, Js.num(1200)])
+    ])
+  let onSubmit = Js.run("document.addEventListener", [Js.str("submit"), Js.func(["event"], [
+          Js.preventDefault("event"),
+          Js.varDecl("form", Js.path("event.target")),
+          Js.varDecl("pressed", Js.path("event.submitter")),
+          onConfirm,
+          onSuggest,
+          onPrompt,
+          demoBranch("[data-slot=checkpoint]", [Js.setAt("pressed.textContent", Js.str("Restored")), Js.setAt("pressed.disabled", Js.bool(true))]),
+          demoBranch("[data-slot=questionnaire]", [Js.setAt("form.textContent", Js.str("Thanks, your answers were saved."))]),
+          Js.when(Js.closest(Js.path("form"), "[data-slot=data-table-visibility]"), [
+              Js.exprStmt(Js.method(Js.closest(Js.path("form"), "[popover]"), "hidePopover", [])),
+              Js.returnStmt(None)
+            ]),
+          onSave
+        ])])
+  let hideRow = Js.func(["row"], [
+      Js.setAt("row.hidden", Js.lt(Js.method(Js.callAt("row.textContent.toLowerCase", []), "indexOf", [Js.path("query")]), Js.num(0)))
+    ])
+  let onFilter = Js.run("document.addEventListener", [Js.str("input"), Js.func(["event"], [
+          Js.when(Js.notExpr(Js.closest(Js.path("event.target"), "[data-slot=data-table-filter]")), [Js.returnStmt(None)]),
+          Js.varDecl("query", Js.callAt("event.target.value.toLowerCase", [])),
+          Js.exprStmt(Js.method(Js.queryAll(Js.path("document"), "[data-slot=data-table] tbody tr"), "forEach", [hideRow]))
+        ])])
+  let cell = Js.index(Js.path("row.children"), Js.path("position"))
+  let showCell = Js.func(["row"], [Js.when(cell, [Js.assign(Js.prop(Js.prop(cell, "style"), "display"), Js.ternary(Js.path("choice.checked"), Js.str(""), Js.str("none")))])])
+  let inputs = Js.queryAll(Js.closest(Js.path("event.target"), "form"), "input")
+  let onColumns = Js.run("document.addEventListener", [Js.str("change"), Js.func(["event"], [
+          Js.varDecl("choice", Js.closest(Js.path("event.target"), "[data-slot=data-table-column] input")),
+          Js.when(Js.notExpr(Js.path("choice")), [Js.returnStmt(None)]),
+          Js.varDecl("position", Js.callAt("Array.prototype.indexOf.call", [inputs, Js.path("choice")])),
+          Js.exprStmt(Js.method(Js.queryAll(Js.path("document"), "[data-slot=data-table] tr"), "forEach", [showCell]))
+        ])])
+  let prog = Js.program([onSubmit, onFilter, onColumns])
+
+  Js.render(&prog)
+}
+
 /// Gives the demonstrations something to do where a real page would call its server.
-const DEMO_SCRIPT: Str = "document.addEventListener('submit', function (event) \{\n  event.preventDefault();\n  var form = event.target, pressed = event.submitter;\n  if (form.matches('[data-slot=confirmation]')) \{ form.querySelector('[data-slot=card-footer]').textContent = pressed.value === 'approve' ? 'Approved' : 'Denied'; return; \}\n  if (form.matches('[data-slot=suggestions]')) \{ var field = document.querySelector('[data-slot=prompt-input] textarea'); field.value = pressed.value; field.focus(); field.dispatchEvent(new Event('input', \{ bubbles: true \})); return; \}\n  if (form.matches('[data-slot=prompt-input]')) \{\n    var text = form.querySelector('textarea'), thread = document.querySelector('[data-demo-thread]');\n    if (thread) \{ var bubble = thread.querySelector('[data-demo-template]').cloneNode(false); bubble.style.display = ''; bubble.removeAttribute('data-demo-template'); bubble.textContent = text.value; var empty = thread.querySelector('[data-slot=empty]'); if (empty) empty.remove(); thread.appendChild(bubble); \}\n    text.value = '';\n    text.dispatchEvent(new Event('input', \{ bubbles: true \}));\n    return;\n  \}\n  if (form.matches('[data-slot=checkpoint]')) \{ pressed.textContent = 'Restored'; pressed.disabled = true; return; \}\n  if (form.matches('[data-slot=questionnaire]')) \{ form.textContent = 'Thanks, your answers were saved.'; return; \}\n  if (form.closest('[data-slot=data-table-visibility]')) \{ form.closest('[popover]').hidePopover(); return; \}\n  if (pressed && pressed.type === 'submit') \{ var before = pressed.textContent; pressed.textContent = 'Saved'; pressed.disabled = true; setTimeout(function () \{ pressed.textContent = before; pressed.disabled = false; \}, 1200); \}\n\});\ndocument.addEventListener('input', function (event) \{\n  if (!event.target.closest('[data-slot=data-table-filter]')) return;\n  var query = event.target.value.toLowerCase();\n  document.querySelectorAll('[data-slot=data-table] tbody tr').forEach(function (row) \{ row.hidden = row.textContent.toLowerCase().indexOf(query) < 0; \});\n\});\ndocument.addEventListener('change', function (event) \{\n  var choice = event.target.closest('[data-slot=data-table-column] input');\n  if (!choice) return;\n  var position = Array.prototype.indexOf.call(event.target.closest('form').querySelectorAll('input'), choice);\n  document.querySelectorAll('[data-slot=data-table] tr').forEach(function (row) \{ if (row.children[position]) row.children[position].style.display = choice.checked ? '' : 'none'; \});\n\});"
+const DEMO_SCRIPT: Str = buildDemoScript()
 
 /// The look the reference pages show; the home page shows the default look.
 const DOCS_LOOK: Str = "classic"
@@ -1027,7 +1162,19 @@ const FONT_REQUEST: Str = ":wght@400;500;600;700&display=swap"
 const CENTERED_PREVIEW: Str = "min-block-size: 100vh; align-items: center; justify-content: center; padding: var(--fui-space-6)"
 
 /// The site's color mode, set before a frame's first paint.
-const MODE_SCRIPT: Str = "var c = parent.document.documentElement.getAttribute('data-theme'); document.documentElement.setAttribute('data-mode', c === 'dark' || c === 'light' ? c : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');"
+/// Builds the color-mode sync script for preview iframes.
+fn buildModeScript() -> Str {
+  let fromSystem = Js.ternary(Js.prop(Js.callAt("matchMedia", [Js.str("(prefers-color-scheme: dark)")]), "matches"), Js.str("dark"), Js.str("light"))
+  let chosen = Js.or(Js.eq(Js.path("c"), Js.str("dark")), Js.eq(Js.path("c"), Js.str("light")))
+  let prog = Js.program([
+      Js.varDecl("c", Js.callAt("parent.document.documentElement.getAttribute", [Js.str("data-theme")])),
+      Js.run("document.documentElement.setAttribute", [Js.str("data-mode"), Js.ternary(chosen, Js.path("c"), fromSystem)])
+    ])
+
+  Js.render(&prog)
+}
+
+const MODE_SCRIPT: Str = buildModeScript()
 
 /// An icon's markup.
 fn svgOf(name: Str) -> Str {
@@ -1095,7 +1242,8 @@ fn homeOf(page: Str) -> Str { page.replace(CENTERED_PREVIEW, "display: block") }
 fn createFirstPreview(look: Str, family: Str, blocks: &Array[Css.Block]) -> Str {
   let sheet = Css.renderLook(&Option.unwrapOr(Looks.named(look), []), &setOf([]), true)
   let stack = "'" + family + "', sans-serif"
-  let inlined = "<style id=\"fui-look\" data-look=\"" + look + "\">" + sheet + "</style><link rel=\"stylesheet\" id=\"fui-fonts\" href=\"" + FONT_ADDRESS + family.replace(" ", "+") + FONT_REQUEST + "\" /><style>:root \{ --fui-font-sans: " + stack + "; --fui-font-heading: " + stack + "; \}</style><script>" + MODE_SCRIPT + "</script>"
+  let fontCss = Ws.render(&Ws.sheet([Ws.rule(Sel.root(), [Ws.decl("--fui-font-sans", stack), Ws.decl("--fui-font-heading", stack)])]))
+  let inlined = "<style id=\"fui-look\" data-look=\"" + look + "\">" + sheet + "</style><link rel=\"stylesheet\" id=\"fui-fonts\" href=\"" + FONT_ADDRESS + family.replace(" ", "+") + FONT_REQUEST + "\" /><style>" + fontCss + "</style><script>" + MODE_SCRIPT + "</script>"
 
   homeOf(previewPage("Home", look, demoHome(), blocks)).replace("<link rel=\"stylesheet\" id=\"fui-look\" href=\"looks/" + look + ".css\" />", inlined)
 }

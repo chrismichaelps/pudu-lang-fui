@@ -52,6 +52,15 @@ export fn box(background: Str, radius: UInt32, padding: UInt32, inner: N.Node) -
 export fn toast(message: Str, variant: Variant) -> N.Node
 export fn opacity(percent: UInt32, inner: N.Node) -> N.Node
 export fn canvas(width: UInt32, height: UInt32, label: Str) -> N.Node
+export fn headline(content: Str) -> N.Node
+export fn wheel(labels: Array[Str], selected: UInt32, tag: UInt32) -> N.Node
+export fn datePicker(mode: N.DateMode, value: Str, tag: UInt32) -> N.Node
+export fn pageIndicator(total: UInt32, current: UInt32, tag: UInt32) -> N.Node
+export fn colorWell(color: Str, tag: UInt32) -> N.Node
+export fn webView(url: Str, tag: UInt32) -> N.Node
+export fn video(source: Str, playing: Bool, looping: Bool, tag: UInt32) -> N.Node
+export fn divider() -> N.Node
+export fn bottomSheet(title: Str, detent: N.SheetDetent, open: Bool, dismissTag: UInt32, body: N.Node) -> N.Node
 ```
 
 ## Algorithm

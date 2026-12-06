@@ -8,6 +8,12 @@
   href: toggle.md
 - name: Slider & Segments
   href: slider.md
+- name: Pickers & Indicators
+  href: pickers.md
+- name: Media, Metrics & Sheets
+  href: media.md
+- name: Bottom Sheet
+  href: sheet.md
 - name: FlatList
   href: flatlist.md
 - name: Primitives

@@ -1,0 +1,63 @@
+/** @Fui.Constants.ScriptHelpers — flat builders over Std.Web.Script */
+module PuduLangFui.Constants.ScriptHelpers
+
+import Std.Web.Script as Js
+
+/// Returns `value` from a JS function.
+export fn ret(value: Js.Expr) -> Js.Stmt { Js.returnStmt(Some(value)) }
+
+/// Bare `return;` statement.
+export fn retNone() -> Js.Stmt { Js.returnStmt(None) }
+
+/// Attaches a bubbling `document.addEventListener(eventType, function(event) { ... })`.
+export fn onDoc(eventType: Str, body: Array[Js.Stmt]) -> Js.Stmt {
+  Js.run("document.addEventListener", [Js.str(eventType), Js.func(["event"], body)])
+}
+
+/// Attaches a capture-phase `document.addEventListener(eventType, function(event) { ... }, true)`.
+export fn onDocCapture(eventType: Str, body: Array[Js.Stmt]) -> Js.Stmt {
+  Js.run("document.addEventListener", [Js.str(eventType), Js.func(["event"], body), Js.bool(true)])
+}
+
+/// Renders an IIFE program to JavaScript source.
+export fn renderIife(body: Array[Js.Stmt]) -> Str {
+  let prog = Js.iife(body)
+
+  Js.render(&prog)
+}
+
+/// Renders a window-flag-guarded IIFE (`if (window.<flag>) return; window.<flag> = true; ...`).
+export fn renderGuarded(flag: Str, body: Array[Js.Stmt]) -> Str {
+  let guard = [
+    Js.when(Js.path("window." + flag), [retNone()]),
+    Js.setAt("window." + flag, Js.bool(true))
+  ]
+  let prog = Js.iife(guard.concat(body))
+
+  Js.render(&prog)
+}
+
+/// Renders a flat top-level program to JavaScript source.
+export fn renderProgram(body: Array[Js.Stmt]) -> Str {
+  let prog = Js.program(body)
+
+  Js.render(&prog)
+}
+
+/// Addition / string concatenation expression.
+export fn add(left: Js.Expr, right: Js.Expr) -> Js.Expr { Js.binOp("+", left, right) }
+
+/// Subtraction expression.
+export fn sub(left: Js.Expr, right: Js.Expr) -> Js.Expr { Js.binOp("-", left, right) }
+
+/// Multiplication expression.
+export fn mul(left: Js.Expr, right: Js.Expr) -> Js.Expr { Js.binOp("*", left, right) }
+
+/// Division expression.
+export fn div(left: Js.Expr, right: Js.Expr) -> Js.Expr { Js.binOp("/", left, right) }
+
+/// Greater-or-equal comparison.
+export fn ge(left: Js.Expr, right: Js.Expr) -> Js.Expr { Js.binOp(">=", left, right) }
+
+/// Less-or-equal comparison.
+export fn le(left: Js.Expr, right: Js.Expr) -> Js.Expr { Js.binOp("<=", left, right) }

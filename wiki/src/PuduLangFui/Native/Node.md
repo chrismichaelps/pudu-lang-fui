@@ -11,7 +11,7 @@ aliases: [PuduLangFui.Native.Node]
 
 ## Purpose
 
-Pure mobile UI node model with 1-to-1 structural parity to native iOS and Android host view trees, including styled `Box` containers, floating `Toast` overlays, GPU-composited `Opacity` wrappers, and 2D `Canvas` surfaces.
+Pure mobile UI node model with 1-to-1 structural parity to native iOS and Android host view trees, including styled `Box` containers, floating `Toast` overlays, GPU-composited `Opacity` wrappers, 2D `Canvas` surfaces, modal `BottomSheet` panels with detents, and Pudu 0.1.4 controls (`Wheel`, `DatePicker`, `PageIndicator`, `ColorWell`, `WebView`, and `Video`).
 
 ## Interface
 

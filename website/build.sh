@@ -7,6 +7,7 @@ root="$(dirname "$here")"
 generator="$(cd "${1:?usage: build.sh <path to pudu-lang-docgen>}" && pwd)"
 
 cd "$root"
+pudu run website/Scripts.pudu
 pudu run website/Previews.pudu
 pudu run website/NativePreviews.pudu
 

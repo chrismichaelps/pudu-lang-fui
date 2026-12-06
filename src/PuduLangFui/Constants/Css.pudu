@@ -1,6 +1,12 @@
 /** @Fui.Constants.Names.Module — names the styling layer writes */
 module PuduLangFui.Constants.Css
 
+import Std.Web.Style.Extended as Ex
+import Std.Web.Style.Property as Prop
+import Std.Web.Style as S
+import Std.Web.Style.Select as Sel
+import PuduLangFui.Constants.StyleHelpers as Sh
+
 /// The prefix of every token's custom property.
 export const TOKEN_PREFIX: Str = "--fui-"
 
@@ -8,7 +14,7 @@ export const TOKEN_PREFIX: Str = "--fui-"
 export const SLOT_ATTRIBUTE: Str = "data-slot"
 
 /// The order of the cascade layers.
-export const LAYER_ORDER: Str = "@layer fui.base, fui.tokens, fui.components, fui.looks;"
+export const LAYER_ORDER: Str = S.render(&S.sheet([S.layerOrder(["fui.base", "fui.tokens", "fui.components", "fui.looks"])]))
 
 /// The layer a look's rules are written into, which follows the components.
 export const LOOK_LAYER: Str = "fui.looks"
@@ -16,8 +22,40 @@ export const LOOK_LAYER: Str = "fui.looks"
 /// The layer component rules are written into.
 export const COMPONENT_LAYER: Str = "fui.components"
 
+/// Builds the base layer stylesheet shared by every page.
+fn baseLayerSheet() -> S.Sheet {
+  let slot = Sel.attr(SLOT_ATTRIBUTE)
+  let interactive = Sel.whereSel([
+      Sel.el("button"), Sel.el("a"), Sel.el("input"), Sel.el("select"), Sel.el("textarea"), Sel.el("summary"), Sel.el("label")
+    ])
+
+  S.sheet([
+      S.inLayer("fui.base", [
+          S.rule(Sh.selList([slot, Sel.pseudo(slot, "::before"), Sel.pseudo(slot, "::after")]), [Ex.boxSizingBorderBox()]),
+          S.rule(Sel.el("body"), [
+              Prop.length(Prop.Margin, S.zero()),
+              S.background(S.tokenRef("fui-background")),
+              S.color(S.tokenRef("fui-foreground")),
+              Prop.token(Prop.FontFamily, "fui-font-sans"),
+              Prop.token(Prop.FontSize, "fui-text-base"),
+              Prop.token(Prop.LineHeight, "fui-leading"),
+              S.decl("-webkit-font-smoothing", "antialiased"),
+              S.decl("-moz-osx-font-smoothing", "grayscale"),
+              Prop.set(Prop.TextRendering, "optimizeLegibility"),
+              S.decl("-webkit-text-size-adjust", "100%"),
+              Prop.set(Prop.WebkitTapHighlightColor, "transparent")
+            ]),
+          S.rule(Sel.focusVisible(slot), [Ex.outline(S.px(2), S.tokenRef("fui-ring")), Ex.outlineOffset(S.px(2))]),
+          S.rule(Sh.compound([interactive, slot]), [Prop.set(Prop.TouchAction, "manipulation")]),
+          Ex.reducedMotion([
+              S.rule(Sel.root(), Sh.customProps([("fui-duration-fast", "0ms"), ("fui-duration-base", "0ms"), ("fui-duration-slow", "0ms")]))
+            ])
+        ])
+    ])
+}
+
 /// The rules every page gets: box sizing, page color, and reduced motion.
-export const BASE_LAYER: Str = "@layer fui.base \{\n[data-slot], [data-slot]::before, [data-slot]::after \{ box-sizing: border-box; \}\nbody \{ margin: 0; background: var(--fui-background); color: var(--fui-foreground); font-family: var(--fui-font-sans); font-size: var(--fui-text-base); line-height: var(--fui-leading); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; \}\n[data-slot]:focus-visible \{ outline: 2px solid var(--fui-ring); outline-offset: 2px; \}\n:where(button, a, input, select, textarea, summary, label)[data-slot] \{ touch-action: manipulation; \}\n@media (prefers-reduced-motion: reduce) \{ :root \{ --fui-duration-fast: 0ms; --fui-duration-base: 0ms; --fui-duration-slow: 0ms; \} \}\n\}"
+export const BASE_LAYER: Str = S.render(&baseLayerSheet())
 
 /// The shared focus ring, for a condition's declarations.
 export const FOCUS_RING: Str = "outline: 2px solid transparent; border-color: $ring; box-shadow: 0 0 0 3px color-mix(in oklab, $ring 30%, transparent)"

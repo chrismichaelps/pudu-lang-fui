@@ -155,6 +155,49 @@ fn previews() -> Array[Preview] {
           P.opacity(65u32, P.card([P.muted("Composited at 65% opacity")])),
           P.canvas(240u32, 76u32, "2D Vector Surface · 240x76")
         ])
+    },
+    Preview {
+      slug: "native-pickers",
+      title: "Pickers & Indicators",
+      description: "Native wheel pickers, date pickers, color wells, and page indicators",
+      platform: Emulator.Ios,
+      source: "import PuduLangFui.Native.Composites as C\nimport PuduLangFui.Native.Node as N\nimport PuduLangFui.Native.Primitives as P\n\nfn view() -> N.Node \{\n  P.stack([\n    C.header(\"Pickers\", \"Platform wheel, date, color well, and page dots\"),\n    C.settingRow(\"Schedule\", \"Digest cadence\", P.wheel([\"Daily\", \"Weekly\", \"Monthly\"], 1u32, 40u32)),\n    C.settingRow(\"Release date\", \"Target launch\", P.datePicker(N.Day, \"2026-12-06\", 41u32)),\n    C.settingRow(\"Brand color\", \"Accent swatch\", P.colorWell(\"#4f6ef7\", 42u32)),\n    P.pageIndicator(4u32, 1u32, 43u32)\n  ])\n\}",
+      body: P.stack([
+          C.header("Pickers", "Platform wheel, date, color well, and page dots"),
+          C.settingRow("Schedule", "Digest cadence", P.wheel(["Daily", "Weekly", "Monthly"], 1u32, 40u32)),
+          C.settingRow("Release date", "Target launch", P.datePicker(N.Day, "2026-12-06", 41u32)),
+          C.settingRow("Brand color", "Accent swatch", P.colorWell("#4f6ef7", 42u32)),
+          P.pageIndicator(4u32, 1u32, 43u32)
+        ])
+    },
+    Preview {
+      slug: "native-media",
+      title: "Media, Metrics & Sheets",
+      description: "Embedded WebView, Video player, KPI metric cards, tab bars, and action sheets",
+      platform: Emulator.Android,
+      source: "import PuduLangFui.Native.Composites as C\nimport PuduLangFui.Native.Primitives as P\n\nfn view() -> N.Node \{\n  P.stack([\n    C.metricCard(\"Active installs\", \"14,820\", \"+12.4%\", P.Primary),\n    P.webView(\"https://www.pudu-lang.org\", 50u32),\n    P.video(\"release-demo.mp4\", true, false, 51u32),\n    C.tabBar([\"Overview\", \"Releases\", \"Settings\"], 0u32, 52u32)\n  ])\n\}",
+      body: P.stack([
+          C.metricCard("Active installs", "14,820", "+12.4%", P.Primary),
+          P.webView("https://www.pudu-lang.org", 50u32),
+          P.video("release-demo.mp4", true, false, 51u32),
+          C.tabBar(["Overview", "Releases", "Settings"], 0u32, 52u32)
+        ])
+    },
+    Preview {
+      slug: "native-sheet",
+      title: "Bottom Sheet",
+      description: "Modal bottom sheet with grabber handle, detents, and dismiss event tag",
+      platform: Emulator.Ios,
+      source: "import PuduLangFui.Native.Composites as C\nimport PuduLangFui.Native.Node as N\nimport PuduLangFui.Native.Primitives as P\n\nfn view() -> N.Node \{\n  P.stack([\n    C.header(\"Share\", \"Tap Done or backdrop to dismiss, then tap Open Sheet\"),\n    P.button(\"Open Bottom Sheet\", 59u32),\n    C.bottomSheet(\"Export release\", N.Medium, true, 60u32, [\n      P.toggle(\"Include debug symbols\", true, 61u32),\n      P.segments([\"iOS\", \"Android\", \"Both\"], 2u32, 62u32),\n      P.button(\"Export Archive\", 63u32)\n    ])\n  ])\n\}",
+      body: P.stack([
+          C.header("Share", "Tap Done or backdrop to dismiss, then tap Open Sheet"),
+          P.button("Open Bottom Sheet", 59u32),
+          C.bottomSheet("Export release", N.Medium, true, 60u32, [
+              P.toggle("Include debug symbols", true, 61u32),
+              P.segments(["iOS", "Android", "Both"], 2u32, 62u32),
+              P.button("Export Archive", 63u32)
+            ])
+        ])
     }
   ]
 }

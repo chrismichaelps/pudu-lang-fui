@@ -5,6 +5,28 @@ tags: [changelog]
 
 # Changelog
 
+## 2026-12-06 — Release 0.1.2: Std.Web.Style migration, Desktop docs, Web & Native expansion
+
+- Prepared release `0.1.2` (`pudu.toml`, `README.md`).
+- Added `[[src/PuduLangFui/Constants/StyleHelpers]]`, `[[src/PuduLangFui/Constants/EmulatorChassisStyles]]`,
+  and `[[src/PuduLangFui/Constants/EmulatorScreenWidgets]]`.
+- Migrated `PLAYER_STYLES` (`EmulatorAssets`), `SCREEN_STYLES` (`EmulatorScreen`), `LAYER_ORDER` and
+  `BASE_LAYER` (`Css`), `INITIAL` and `FRAMES` (`LookBase`), and the preview font `<style>` block in
+  `website/Previews.pudu` from raw CSS strings to Pudu 0.1.4's typed `Std.Web.Style` API.
+
+## 2026-12-06 — Desktop overview, expanded Web & Native components, and Pudu Script API
+
+- Updated the Native 0.1.4 banner in `website/Finish.pudu` to reflect that Pudu 0.1.4 is released.
+- Expanded `PuduLangFui.Native` with Pudu 0.1.4 controls (`Wheel`, `DatePicker`, `PageIndicator`,
+  `ColorWell`, `WebView`, `Video`) and new composites (`settingRow`, `metricCard`, `actionSheet`,
+  `tabBar`, `mediaCard`) with live player projection and docs pages.
+- Added five Web components (`Banner`, `Stat`, `Rating`, `Timeline`, `FileUpload`) using factory
+  tables, logical CSS properties, mirrored wiki pages, catalog registration, previews, and tests.
+- Added the `Desktop` section to site navigation with a desktop-style overview page and guides
+  documenting `Std.Desktop.*` APIs.
+- Refactored all eight website JavaScript assets under `website/template/public/` to be generated
+  by flat Pudu modules under `website/Scripts/` using `Std.Web.Script`.
+
 ## 2026-12-05 — Release 0.1.1 (#19)
 
 - Released 0.1.1 as tag `v0.1.1` with a GitHub release and the API reference attached; the registry

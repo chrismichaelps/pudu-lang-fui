@@ -6,6 +6,8 @@
   href: avatar.md
 - name: Badge
   href: badge.md
+- name: Banner
+  href: banner.md
 - name: Bubble
   href: bubble.md
 - name: Button
@@ -50,6 +52,8 @@
   href: progress.md
 - name: Radio Group
   href: radio-group.md
+- name: Rating
+  href: rating.md
 - name: Resizable
   href: resizable.md
 - name: Scroll Area
@@ -64,6 +68,8 @@
   href: skeleton.md
 - name: Slider
   href: slider.md
+- name: Stat
+  href: stat.md
 - name: Switch
   href: switch.md
 - name: Table
@@ -112,6 +118,8 @@
   href: dropdown-menu.md
 - name: Field
   href: field.md
+- name: File Upload
+  href: file-upload.md
 - name: Input Group
   href: input-group.md
 - name: Input Otp
@@ -134,6 +142,8 @@
   href: spinner.md
 - name: Stepper
   href: stepper.md
+- name: Timeline
+  href: timeline.md
 - name: Toast
   href: toast.md
 - name: Toggle Group

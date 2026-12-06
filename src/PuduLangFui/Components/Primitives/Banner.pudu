@@ -1,0 +1,43 @@
+/** @Fui.Banner.Component — a full-width announcement or status bar */
+module PuduLangFui.Components.Primitives.Banner
+
+import Std.Html.Build as H
+import PuduLangFui.Core.Styling as Core
+import PuduLangFui.Domain.Css as Css
+
+/** @Fui.Banner.Tone — semantic urgency of a banner */
+export type Tone = Neutral | Accent | Warning | Destructive
+
+/// The ARIA role each banner tone takes; only destructive notices interrupt.
+const ROLES: Map[Str, Str] = mapOf([("destructive", "alert")])
+
+/// A full-width announcement bar.
+export fn banner(tone: Tone) -> H.Node {
+  Core.part("banner").role(Core.picked(&ROLES, tone, "status")).data("tone", Core.spelled(tone))
+}
+
+/// The leading text region of a banner.
+export fn content() -> H.Node { Core.part("banner-content") }
+
+/// The banner's concise headline.
+export fn title() -> H.Node { Core.part("banner-title") }
+
+/// Supporting copy inside a banner.
+export fn description() -> H.Node { Core.part("banner-description") }
+
+/// Trailing controls or links inside a banner.
+export fn actions() -> H.Node { Core.part("banner-actions") }
+
+/// The styles of a banner.
+export fn style() -> Css.Block {
+  Css.block("banner", [
+      Css.base("display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: $space-3; inline-size: 100%; padding: $space-3 $space-4; background: $card; color: $card-foreground; border: $border-width solid $border; border-radius: $radius-xl; font-size: $text-sm; text-align: start"),
+      Css.variant("tone", "accent", "border-color: $primary"),
+      Css.variant("tone", "warning", "border-color: $warning; color: $warning"),
+      Css.variant("tone", "destructive", "border-color: $destructive; color: $destructive"),
+      Css.slot("banner-content", "display: flex; flex-direction: column; gap: calc($unit * 0.5); flex: 1; min-inline-size: 0"),
+      Css.slot("banner-title", "font-weight: $weight-semibold"),
+      Css.slot("banner-description", "color: $muted-foreground"),
+      Css.slot("banner-actions", "display: inline-flex; flex-wrap: wrap; align-items: center; gap: $space-2; flex-shrink: 0")
+    ])
+}

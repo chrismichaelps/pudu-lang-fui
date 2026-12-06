@@ -2,7 +2,9 @@
 module PuduLangFui.Components.Composites.CodeBlock
 
 import Std.Html.Build as H
+import Std.Web.Script as Js
 import PuduLangFui.Components.Primitives.Icon as Icon
+import PuduLangFui.Constants.ScriptHelpers as Sh
 import PuduLangFui.Core.Styling as Core
 import PuduLangFui.Domain.Css as Css
 
@@ -15,8 +17,22 @@ export type Props = { numbered: Bool, start: Int, wrapped: Bool, maximumHeight: 
 /** @Fui.CodeBlock.Line — one line and what happened to it */
 export type Line = { text: Str, kind: LineKind }
 
+/// Builds the click handler copying a code block's text.
+fn copyScript() -> Str {
+  let block = Js.closest(Js.ident("b"), "[data-slot=code-block]")
+
+  Sh.renderProgram([
+      Sh.onDoc("click", [
+          Js.varDecl("b", Js.closest(Js.path("event.target"), "[data-slot=code-block-copy]")),
+          Js.when(Js.notExpr(Js.ident("b")), [Sh.retNone()]),
+          Js.varDecl("c", Js.query(block, "code")),
+          Js.run("navigator.clipboard.writeText", [Js.path("c.innerText")])
+        ])
+    ])
+}
+
 /// Copies the block's code when its button is pressed.
-const COPY: Str = "document.addEventListener('click',function(e)\{var b=e.target.closest('[data-slot=code-block-copy]');if(!b)return;var c=b.closest('[data-slot=code-block]').querySelector('code');navigator.clipboard.writeText(c.innerText);\});"
+const COPY: Str = copyScript()
 
 /// Numbered from one, unwrapped, at full height.
 export fn props() -> Props { Props{numbered: true, start: 1, wrapped: false, maximumHeight: "", highlighted: []} }

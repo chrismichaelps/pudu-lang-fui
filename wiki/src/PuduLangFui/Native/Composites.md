@@ -30,6 +30,12 @@ export fn agentTurn(role: Str, body: Str) -> N.Node
 export fn reasoningCard(summary: Str, detail: Str) -> N.Node
 export fn toolCallRow(name: Str, status: Str, tone: P.Variant) -> N.Node
 export fn promptBar(placeholder: Str, draft: Str, fieldTag: UInt32, sendTag: UInt32) -> N.Node
+export fn settingRow(title: Str, detail: Str, control: N.Node) -> N.Node
+export fn metricCard(label: Str, value: Str, delta: Str, tone: P.Variant) -> N.Node
+export fn actionSheet(title: Str, message: Str, actions: Array[(Str, P.Variant, UInt32)]) -> N.Node
+export fn tabBar(tabs: Array[Str], selected: UInt32, tag: UInt32) -> N.Node
+export fn mediaCard(title: Str, subtitle: Str, source: Str, tag: UInt32) -> N.Node
+export fn bottomSheet(title: Str, detent: N.SheetDetent, open: Bool, dismissTag: UInt32, items: Array[N.Node]) -> N.Node
 ```
 
 ## Algorithm
