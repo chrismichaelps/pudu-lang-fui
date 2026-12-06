@@ -40,4 +40,4 @@ Defines tokens on `:root` in the create page's default neutral palette: backgrou
 
 ## Referenced by
 
-[[src/PuduLangFui/Constants/_MOC]] · [[src/PuduLangFui/Native/Emulator]] · [[src/PuduLangFui/Constants/EmulatorAssets]]
+[[src/PuduLangFui/Constants/_MOC]] · [[src/PuduLangFui/Native/Emulator]] · [[src/PuduLangFui/Constants/EmulatorAssets]] · [[src/PuduLangFui/Constants/EmulatorScreenWidgets]]

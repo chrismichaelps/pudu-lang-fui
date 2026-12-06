@@ -9,6 +9,8 @@ import Std.Option as Option
 import Std.Path as Path
 import Std.Result as Result
 import Std.Web.Script as Js
+import Std.Web.Style.Select as Sel
+import Std.Web.Style as Ws
 import PuduLangFui.Blocks.Dashboard as Dashboard
 import PuduLangFui.Blocks.Login as Login
 import PuduLangFui.Blocks.Pricing as Pricing
@@ -1240,7 +1242,8 @@ fn homeOf(page: Str) -> Str { page.replace(CENTERED_PREVIEW, "display: block") }
 fn createFirstPreview(look: Str, family: Str, blocks: &Array[Css.Block]) -> Str {
   let sheet = Css.renderLook(&Option.unwrapOr(Looks.named(look), []), &setOf([]), true)
   let stack = "'" + family + "', sans-serif"
-  let inlined = "<style id=\"fui-look\" data-look=\"" + look + "\">" + sheet + "</style><link rel=\"stylesheet\" id=\"fui-fonts\" href=\"" + FONT_ADDRESS + family.replace(" ", "+") + FONT_REQUEST + "\" /><style>:root \{ --fui-font-sans: " + stack + "; --fui-font-heading: " + stack + "; \}</style><script>" + MODE_SCRIPT + "</script>"
+  let fontCss = Ws.render(&Ws.sheet([Ws.rule(Sel.root(), [Ws.decl("--fui-font-sans", stack), Ws.decl("--fui-font-heading", stack)])]))
+  let inlined = "<style id=\"fui-look\" data-look=\"" + look + "\">" + sheet + "</style><link rel=\"stylesheet\" id=\"fui-fonts\" href=\"" + FONT_ADDRESS + family.replace(" ", "+") + FONT_REQUEST + "\" /><style>" + fontCss + "</style><script>" + MODE_SCRIPT + "</script>"
 
   homeOf(previewPage("Home", look, demoHome(), blocks)).replace("<link rel=\"stylesheet\" id=\"fui-look\" href=\"looks/" + look + ".css\" />", inlined)
 }
