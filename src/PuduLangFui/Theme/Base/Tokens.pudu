@@ -5,6 +5,9 @@ import Std.Meta as Meta
 import PuduLangFui.Domain.Color as Color
 import PuduLangFui.Utils.Spelling as Spelling
 
+/// `@token("name")` names a field's token instead of its kebab-case field name.
+export attribute token(Str)
+
 /** @Fui.Theme.Tokens.Spelled — a value a token can hold */
 export trait Spelled {
   /// The value's CSS spelling.

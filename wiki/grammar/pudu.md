@@ -1,16 +1,17 @@
 ---
 type: grammar
 language: Pudu
-version: "0.1.3"
+version: "0.1.4"
 tags: [grammar]
 aliases: [Grammar — Pudu, Pudu Grammar]
 ---
 
 # Grammar — Pudu
 
-The Pudu surface this repository is written against, pinned to compiler `0.1.3` as published in its
-release archive. Where this page and the compiler disagree, the compiler wins and this page is
-corrected in the same change.
+The Pudu surface this repository is written against, pinned to compiler `0.1.4` as published in its
+release archive. The package's language floor is `>=0.1.4 <0.2.0` because it declares an
+attribute. Where this page and the compiler disagree, the compiler wins and this page is corrected
+in the same change.
 
 ## SDK Discovery Map
 
@@ -41,7 +42,8 @@ corrected in the same change.
   named arguments at a call site; a chain or a record does that job.
 - Derives: `export derive Tokens for T: Record { fn tokens(self: &T) -> ... }`, the field type
   bound with `Meta.collect[T](fn(field: Meta.Field[T, F]) -> Option[E] where F: Trait { ... })`.
-- A field is renamed for a derive with `@token("name")`, read by `field.attributeOr`.
+- A field is renamed for a derive with `@token("name")`, read by `field.attributeOr`. From 0.1.4
+  the attribute must be declared; [[src/PuduLangFui/Theme/Base/Tokens]] declares `token(Str)`.
 - Module scope holds only `const`. Lookup tables are `const` built with `mapOf([...])`.
 
 ## Architectural Laws
@@ -62,9 +64,11 @@ corrected in the same change.
 - Every `fn`, `export fn`, and `const` carries a one- or two-line `///` comment stating what it
   answers. Rationale belongs in the page's Grill Log.
 
-## Prohibited Patterns (verified against the 0.1.3 compiler)
+## Prohibited Patterns (verified against the 0.1.4 compiler)
 
 - **A brace inside a string literal is interpolation.** A literal brace is `\{` or `\}`.
+- **A derive reading an undeclared attribute.** On 0.1.4 `field.attributeOr("token", ...)` reports
+  E3104 unless `attribute token(Str)` is declared in a loaded module.
 - **`.class` on a component's node writes a second `class` attribute,** and a browser keeps the
   first. Add classes with `.classes(...)` from `PuduLangFui.Core`.
 - **`scope`, `module`, `where`, `task`, `type`, `match`, `with`, `macro`, `dynamic`, `in`, `for`,
