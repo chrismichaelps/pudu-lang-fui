@@ -123,4 +123,4 @@ tags: [changelog]
 
 ## Referenced by
 
-[[00-INDEX]]
+[[00-INDEX]] · [[handoffs/2026-12-05-pudu-0-1-4]]
