@@ -9,6 +9,7 @@ tags: [moc]
 - [[src/PuduLangFui/Components/Primitives/AspectRatio]] — Holds content at a width-to-height ratio.
 - [[src/PuduLangFui/Components/Primitives/Avatar]] — A person's image with initials behind it.
 - [[src/PuduLangFui/Components/Primitives/Badge]] — A small label in seven treatments.
+- [[src/PuduLangFui/Components/Primitives/Banner]] — A full-width announcement or status bar.
 - [[src/PuduLangFui/Components/Primitives/Bubble]] — Conversational content in a bubble.
 - [[src/PuduLangFui/Components/Primitives/Button]] — An action in six treatments and eight sizes, as a button, a submit, or a link.
 - [[src/PuduLangFui/Components/Primitives/ButtonGroup]] — Joins related buttons so they read as one control.
@@ -31,6 +32,7 @@ tags: [moc]
 - [[src/PuduLangFui/Components/Primitives/Popover]] — Content floating beside its trigger.
 - [[src/PuduLangFui/Components/Primitives/Progress]] — Completion of a task.
 - [[src/PuduLangFui/Components/Primitives/RadioGroup]] — One choice among several.
+- [[src/PuduLangFui/Components/Primitives/Rating]] — An accessible score indicator composed of filled and empty marks.
 - [[src/PuduLangFui/Components/Primitives/Resizable]] — Panels the reader can resize.
 - [[src/PuduLangFui/Components/Primitives/ScrollArea]] — A scrolling region with a themed scrollbar.
 - [[src/PuduLangFui/Components/Primitives/SectionHeader]] — A small heading over a group.
@@ -38,6 +40,7 @@ tags: [moc]
 - [[src/PuduLangFui/Components/Primitives/Separator]] — A divider, horizontal or vertical.
 - [[src/PuduLangFui/Components/Primitives/Skeleton]] — A placeholder while content loads.
 - [[src/PuduLangFui/Components/Primitives/Slider]] — A value along a range.
+- [[src/PuduLangFui/Components/Primitives/Stat]] — A metric card displaying a headline figure, label, and trend delta.
 - [[src/PuduLangFui/Components/Primitives/Switch]] — An on and off control.
 - [[src/PuduLangFui/Components/Primitives/Table]] — A styled data table inside a scrolling frame.
 - [[src/PuduLangFui/Components/Primitives/Tabs]] — Panels switched by a row of labelled choices.

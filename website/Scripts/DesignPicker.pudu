@@ -1,0 +1,236 @@
+/** @Website.Scripts.DesignPicker — builds design/picker.js via Std.Web.Script */
+module Scripts.DesignPicker
+
+import Std.Web.Script as Js
+import Std.Web.Script.Tree as T
+import Scripts.Helpers as H
+
+/// Builds `export function icon(svg)`.
+fn iconFn() -> Js.Stmt {
+  H.expFn("icon", ["svg"], [
+      Js.constDecl("node", H.elAttrs("span", [("class", Js.str("fui-design-icon")), ("aria-hidden", Js.str("true"))])),
+      Js.setAt("node.innerHTML", Js.ident("svg")),
+      H.ret(Js.ident("node"))
+    ])
+}
+
+/// Builds `choiceButton`, `RENDERERS` factory table, `markPressed`, and `createList`.
+fn listPart() -> Array[Js.Stmt] {
+  let clickPick = H.arrowExpr([], Js.call(Js.ident("onPick"), [Js.path("option.value")]))
+  let choiceButton = Js.fnDecl("choiceButton", ["option", "onPick", "className", "content"], [
+      H.ret(Js.call(Js.ident("element"), [
+            Js.str("button"),
+            Js.objLit([
+                ("type", Js.str("button")),
+                ("class", Js.ident("className")),
+                ("title", Js.path("option.label")),
+                ("aria-label", Js.path("option.label")),
+                ("aria-pressed", Js.str("false")),
+                ("value", Js.path("option.value")),
+                ("on", Js.objLit([("click", clickPick)]))
+              ]),
+            Js.ident("content")
+          ]))
+    ])
+  let tileMark = H.elAttrs("span", [("class", Js.str("fui-design-tile-mark")), ("style", Js.or(Js.path("option.mark"), Js.str(""))), ("aria-hidden", Js.str("true"))])
+  let tileLabel = H.elAttrs("span", [("text", Js.path("option.label"))])
+  let tiles = H.arrowExpr(["option", "onPick"], Js.call(Js.ident("choiceButton"), [Js.ident("option"), Js.ident("onPick"), Js.str("fui-design-tile"), Js.arrayExpr([tileMark, tileLabel])]))
+  let swatchStyle = Js.template(["--swatch-light: ", "; --swatch-dark: ", ""], [Js.path("option.swatch"), Js.path("option.swatchDark")])
+  let swatches = H.arrowExpr(["option", "onPick"], Js.call(Js.ident("choiceButton"), [Js.ident("option"), Js.ident("onPick"), Js.str("fui-design-dot"), Js.arrayExpr([H.elAttrs("span", [("style", swatchStyle), ("aria-hidden", Js.str("true"))])])]))
+  let segments = H.arrowExpr(["option", "onPick"], Js.call(Js.ident("choiceButton"), [Js.ident("option"), Js.ident("onPick"), Js.str("fui-design-segment"), Js.arrayExpr([tileLabel])]))
+  let renderers = Js.constDecl("RENDERERS", Js.objLit([("tiles", tiles), ("swatches", swatches), ("segments", segments)]))
+  let setPressed = H.arrowExpr(["node"], Js.callAt("node.setAttribute", [Js.str("aria-pressed"), Js.call(Js.ident("String"), [Js.eq(Js.path("node.value"), Js.ident("selected"))])]))
+  let markPressed = Js.fnDecl("markPressed", ["holder", "selected"], [Js.exprStmt(Js.method(Js.queryAll(Js.ident("holder"), "button"), "forEach", [setPressed]))])
+  let renderOption = H.arrowExpr(["option"], Js.call(Js.index(Js.ident("RENDERERS"), Js.ident("kind")), [Js.ident("option"), Js.ident("onPick")]))
+  let updateList = H.methodMember("update", ["options", "selected"], [
+      Js.constDecl("signature", Js.method(Js.callAt("options.map", [H.arrowExpr(["option"], Js.path("option.value"))]), "join", [])),
+      Js.when(Js.ne(Js.ident("signature"), Js.ident("drawn")), [
+          Js.run("holder.replaceChildren", [Js.spread(Js.callAt("options.map", [renderOption]))]),
+          Js.assign(Js.ident("drawn"), Js.ident("signature"))
+        ]),
+      Js.exprStmt(Js.call(Js.ident("markPressed"), [Js.ident("holder"), Js.ident("selected")]))
+    ])
+  let createList = Js.function("createList", [H.objPat(["label", "kind", "onPick"])], [
+      Js.constDecl("holder", H.elAttrs("div", [("class", Js.template(["fui-design-", ""], [Js.ident("kind")])), ("role", Js.str("group")), ("aria-label", Js.ident("label"))])),
+      Js.letDecl("drawn", Js.str("")),
+      H.ret(Js.obj([H.field("node", Js.ident("holder")), updateList]))
+    ], T.PlainFn)
+
+  [
+    Js.constDecl("LIST_MARGIN", Js.num(8)),
+    Js.constDecl("LIST_GAP", Js.num(4)),
+    Js.constDecl("LIST_TALLEST", Js.num(288)),
+    Js.constDecl("TYPING_PAUSE", Js.num(500)),
+    Js.letDecl("pickerCount", Js.num(0)),
+    iconFn(),
+    choiceButton,
+    renderers,
+    markPressed,
+    createList
+  ]
+}
+
+/// Builds the keyboard navigation handler `onListKey(event)` for `createPicker`.
+fn listKeyFn() -> Js.Stmt {
+  let moves = Js.objLit([
+      ("ArrowDown", Js.callAt("Math.min", [Js.ident("last"), H.add(Js.ident("active"), Js.num(1))])),
+      ("ArrowUp", Js.callAt("Math.max", [Js.num(0), H.sub(Js.ident("active"), Js.num(1))])),
+      ("Home", Js.num(0)),
+      ("End", Js.ident("last"))
+    ])
+  let onJump = Js.when(Js.eq(Js.path("event.key.length"), Js.num(1)), [Js.exprStmt(Js.call(Js.ident("jumpTo"), [Js.callAt("event.key.toLowerCase", [])]))])
+  let onDismiss = Js.ifElse(
+    Js.or(Js.eq(Js.path("event.key"), Js.str("Escape")), Js.eq(Js.path("event.key"), Js.str("Tab"))),
+    [Js.preventDefault("event"), Js.exprStmt(Js.call(Js.ident("close"), [])), Js.run("trigger.focus", [])],
+    [onJump]
+  )
+  let onSelect = Js.ifElse(
+    Js.or(Js.eq(Js.path("event.key"), Js.str("Enter")), Js.eq(Js.path("event.key"), Js.str(" "))),
+    [Js.preventDefault("event"), Js.exprStmt(Js.call(Js.ident("pick"), [Js.prop(Js.index(Js.ident("options"), Js.ident("active")), "value")]))],
+    [onDismiss]
+  )
+
+  Js.fnDecl("onListKey", ["event"], [
+      Js.constDecl("last", H.sub(Js.path("options.length"), Js.num(1))),
+      Js.constDecl("moves", moves),
+      Js.ifElse(
+        Js.binOp("in", Js.path("event.key"), Js.ident("moves")),
+        [Js.preventDefault("event"), Js.exprStmt(Js.call(Js.ident("activate"), [Js.index(Js.ident("moves"), Js.path("event.key"))]))],
+        [onSelect]
+      )
+    ])
+}
+
+/// Builds `export function createPicker({ label, onPick, icons })`.
+fn createPickerFn() -> Js.Stmt {
+  let toggleActive = H.arrowExpr(["node", "index"], Js.callAt("node.classList.toggle", [Js.str("is-active"), Js.eq(Js.ident("index"), Js.ident("position"))]))
+  let scrollDown = Js.when(Js.gt(H.add(Js.path("row.offsetTop"), Js.path("row.offsetHeight")), H.add(Js.path("list.scrollTop"), Js.path("list.clientHeight"))), [
+      Js.setAt("list.scrollTop", H.sub(H.add(Js.path("row.offsetTop"), Js.path("row.offsetHeight")), Js.path("list.clientHeight")))
+    ])
+  let activate = Js.fnDecl("activate", ["position"], [
+      Js.assign(Js.ident("active"), Js.ident("position")),
+      Js.exprStmt(Js.method(Js.arrayExpr([Js.spread(Js.path("list.children"))]), "forEach", [toggleActive])),
+      Js.run("list.setAttribute", [Js.str("aria-activedescendant"), Js.template(["", "-", ""], [Js.ident("prefix"), Js.ident("position")])]),
+      Js.constDecl("row", Js.index(Js.path("list.children"), Js.ident("position"))),
+      Js.ifElse(Js.lt(Js.path("row.offsetTop"), Js.path("list.scrollTop")), [Js.setAt("list.scrollTop", Js.path("row.offsetTop"))], [scrollDown])
+    ])
+  let checkMark = Js.ternary(Js.eq(Js.path("option.value"), Js.ident("selected")), Js.arrayExpr([Js.call(Js.ident("icon"), [Js.path("icons.check")])]), Js.arrayExpr([]))
+  let drawOption = H.arrowExpr(["option", "position"], H.el("div", [
+        ("id", Js.template(["", "-", ""], [Js.ident("prefix"), Js.ident("position")])),
+        ("role", Js.str("option")),
+        ("class", Js.str("fui-design-picker-option")),
+        ("aria-selected", Js.call(Js.ident("String"), [Js.eq(Js.path("option.value"), Js.ident("selected"))])),
+        ("on", Js.objLit([
+              ("click", H.arrowExpr([], Js.call(Js.ident("pick"), [Js.path("option.value")]))),
+              ("pointermove", Js.arrow([], [Js.when(Js.ne(Js.ident("active"), Js.ident("position")), [Js.exprStmt(Js.call(Js.ident("activate"), [Js.ident("position")]))])]))
+            ]))
+      ], [H.elAttrs("span", [("text", Js.path("option.label"))]), Js.spread(checkMark)]))
+  let draw = Js.fnDecl("draw", [], [Js.run("list.replaceChildren", [Js.spread(Js.callAt("options.map", [drawOption]))])])
+  let place = Js.fnDecl("place", [], [
+      Js.constDecl("box", Js.callAt("trigger.getBoundingClientRect", [])),
+      Js.constDecl("below", H.sub(H.sub(H.sub(Js.ident("innerHeight"), Js.path("box.bottom")), Js.ident("LIST_MARGIN")), Js.ident("LIST_GAP"))),
+      Js.constDecl("above", H.sub(H.sub(Js.path("box.top"), Js.ident("LIST_MARGIN")), Js.ident("LIST_GAP"))),
+      Js.setAt("list.style.minInlineSize", Js.template(["", "px"], [Js.path("box.width")])),
+      Js.setAt("list.style.maxBlockSize", Js.str("")),
+      Js.constDecl("opensDown", Js.or(H.ge(Js.ident("below"), Js.callAt("Math.min", [Js.path("list.scrollHeight"), Js.ident("LIST_TALLEST")])), H.ge(Js.ident("below"), Js.ident("above")))),
+      Js.setAt("list.style.maxBlockSize", Js.template(["", "px"], [Js.callAt("Math.min", [Js.ident("LIST_TALLEST"), Js.ternary(Js.ident("opensDown"), Js.ident("below"), Js.ident("above"))])])),
+      Js.setAt("list.style.insetBlockStart", Js.template(["", "px"], [Js.ternary(Js.ident("opensDown"), H.add(Js.path("box.bottom"), Js.ident("LIST_GAP")), H.sub(H.sub(Js.path("box.top"), Js.ident("LIST_GAP")), Js.path("list.offsetHeight")))])),
+      Js.setAt("list.style.insetInlineStart", Js.template(["", "px"], [Js.callAt("Math.max", [Js.ident("LIST_MARGIN"), Js.callAt("Math.min", [Js.path("box.left"), H.sub(H.sub(Js.ident("innerWidth"), Js.path("list.offsetWidth")), Js.ident("LIST_MARGIN"))])])]))
+    ])
+  let outside = Js.fnDecl("outside", ["event"], [
+      Js.when(Js.and(Js.notExpr(Js.callAt("list.contains", [Js.path("event.target")])), Js.notExpr(Js.callAt("trigger.contains", [Js.path("event.target")]))), [Js.exprStmt(Js.call(Js.ident("close"), []))])
+    ])
+  let scrolled = Js.fnDecl("scrolled", ["event"], [Js.when(Js.ne(Js.path("event.target"), Js.ident("list")), [Js.exprStmt(Js.call(Js.ident("close"), []))])])
+  let selectedIdx = Js.callAt("options.findIndex", [H.arrowExpr(["option"], Js.eq(Js.path("option.value"), Js.ident("selected")))])
+  let open = Js.fnDecl("open", [], [
+      Js.exprStmt(Js.call(Js.ident("draw"), [])),
+      Js.setAt("list.hidden", Js.bool(false)),
+      Js.run("trigger.setAttribute", [Js.str("aria-expanded"), Js.str("true")]),
+      Js.exprStmt(Js.call(Js.ident("place"), [])),
+      Js.exprStmt(Js.call(Js.ident("activate"), [Js.callAt("Math.max", [Js.num(0), selectedIdx])])),
+      Js.run("list.focus", []),
+      Js.run("document.addEventListener", [Js.str("pointerdown"), Js.ident("outside"), Js.bool(true)]),
+      Js.run("addEventListener", [Js.str("scroll"), Js.ident("scrolled"), Js.bool(true)]),
+      Js.run("addEventListener", [Js.str("resize"), Js.ident("close")])
+    ])
+  let close = Js.fnDecl("close", [], [
+      Js.setAt("list.hidden", Js.bool(true)),
+      Js.run("trigger.setAttribute", [Js.str("aria-expanded"), Js.str("false")]),
+      Js.run("document.removeEventListener", [Js.str("pointerdown"), Js.ident("outside"), Js.bool(true)]),
+      Js.run("removeEventListener", [Js.str("scroll"), Js.ident("scrolled"), Js.bool(true)]),
+      Js.run("removeEventListener", [Js.str("resize"), Js.ident("close")])
+    ])
+  let pick = Js.fnDecl("pick", ["next"], [Js.exprStmt(Js.call(Js.ident("close"), [])), Js.run("trigger.focus", []), Js.exprStmt(Js.call(Js.ident("onPick"), [Js.ident("next")]))])
+  let jumpTo = Js.fnDecl("jumpTo", ["letter"], [
+      Js.constDecl("now", Js.callAt("Date.now", [])),
+      Js.assign(Js.ident("typed"), Js.ternary(Js.gt(H.sub(Js.ident("now"), Js.ident("typedAt")), Js.ident("TYPING_PAUSE")), Js.ident("letter"), H.add(Js.ident("typed"), Js.ident("letter")))),
+      Js.assign(Js.ident("typedAt"), Js.ident("now")),
+      Js.constDecl("found", Js.callAt("options.findIndex", [H.arrowExpr(["option"], Js.method(Js.callAt("option.label.toLowerCase", []), "startsWith", [Js.ident("typed")]))])),
+      Js.when(H.ge(Js.ident("found"), Js.num(0)), [Js.exprStmt(Js.call(Js.ident("activate"), [Js.ident("found")]))])
+    ])
+  let onTriggerKey = Js.fnDecl("onTriggerKey", ["event"], [
+      Js.when(Js.or(Js.eq(Js.path("event.key"), Js.str("ArrowDown")), Js.eq(Js.path("event.key"), Js.str("ArrowUp"))), [Js.preventDefault("event"), Js.exprStmt(Js.call(Js.ident("open"), []))])
+    ])
+  let updatePicker = H.methodMember("update", ["nextOptions", "nextSelected"], [
+      Js.assign(Js.ident("options"), Js.ident("nextOptions")),
+      Js.assign(Js.ident("selected"), Js.ident("nextSelected")),
+      Js.setAt("value.textContent", Js.prop(Js.or(Js.callAt("options.find", [H.arrowExpr(["option"], Js.eq(Js.path("option.value"), Js.ident("selected")))]), Js.index(Js.ident("options"), Js.num(0))), "label"))
+    ])
+  let trigger = H.el("button", [
+      ("type", Js.str("button")),
+      ("class", Js.str("fui-design-picker-trigger")),
+      ("aria-haspopup", Js.str("listbox")),
+      ("aria-expanded", Js.str("false")),
+      ("aria-label", Js.ident("label")),
+      ("on", Js.objLit([("click", H.arrowExpr([], Js.ternary(Js.path("list.hidden"), Js.call(Js.ident("open"), []), Js.call(Js.ident("close"), [])))), ("keydown", Js.ident("onTriggerKey"))]))
+    ], [Js.ident("value"), Js.call(Js.ident("icon"), [Js.path("icons.down")])])
+
+  Js.exportDecl(Js.function("createPicker", [H.objPat(["label", "onPick", "icons"])], [
+        Js.constDecl("prefix", Js.template(["fui-design-option-", ""], [Js.assignOp("+=", Js.ident("pickerCount"), Js.num(1))])),
+        Js.letDecl("options", Js.arrayExpr([])),
+        Js.letDecl("selected", Js.str("")),
+        Js.letDecl("active", Js.num(0)),
+        Js.letDecl("typed", Js.str("")),
+        Js.letDecl("typedAt", Js.num(0)),
+        Js.constDecl("value", H.elAttrs("span", [("class", Js.str("fui-design-picker-value"))])),
+        Js.constDecl("list", H.elAttrs("div", [("class", Js.str("fui-design-picker-list")), ("role", Js.str("listbox")), ("aria-label", Js.ident("label")), ("tabindex", Js.str("-1")), ("hidden", Js.str("")), ("on", Js.objLit([("keydown", Js.ident("onListKey"))]))])),
+        Js.constDecl("trigger", trigger),
+        activate,
+        draw,
+        place,
+        outside,
+        scrolled,
+        open,
+        close,
+        pick,
+        jumpTo,
+        onTriggerKey,
+        listKeyFn(),
+        H.ret(Js.obj([H.field("node", H.el("div", [("class", Js.str("fui-design-picker"))], [Js.ident("trigger"), Js.ident("list")])), updatePicker]))
+      ], T.PlainFn))
+}
+
+/// Builds `export function createControl({ label, kind, onPick, icons })`.
+fn createControlFn() -> Js.Stmt {
+  let updateControl = H.methodMember("update", ["options", "selected"], [
+      Js.run("control.update", [Js.ident("options"), Js.ident("selected")]),
+      Js.setAt("value.textContent", Js.prop(Js.or(Js.callAt("options.find", [H.arrowExpr(["option"], Js.eq(Js.path("option.value"), Js.ident("selected")))]), Js.index(Js.ident("options"), Js.num(0))), "label"))
+    ])
+  let selectHead = H.el("div", [("class", Js.str("fui-design-field-head"))], [H.elAttrs("span", [("text", Js.ident("label"))])])
+  let listHead = H.el("div", [("class", Js.str("fui-design-field-head"))], [H.elAttrs("span", [("text", Js.ident("label"))]), Js.ident("value")])
+
+  Js.exportDecl(Js.function("createControl", [H.objPat(["label", "kind", "onPick", "icons"])], [
+        Js.when(Js.eq(Js.ident("kind"), Js.str("select")), [
+            Js.constDecl("picker", Js.call(Js.ident("createPicker"), [Js.obj([H.short("label"), H.short("onPick"), H.short("icons")])])),
+            H.ret(Js.obj([H.field("node", H.el("div", [("class", Js.str("fui-design-field"))], [selectHead, Js.path("picker.node")])), H.field("update", Js.path("picker.update"))]))
+          ]),
+        Js.constDecl("control", Js.call(Js.ident("createList"), [Js.obj([H.short("label"), H.short("kind"), H.short("onPick")])])),
+        Js.constDecl("value", H.elAttrs("span", [("class", Js.str("fui-design-value"))])),
+        H.ret(Js.obj([H.field("node", H.el("div", [("class", Js.str("fui-design-field"))], [listHead, Js.path("control.node")])), updateControl]))
+      ], T.PlainFn))
+}
+
+/// Builds the ES module program for `design/picker.js`.
+export fn program() -> Js.Program {
+  Js.moduleProgram([H.namedImport("./dom.js", ["element"])].concat(listPart()).concat([createPickerFn(), createControlFn()]))
+}

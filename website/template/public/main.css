@@ -314,3 +314,19 @@ a:hover { text-decoration: none; }
 .fui-native-device.is-browser .fui-native-glyph, .fui-native-device.is-tablet .fui-native-glyph { inline-size: 13px; block-size: 11px; }
 .fui-native-device.is-browser .fui-native-glyph::before { content: ""; position: absolute; inset-inline: 0; inset-block-start: 2.5px; block-size: 1.4px; background: currentColor; }
 @media (min-width: 75rem) { .fui-native-hero { inline-size: min(70rem, calc(100vw - var(--sidebar-width) - var(--affix-width) - 6rem)); } }
+
+.fui-native-device.is-desktop { gap: 0; }
+.fui-native-device.is-desktop .fui-native-chrome { inline-size: 210px; block-size: 22px; padding-inline: 10px; }
+.fui-native-device.is-desktop .fui-native-screen { inline-size: 210px; block-size: 136px; border-radius: 0 0 10px 10px; border-block-start-width: 0; }
+.fui-native-device.is-desktop.is-windows .fui-native-chrome { justify-content: flex-end; border-radius: 6px 6px 0 0; }
+.fui-native-device.is-desktop.is-windows .fui-native-chrome i { inline-size: 8px; block-size: 2px; border-radius: 1px; }
+.fui-native-device.is-desktop.is-windows .fui-native-screen { inline-size: 240px; block-size: 156px; border-radius: 0 0 6px 6px; }
+.fui-native-device.is-desktop.is-windows .fui-native-chrome { inline-size: 240px; }
+.fui-native-device.is-desktop.is-linux .fui-native-chrome { justify-content: flex-end; }
+.fui-desktop-stand { position: relative; display: block; inline-size: 46px; block-size: 14px; border-inline: 3px solid var(--text); }
+.fui-desktop-stand::after { content: ""; position: absolute; inset-block-end: 0; inset-inline-start: 50%; translate: -50% 0; inline-size: 82px; block-size: 3px; border-radius: 999px; background: var(--text); }
+.fui-native-device.is-desktop figcaption { margin-block-start: 14px; }
+.fui-desktop-glyph { position: relative; display: inline-block; inline-size: 13px; block-size: 10px; border: 1.4px solid currentColor; border-radius: 2px; }
+.fui-desktop-glyph::after { content: ""; position: absolute; inset-block-end: -3.5px; inset-inline-start: 50%; translate: -50% 0; inline-size: 7px; block-size: 1.4px; border-radius: 999px; background: currentColor; }
+.fui-desktop-pillars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-block: 20px 36px; }
+@media (max-width: 62rem) { .fui-desktop-lineup .is-linux { display: none; } .fui-desktop-pillars { grid-template-columns: 1fr; } }

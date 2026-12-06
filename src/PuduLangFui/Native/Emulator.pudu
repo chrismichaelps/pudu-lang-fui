@@ -2,6 +2,7 @@
 module PuduLangFui.Native.Emulator
 
 import Std.Html.Build as H
+import Std.Option as Option
 import PuduLangFui.Constants.EmulatorAssets as Assets
 import PuduLangFui.Constants.EmulatorEngine as Engine
 import PuduLangFui.Constants.EmulatorIcons as Icons
@@ -53,6 +54,18 @@ fn materialName(material: N.Material) -> Str {
     case N.Thick => "thick"
   }
 }
+
+/// Maps each native date picker mode to its HTML input type.
+const DATE_INPUT_TYPES: Map[N.DateMode, Str] = mapOf([(N.Day, "date"), (N.Time, "time"), (N.DayAndTime, "datetime-local")])
+
+/// HTML input type for a native date picker mode.
+fn dateInputType(mode: N.DateMode) -> Str { Option.unwrapOr(DATE_INPUT_TYPES.get(mode), "date") }
+
+/// Maps each bottom sheet detent to its wire token.
+const SHEET_DETENTS: Map[N.SheetDetent, Str] = mapOf([(N.Compact, "compact"), (N.Medium, "medium"), (N.Large, "large")])
+
+/// Wire token for a bottom sheet detent.
+fn sheetDetentName(detent: N.SheetDetent) -> Str { Option.unwrapOr(SHEET_DETENTS.get(detent), "medium") }
 
 /// Projects any `Native.Node` tree recursively into semantic preview HTML.
 export fn project(node: &N.Node) -> H.Node {
@@ -166,15 +179,55 @@ export fn project(node: &N.Node) -> H.Node {
       .data("fui-native", "canvas")
       .at("style", "inline-size:min(100%,{w}px);block-size:{h}px")
       .says(label)
-  }
-}
-
-/// Device readout shown in the player header for a platform.
-fn deviceLabel(platform: Platform) -> Str {
-  match platform {
-    case Ios => "iOS · 393 × 852"
-    case Android => "Android · 412 × 915"
-    case Web => "Web · responsive"
+    case N.Wheel(labels, selected, tag) => {
+      var opts: Array[H.Node] = []
+      var i = 0
+      while i < labels.length() {
+        let base = H.tag("option").at("value", "{i}").says(labels[i])
+        opts = opts.push(if "{i}" == "{selected}" { base.at("selected", "") } else { base })
+        i = i + 1
+      }
+      H.tag("select").data("fui-native", "wheel").data("init", "{selected}").data("tag", "{tag}").holding(opts)
+    }
+    case N.DatePicker(mode, value, tag) =>
+    H.tag("input").at("type", dateInputType(mode)).at("value", value).data("fui-native", "date-picker").data("init", value).data("tag", "{tag}")
+    case N.PageIndicator(total, current, tag) => {
+      var dots: Array[H.Node] = []
+      var i = 0u32
+      while i < total {
+        dots = dots.push(H.tag("span").data("fui-page-dot", "1").data("active", if i == current { "true" } else { "false" }))
+        i = i + 1u32
+      }
+      H.div().data("fui-native", "page-indicator").data("total", "{total}").data("current", "{current}").data("tag", "{tag}").holding(dots)
+    }
+    case N.ColorWell(color, tag) =>
+    H.tag("input").at("type", "color").at("value", color).data("fui-native", "color-well").data("init", color).data("tag", "{tag}")
+    case N.WebView(url, tag) =>
+    H.div().data("fui-native", "webview").data("url", url).data("tag", "{tag}").holding([
+        H.div().data("fui-web-head", "1").holding([H.tag("span").data("fui-web-url", "1").says(url)]),
+        H.tag("iframe").at("src", url).at("title", url).data("fui-web-frame", "1").at("sandbox", "allow-scripts allow-same-origin")
+      ])
+    case N.Video(source, playing, looping, tag) =>
+    H.div()
+      .data("fui-native", "video")
+      .data("playing", if playing { "true" } else { "false" })
+      .data("looping", if looping { "true" } else { "false" })
+      .data("tag", "{tag}")
+      .holding([
+        H.div().data("fui-video-stage", "1").holding([
+            H.tag("button").at("type", "button").data("fui-video-play", "1").says(if playing { "Pause" } else { "Play" }),
+            H.tag("span").data("fui-video-name", "1").says(source)
+          ]),
+        H.div().data("fui-video-bar", "1").holding([H.tag("span").data("fui-video-fill", "1"), H.tag("span").data("fui-video-time", "1").says("0:00 / 0:18")])
+      ])
+    case N.BottomSheet(title, detent, open, tag, body) => {
+      let head = H.div().data("fui-sheet-head", "1").holding([
+          H.tag("span").data("fui-sheet-title", "1").says(title),
+          H.tag("button").at("type", "button").data("fui-sheet-close", "1").data("tag", "{tag}").says("Done")
+        ])
+      let panel = H.div().data("fui-sheet-panel", "1").holding([H.div().data("fui-sheet-handle", "1"), head, project(&body)])
+      H.div().data("fui-native", "bottom-sheet").data("detent", sheetDetentName(detent)).data("open", if open { "true" } else { "false" }).data("tag", "{tag}").holding([H.div().data("fui-sheet-backdrop", "1"), panel])
+    }
   }
 }
 
@@ -382,8 +435,7 @@ export fn player(title: Str, description: Str, source: Str, defaultPlatform: Pla
       H.div().data("fui-player-meta", "1").holding([
           H.tag("span").data("fui-player-title", "1").says(title),
           H.tag("span").data("fui-player-desc", "1").says(description)
-        ]),
-      H.tag("span").data("fui-device-readout", "1").says(deviceLabel(defaultPlatform))
+        ])
     ])
   let split = H.div().data("fui-player-split", "1").holding([
       codePane(source),

@@ -2,13 +2,38 @@
 module PuduLangFui.Components.Patterns.Command
 
 import Std.Html.Build as H
+import Std.Web.Script as Js
 import PuduLangFui.Components.Primitives.Icon as Icon
+import PuduLangFui.Constants.ScriptHelpers as Sh
 import PuduLangFui.Constants.WidgetScripts as Script
 import PuduLangFui.Core.Styling as Core
 import PuduLangFui.Domain.Css as Css
 
+/// Builds the input handler filtering command items and hiding empty groups.
+fn filterScript() -> Str {
+  let filterItem = Js.func(["i"], [
+      Js.varDecl("m", Sh.ge(Js.method(Js.callAt("i.textContent.toLowerCase", []), "indexOf", [Js.ident("q")]), Js.num(0))),
+      Js.setAt("i.hidden", Js.notExpr(Js.ident("m"))),
+      Js.when(Js.ident("m"), [Js.exprStmt(Js.update("++", Js.ident("n"), false))])
+    ])
+  let hideGroup = Js.func(["g"], [Js.setAt("g.hidden", Js.notExpr(Js.query(Js.ident("g"), "[data-slot=command-item]:not([hidden])")))])
+
+  Sh.renderProgram([
+      Sh.onDoc("input", [
+          Js.when(Js.notExpr(Js.callAt("event.target.matches", [Js.str("[data-slot=command-input]")])), [Sh.retNone()]),
+          Js.varDecl("r", Js.closest(Js.path("event.target"), "[data-slot=command]")),
+          Js.varDecl("q", Js.callAt("event.target.value.toLowerCase", [])),
+          Js.varDecl("n", Js.num(0)),
+          Js.exprStmt(Js.method(Js.queryAll(Js.ident("r"), "[data-slot=command-item]"), "forEach", [filterItem])),
+          Js.exprStmt(Js.method(Js.queryAll(Js.ident("r"), "[data-slot=command-group]"), "forEach", [hideGroup])),
+          Js.varDecl("x", Js.query(Js.ident("r"), "[data-slot=command-empty]")),
+          Js.when(Js.ident("x"), [Js.setAt("x.hidden", Js.gt(Js.ident("n"), Js.num(0)))])
+        ])
+    ])
+}
+
 /// Filters items by the text typed, hiding groups left empty.
-const FILTER: Str = "document.addEventListener('input',function(e)\{if(!e.target.matches('[data-slot=command-input]'))return;var r=e.target.closest('[data-slot=command]');var q=e.target.value.toLowerCase();var n=0;r.querySelectorAll('[data-slot=command-item]').forEach(function(i)\{var m=i.textContent.toLowerCase().indexOf(q)>=0;i.hidden=!m;if(m)n++;\});r.querySelectorAll('[data-slot=command-group]').forEach(function(g)\{g.hidden=!g.querySelector('[data-slot=command-item]:not([hidden])');\});var x=r.querySelector('[data-slot=command-empty]');if(x)x.hidden=n>0;\});"
+const FILTER: Str = filterScript()
 
 /// Items whose text holds the query, for filtering on the server.
 export fn matching(items: &Array[Str], query: Str) -> Array[Str] {

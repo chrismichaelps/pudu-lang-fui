@@ -1,0 +1,172 @@
+/** @Website.Scripts.DesignPreview — builds design/preview.js via Std.Web.Script */
+module Scripts.DesignPreview
+
+import Std.Web.Script as Js
+import Scripts.Helpers as H
+
+/// Builds font, color, and radius application functions.
+fn themeFns() -> Array[Js.Stmt] {
+  let shapes = ["g", "path", "circle", "ellipse", "line", "polyline", "polygon", "rect"].map(|s: Str| Js.str(s))
+  let familyOf = Js.fnDecl("familyOf", ["data", "value"], [
+      Js.constDecl("found", Js.callAt("data.fonts.find", [H.arrowExpr(["font"], Js.eq(Js.index(Js.ident("font"), Js.num(0)), Js.ident("value")))])),
+      H.ret(Js.ternary(Js.ident("found"), Js.index(Js.ident("found"), Js.num(1)), Js.str("")))
+    ])
+  let kindExpr = Js.ternary(
+    Js.eq(Js.index(Js.ident("found"), Js.num(2)), Js.str("mono")),
+    Js.str("monospace"),
+    Js.ternary(Js.eq(Js.index(Js.ident("found"), Js.num(2)), Js.str("serif")), Js.str("serif"), Js.str("sans-serif"))
+  )
+  let stackOf = Js.fnDecl("stackOf", ["data", "value"], [
+      Js.constDecl("found", Js.callAt("data.fonts.find", [H.arrowExpr(["font"], Js.eq(Js.index(Js.ident("font"), Js.num(0)), Js.ident("value")))])),
+      Js.when(Js.notExpr(Js.ident("found")), [H.ret(Js.str("sans-serif"))]),
+      H.ret(Js.template(["'", "', ", ""], [Js.index(Js.ident("found"), Js.num(1)), kindExpr]))
+    ])
+  let ensureElement = Js.fnDecl("ensureElement", ["page", "tag", "id"], [
+      Js.letDecl("element", Js.callAt("page.getElementById", [Js.ident("id")])),
+      Js.when(Js.notExpr(Js.ident("element")), [
+          Js.assign(Js.ident("element"), Js.callAt("page.createElement", [Js.ident("tag")])),
+          Js.setAt("element.id", Js.ident("id")),
+          Js.run("page.head.appendChild", [Js.ident("element")])
+        ]),
+      H.ret(Js.ident("element"))
+    ])
+  let familyQuery = H.arrowExpr(["family"], Js.template(["family=", ":", ""], [Js.callAt("family.replaceAll", [Js.str(" "), Js.str("+")]), Js.ident("FONT_WEIGHTS")]))
+  let applyFonts = Js.fnDecl("applyFonts", ["data", "state", "page"], [
+      Js.constDecl("heading", Js.ternary(Js.eq(Js.path("state.heading"), Js.ident("INHERIT")), Js.path("state.font"), Js.path("state.heading"))),
+      Js.constDecl("families", Js.arrayExpr([Js.spread(Js.newExpr("Set", [Js.arrayExpr([Js.call(Js.ident("familyOf"), [Js.ident("data"), Js.path("state.font")]), Js.call(Js.ident("familyOf"), [Js.ident("data"), Js.ident("heading")])])]))])),
+      Js.constDecl("query", Js.method(Js.callAt("families.map", [familyQuery]), "join", [Js.str("&")])),
+      Js.constDecl("link", Js.call(Js.ident("ensureElement"), [Js.ident("page"), Js.str("link"), Js.str("fui-fonts")])),
+      Js.constDecl("address", Js.template(["", "?", "&display=swap"], [Js.ident("FONT_SERVICE"), Js.ident("query")])),
+      Js.setAt("link.rel", Js.str("stylesheet")),
+      Js.when(Js.ne(Js.callAt("link.getAttribute", [Js.str("href")]), Js.ident("address")), [Js.setAt("link.href", Js.ident("address"))]),
+      Js.run("page.documentElement.style.setProperty", [Js.str("--fui-font-sans"), Js.call(Js.ident("stackOf"), [Js.ident("data"), Js.path("state.font")])]),
+      Js.run("page.documentElement.style.setProperty", [Js.str("--fui-font-heading"), Js.call(Js.ident("stackOf"), [Js.ident("data"), Js.ident("heading")])])
+    ])
+  let applyColors = Js.fnDecl("applyColors", ["data", "state", "page"], [
+      Js.exprStmt(Js.method(Js.call(Js.ident("tokensOf"), [Js.ident("data"), Js.ident("state")]), "forEach", [
+            H.arrowExpr(["value", "name"], Js.callAt("page.documentElement.style.setProperty", [Js.template(["--fui-", ""], [Js.ident("name")]), Js.ident("value")]))
+          ]))
+    ])
+  let applyRadius = Js.fnDecl("applyRadius", ["data", "state", "page"], [
+      Js.constDecl("value", Js.index(Js.callAt("data.radii.find", [H.arrowExpr(["entry"], Js.eq(Js.index(Js.ident("entry"), Js.num(0)), Js.path("state.radius")))]), Js.num(1))),
+      Js.ifElse(
+        Js.ident("value"),
+        [Js.run("page.documentElement.style.setProperty", [Js.str("--fui-radius"), Js.ident("value")])],
+        [Js.run("page.documentElement.style.removeProperty", [Js.str("--fui-radius")])]
+      )
+    ])
+
+  [
+    Js.constDecl("SHAPES", Js.newExpr("Set", [Js.arrayExpr(shapes)])),
+    Js.constDecl("originals", Js.newExpr("WeakMap", [])),
+    Js.constDecl("fetchedSets", Js.newExpr("Map", [])),
+    familyOf,
+    stackOf,
+    ensureElement,
+    applyFonts,
+    applyColors,
+    applyRadius
+  ]
+}
+
+/// Builds icon fetching, sanitization, look switching, `applyDesign`, and `previewUrl`.
+fn iconAndLookFns() -> Array[Js.Stmt] {
+  let libraryOf = Js.fnDecl("libraryOf", ["data", "value"], [
+      H.ret(Js.callAt("data.libraries.findIndex", [H.arrowExpr(["library"], Js.eq(Js.index(Js.ident("library"), Js.num(0)), Js.ident("value")))]))
+    ])
+  let iconSet = Js.asyncFnDecl("iconSet", ["data", "position"], [
+      Js.constDecl("prefix", Js.index(Js.index(Js.path("data.libraries"), Js.ident("position")), Js.num(2))),
+      Js.when(Js.notExpr(Js.callAt("fetchedSets.has", [Js.ident("prefix")])), [
+          Js.constDecl("names", Js.method(Js.method(Js.callAt("Object.values", [Js.path("data.iconNames")]), "map", [H.arrowExpr(["row"], Js.index(Js.ident("row"), Js.ident("position")))]), "filter", [Js.ident("Boolean")])),
+          Js.constDecl("answer", Js.awaitExpr(Js.call(Js.ident("fetch"), [Js.template(["", "/", ".json?icons=", ""], [Js.path("data.iconService"), Js.ident("prefix"), Js.callAt("names.join", [Js.str(",")])])]))),
+          Js.run("fetchedSets.set", [Js.ident("prefix"), Js.awaitExpr(Js.callAt("answer.json", []))])
+        ]),
+      H.ret(Js.callAt("fetchedSets.get", [Js.ident("prefix")]))
+    ])
+  let aliasParent = Js.prop(Js.or(Js.index(Js.path("set.aliases"), Js.ident("name")), Js.objLit([])), "parent")
+  let bodyOf = Js.fnDecl("bodyOf", ["set", "name"], [
+      Js.constDecl("icon", Js.or(Js.index(Js.path("set.icons"), Js.ident("name")), Js.index(Js.path("set.icons"), aliasParent))),
+      H.ret(Js.ternary(Js.ident("icon"), Js.path("icon.body"), Js.str("")))
+    ])
+  let restoreIcon = Js.fnDecl("restoreIcon", ["svg"], [
+      Js.constDecl("saved", Js.callAt("originals.get", [Js.ident("svg")])),
+      Js.when(Js.ident("saved"), [
+          Js.run("svg.replaceChildren", [Js.spread(Js.path("saved.body"))]),
+          Js.run("svg.setAttribute", [Js.str("viewBox"), Js.path("saved.box")]),
+          Js.run("svg.setAttribute", [Js.str("stroke"), Js.path("saved.stroke")])
+        ])
+    ])
+  let badAttr = H.arrowExpr(["attribute"], Js.or(Js.callAt("attribute.name.startsWith", [Js.str("on")]), Js.callAt("attribute.name.includes", [Js.str("href")])))
+  let sanitizeShape = Js.arrow(["shape"], [
+      Js.when(Js.notExpr(Js.callAt("SHAPES.has", [Js.path("shape.localName")])), [H.ret(Js.callAt("shape.remove", []))]),
+      Js.exprStmt(Js.method(Js.method(Js.arrayExpr([Js.spread(Js.path("shape.attributes"))]), "filter", [badAttr]), "forEach", [H.arrowExpr(["attribute"], Js.callAt("shape.removeAttribute", [Js.path("attribute.name")]))]))
+    ])
+  let shapesOf = Js.fnDecl("shapesOf", ["body"], [
+      Js.constDecl("parsed", Js.method(Js.newExpr("DOMParser", []), "parseFromString", [Js.template(["<svg xmlns=\"http://www.w3.org/2000/svg\">", "</svg>"], [Js.ident("body")]), Js.str("image/svg+xml")])),
+      Js.constDecl("shapes", Js.arrayExpr([Js.spread(Js.queryAll(Js.path("parsed.documentElement"), "*"))])),
+      Js.run("shapes.forEach", [sanitizeShape]),
+      H.ret(Js.arrayExpr([Js.spread(Js.path("parsed.documentElement.children"))]))
+    ])
+  let drawIcon = Js.fnDecl("drawIcon", ["svg", "set", "name"], [
+      Js.constDecl("body", Js.call(Js.ident("bodyOf"), [Js.ident("set"), Js.ident("name")])),
+      Js.when(Js.notExpr(Js.ident("body")), [H.ret(Js.call(Js.ident("restoreIcon"), [Js.ident("svg")]))]),
+      Js.when(Js.notExpr(Js.callAt("originals.has", [Js.ident("svg")])), [
+          Js.run("originals.set", [Js.ident("svg"), Js.objLit([("body", Js.arrayExpr([Js.spread(Js.path("svg.childNodes"))])), ("box", Js.callAt("svg.getAttribute", [Js.str("viewBox")])), ("stroke", Js.callAt("svg.getAttribute", [Js.str("stroke")]))])])
+        ]),
+      Js.run("svg.replaceChildren", [Js.spread(Js.method(Js.call(Js.ident("shapesOf"), [Js.ident("body")]), "map", [H.arrowExpr(["shape"], Js.callAt("svg.ownerDocument.importNode", [Js.ident("shape"), Js.bool(true)]))]))]),
+      Js.run("svg.setAttribute", [Js.str("viewBox"), Js.template(["0 0 ", " ", ""], [Js.or(Js.path("set.width"), Js.num(24)), Js.or(Js.path("set.height"), Js.num(24))])]),
+      Js.run("svg.setAttribute", [Js.str("stroke"), Js.ternary(Js.callAt("body.includes", [Js.str("stroke=")]), Js.str("none"), Js.str("currentColor"))])
+    ])
+  let applyIcons = Js.asyncFnDecl("applyIcons", ["data", "state", "page"], [
+      Js.constDecl("position", Js.call(Js.ident("libraryOf"), [Js.ident("data"), Js.path("state.icons")])),
+      Js.constDecl("icons", Js.arrayExpr([Js.spread(Js.queryAll(Js.ident("page"), "svg[data-icon]"))])),
+      Js.when(Js.eq(Js.ident("position"), Js.num(0)), [H.ret(Js.callAt("icons.forEach", [Js.ident("restoreIcon")]))]),
+      Js.constDecl("set", Js.awaitExpr(Js.call(Js.ident("iconSet"), [Js.ident("data"), Js.ident("position")]))),
+      Js.run("icons.forEach", [Js.arrow(["svg"], [
+              Js.constDecl("row", Js.index(Js.path("data.iconNames"), Js.path("svg.dataset.icon"))),
+              Js.when(Js.ident("row"), [Js.exprStmt(Js.call(Js.ident("drawIcon"), [Js.ident("svg"), Js.ident("set"), Js.index(Js.ident("row"), Js.ident("position"))]))])
+            ])])
+    ])
+  let applyLook = Js.fnDecl("applyLook", ["state", "page"], [
+      Js.constDecl("current", Js.callAt("page.getElementById", [Js.str("fui-look")])),
+      Js.constDecl("address", Js.prop(Js.newExpr("URL", [Js.template(["looks/", ".css"], [Js.path("state.look")]), Js.ident("PREVIEW_ROOT")]), "href")),
+      Js.when(Js.eq(Js.path("current.localName"), Js.str("link")), [
+          Js.when(Js.ne(Js.path("current.href"), Js.ident("address")), [Js.setAt("current.href", Js.ident("address"))]),
+          H.retNone()
+        ]),
+      Js.when(Js.eq(Js.path("current.dataset.look"), Js.path("state.look")), [H.retNone()]),
+      Js.constDecl("link", Js.callAt("page.createElement", [Js.str("link")])),
+      Js.run("current.removeAttribute", [Js.str("id")]),
+      Js.setAt("link.id", Js.str("fui-look")),
+      Js.setAt("link.rel", Js.str("stylesheet")),
+      Js.setAt("link.href", Js.ident("address")),
+      Js.run("link.addEventListener", [Js.str("load"), H.arrowExpr([], Js.callAt("current.remove", []))]),
+      Js.run("current.before", [Js.ident("link")])
+    ])
+  let applyDesign = H.expFn("applyDesign", ["data", "state", "frame", "mode"], [
+      Js.constDecl("page", Js.path("frame.contentDocument")),
+      Js.when(Js.or(Js.notExpr(Js.ident("page")), Js.notExpr(Js.path("page.head"))), [H.retNone()]),
+      Js.run("page.documentElement.setAttribute", [Js.str("data-mode"), Js.ident("mode")]),
+      Js.exprStmt(Js.call(Js.ident("applyLook"), [Js.ident("state"), Js.ident("page")])),
+      Js.assign(Js.prop(Js.call(Js.ident("ensureElement"), [Js.ident("page"), Js.str("style"), Js.str("fui-menu")]), "textContent"), H.add(Js.index(Js.path("data.menus"), Js.path("state.menu")), Js.index(Js.path("data.menuAccents"), Js.path("state.accent")))),
+      Js.exprStmt(Js.call(Js.ident("applyColors"), [Js.ident("data"), Js.ident("state"), Js.ident("page")])),
+      Js.exprStmt(Js.call(Js.ident("applyRadius"), [Js.ident("data"), Js.ident("state"), Js.ident("page")])),
+      Js.exprStmt(Js.call(Js.ident("applyFonts"), [Js.ident("data"), Js.ident("state"), Js.ident("page")])),
+      Js.exprStmt(Js.method(Js.call(Js.ident("applyIcons"), [Js.ident("data"), Js.ident("state"), Js.ident("page")]), "catch", [H.arrowExpr([], Js.method(Js.queryAll(Js.ident("page"), "svg[data-icon]"), "forEach", [Js.ident("restoreIcon")]))]))
+    ])
+  let previewUrl = H.expFn("previewUrl", ["item"], [
+      H.ret(Js.prop(Js.newExpr("URL", [Js.template(["", ".html"], [Js.ternary(Js.eq(Js.ident("item"), Js.ident("HOME_ITEM")), Js.str("home"), Js.ident("item"))]), Js.ident("PREVIEW_ROOT")]), "href"))
+    ])
+
+  [libraryOf, iconSet, bodyOf, restoreIcon, shapesOf, drawIcon, applyIcons, applyLook, applyDesign, previewUrl]
+}
+
+/// Builds the ES module program for `design/preview.js`.
+export fn program() -> Js.Program {
+  let imports = [
+    H.namedImport("./constants.js", ["FONT_SERVICE", "FONT_WEIGHTS", "HOME_ITEM", "INHERIT", "PREVIEW_ROOT"]),
+    H.namedImport("./model.js", ["tokensOf"])
+  ]
+
+  Js.moduleProgram(imports.concat(themeFns()).concat(iconAndLookFns()))
+}
