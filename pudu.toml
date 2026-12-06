@@ -1,6 +1,6 @@
 [package]
 name = "@chrismichaelps/pudu-lang-fui"
-version = "0.1.1"
+version = "0.1.2"
 description = "A component system for Pudu: typed props, one owned file per component, seven-aspect theming, and a generator that puts the source in your project"
 license = "Apache-2.0"
 keywords = ["ui", "components", "design-system", "html", "theme"]

@@ -41,4 +41,4 @@ Defines custom properties on the player root for surfaces, borders, text, the da
 
 ## Referenced by
 
-[[src/PuduLangFui/Constants/_MOC]] · [[src/PuduLangFui/Native/Emulator]] · [[src/PuduLangFui/Constants/EmulatorScreen]]
+[[src/PuduLangFui/Constants/_MOC]] · [[src/PuduLangFui/Native/Emulator]] · [[src/PuduLangFui/Constants/EmulatorScreen]] · [[src/PuduLangFui/Constants/EmulatorChassisStyles]]

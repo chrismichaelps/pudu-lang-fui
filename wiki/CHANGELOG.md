@@ -5,6 +5,15 @@ tags: [changelog]
 
 # Changelog
 
+## 2026-12-06 — Release 0.1.2: Std.Web.Style migration, Desktop docs, Web & Native expansion
+
+- Prepared release `0.1.2` (`pudu.toml`, `README.md`).
+- Added `[[src/PuduLangFui/Constants/StyleHelpers]]`, `[[src/PuduLangFui/Constants/EmulatorChassisStyles]]`,
+  and `[[src/PuduLangFui/Constants/EmulatorScreenWidgets]]`.
+- Migrated `PLAYER_STYLES` (`EmulatorAssets`), `SCREEN_STYLES` (`EmulatorScreen`), `LAYER_ORDER` and
+  `BASE_LAYER` (`Css`), `INITIAL` and `FRAMES` (`LookBase`), and the preview font `<style>` block in
+  `website/Previews.pudu` from raw CSS strings to Pudu 0.1.4's typed `Std.Web.Style` API.
+
 ## 2026-12-06 — Desktop overview, expanded Web & Native components, and Pudu Script API
 
 - Updated the Native 0.1.4 banner in `website/Finish.pudu` to reflect that Pudu 0.1.4 is released.
