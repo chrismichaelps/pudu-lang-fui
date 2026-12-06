@@ -1,0 +1,110 @@
+/** @Test.Native.Suite — verifies native mobile primitives, composites, and live split-pane device player */
+module PuduLangFui.Native.NativeTest
+
+import Std.Io as Io
+import Std.Test as Test
+import PuduLangFui.Native.Composites as C
+import PuduLangFui.Native.Emulator as Emulator
+import PuduLangFui.Native.Node as N
+import PuduLangFui.Native.Primitives as P
+
+/// Builds a sample virtualized flatList window check.
+fn checkFlatListWindow() -> Bool {
+  let list = C.flatList(10u32, 1000u32, 50u32, 20u32, 1u32, |idx: UInt32| (
+      "row-{idx}",
+      C.listRow(&C.ListItem{key: "row-{idx}", title: "Item {idx}", subtitle: "Detail", badgeText: "New"}, 100u32 + idx)
+    ))
+  match list {
+    case N.Recycled(win) => win.total == 1000u32 && win.rows.length() == 20 && win.columns == 1u32
+    case _ => false
+  }
+}
+
+/// Builds an empty virtualized flatList check.
+fn checkEmptyFlatList() -> Bool {
+  let list = C.flatList(11u32, 0u32, 0u32, 10u32, 0u32, |idx: UInt32| ("k-{idx}", P.text("x")))
+  match list {
+    case N.Recycled(win) => win.rows.length() == 0 && win.columns == 1u32
+    case _ => false
+  }
+}
+
+/// Verifies Box, Toast, Opacity (including clamping), and Canvas projection.
+fn checkSurfaces() -> Bool {
+  let tree = P.stack([
+      P.box("#0ea5e91a", 14u32, 12u32, P.text("Inside box")),
+      P.toast("Saved", P.Danger),
+      P.opacity(150u32, P.text("Clamped")),
+      P.canvas(280u32, 84u32, "Vector Surface")
+    ])
+  let rendered = Emulator.screenDocument(Emulator.Ios, &tree)
+  rendered.contains("data-fui-native=\"box\"")
+    && rendered.contains("border-radius:14px")
+    && rendered.contains("data-fui-native=\"toast\"")
+    && rendered.contains("data-fui-role=\"danger\"")
+    && rendered.contains("opacity:calc(100 / 100)")
+    && rendered.contains("data-fui-native=\"canvas\"")
+    && rendered.contains("Vector Surface")
+}
+
+/// Runs the native test suite.
+fn main() -> Int {
+  let tree = P.scroll(P.stack([
+        C.header("Workspace", "Live mobile components"),
+        P.segments(["Feed", "Agent", "Settings"], 0u32, 1u32),
+        P.toggle("Notifications", true, 2u32),
+        P.slider(0i32, 100i32, 5i32, 60i32, 3u32),
+        P.stepper(1i32, 10i32, 1i32, 4i32, 6u32),
+        P.progress(75u32),
+        C.agentTurn("Assistant", "Deployment ready."),
+        C.reasoningCard("Plan", "Compiled native targets with zero warnings."),
+        C.toolCallRow("build_app", "Done", P.Primary),
+        C.promptBar("Ask anything...", "", 4u32, 5u32)
+      ]))
+  let fullHtml = Emulator.document("Workspace", Emulator.Android, &tree)
+  let demo = P.stack([
+      P.heading("Inbox"),
+      P.button("Compose", 1u32),
+      P.toggle("Focus", false, 2u32),
+      P.slider(0i32, 100i32, 5i32, 40i32, 3u32),
+      P.stepper(0i32, 5i32, 1i32, 2i32, 4u32)
+    ])
+  let html = Emulator.document("Inbox", Emulator.Ios, &demo)
+  let sampleCode = "fn view() -> N.Node \{\n  P.button(\"Compose\", 1u32)\n\}"
+  let splitHtml = Emulator.playerDocument("Inbox", "Interactive split preview", sampleCode, Emulator.Web, &demo)
+  let screenHtml = Emulator.screenDocument(Emulator.Web, &demo)
+  let pairHtml = Emulator.showcaseDocument("Pair", &demo)
+  let unsafeHtml = Emulator.playerDocument("Safe", "Escaping check", "<script>alert(1)</script>", Emulator.Ios, &demo)
+  let checks = Test.suite("Native", &[
+      Test.that("flatList materializes bounded window slice", checkFlatListWindow()),
+      Test.that("flatList handles empty list safely", checkEmptyFlatList()),
+      Test.that("agent composites project into Android emulator", fullHtml.contains("data-platform=\"android\"") && fullHtml.contains("Deployment ready.")),
+      Test.that("emulator renders root container", html.contains("data-fui-emulator")),
+      Test.that("emulator sets default iOS platform", html.contains("data-platform=\"ios\"")),
+      Test.that("emulator includes Android and Web switchers", html.contains("data-emu-platform=\"android\"") && html.contains("data-emu-platform=\"web\"")),
+      Test.that("emulator renders button label", html.contains("Compose")),
+      Test.that("emulator includes live event log", html.contains("data-fui-emu-log")),
+      Test.that("split player renders header, live editor, and stage", splitHtml.contains("data-fui-player") && splitHtml.contains("data-fui-editor") && splitHtml.contains("data-fui-code-highlight") && splitHtml.contains("data-fui-stage")),
+      Test.that("split player supports Web platform default", splitHtml.contains("data-platform=\"web\"") && splitHtml.contains("data-fui-web-bar")),
+      Test.that("split player highlights Pudu code at build time", splitHtml.contains("tok-keyword") && splitHtml.contains("App.pudu")),
+      Test.that("split player carries diagnostics without toolbar or status clutter", splitHtml.contains("data-fui-error-banner") && !splitHtml.contains("data-fui-status-pill") && !splitHtml.contains("data-emu-share") && !splitHtml.contains("data-emu-copy") && !splitHtml.contains("data-emu-reset")),
+      Test.that("device screen runs in a sandboxed frame", splitHtml.contains("data-fui-runtime") && splitHtml.contains("sandbox=\"allow-scripts\"") && splitHtml.contains("srcdoc=")),
+      Test.that("screen document carries platform, runtime bridge, and projected tree", screenHtml.contains("data-platform=\"web\"") && screenHtml.contains("pudu-runtime") && screenHtml.contains("Compose")),
+      Test.that("device powers on to a lock screen with a live clock and slide to open", html.contains("data-locked=\"true\"") && html.contains("data-fui-lock") && html.contains("data-fui-slide-thumb") && html.contains("data-fui-clock") && html.contains("data-fui-boot")),
+      Test.that("showcase runs one tree on unlocked iOS and Android devices", pairHtml.contains("data-fui-showcase") && pairHtml.contains("data-platform=\"ios\"") && pairHtml.contains("data-platform=\"android\"") && pairHtml.contains("data-locked=\"false\"") && !pairHtml.contains("data-fui-editor=\"1\"")),
+      Test.that("platform switcher exposes a radiogroup with a sliding thumb", html.contains("role=\"radiogroup\"") && html.contains("data-fui-emu-thumb") && html.contains("aria-checked=\"true\"")),
+      Test.that("split player embeds PuduPlayerEngine API", splitHtml.contains("PuduPlayerEngine") && splitHtml.contains("updateFiles") && splitHtml.contains("sendCodeChanges") && splitHtml.contains("addStateListener") && splitHtml.contains("addLogListener")),
+      Test.that("split player includes collapsible Event Console drawer", splitHtml.contains("data-fui-console") && splitHtml.contains("data-fui-console-count") && splitHtml.contains("data-console-clear") && splitHtml.contains("data-console-toggle")),
+      Test.that("stepper carries bounds and initial state attributes", screenHtml.contains("data-min=\"0\"") && screenHtml.contains("data-max=\"5\"") && screenHtml.contains("data-init=\"2\"")),
+      Test.that("slider carries live value readout", screenHtml.contains("data-fui-slider-val")),
+      Test.that("split player escapes HTML tags in source code", !unsafeHtml.contains("<script>alert(1)</script>") && unsafeHtml.contains("&lt;")),
+      Test.that("Box, Toast, Opacity, and Canvas project cleanly", checkSurfaces())
+    ])
+  let report = Test.run(&checks)
+
+  for failure in Test.failuresOf(&report) {
+    let _reported = Io.writeErrorLine(failure)
+  }
+
+  Test.report(&report)
+}

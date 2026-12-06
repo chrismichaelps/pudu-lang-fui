@@ -145,8 +145,11 @@ a:hover { text-decoration: none; }
 .fui-preview { display: block; inline-size: 100%; min-block-size: 18rem; margin-block: 24px; overflow: hidden; border: 1px solid var(--border); border-radius: 18px; background: var(--bg); }
 .fui-preview iframe, .fui-home iframe { display: block; inline-size: 100%; block-size: 100%; border: 0; background: transparent; }
 .fui-preview.is-canvas { position: relative; min-block-size: 0; }
+.fui-preview iframe[data-player] { block-size: 720px; }
+.fui-preview:has(iframe[data-player]) { border-radius: 14px; }
+@media (min-width: 75rem) { .fui-preview:has(iframe[data-player]) { inline-size: min(70rem, calc(100vw - var(--sidebar-width) - var(--affix-width) - 6rem)); } .fui-preview iframe[data-player] { block-size: 780px; } }
 .fui-preview.is-canvas iframe { position: absolute; inset: 0 auto auto 0; translate: none; transform-origin: 0 0; }
-@media (min-width: 62rem) { .fui-preview:not(.is-canvas) iframe { position: relative; inset-inline-start: 50%; inline-size: 48rem; translate: -50% 0; } }
+@media (min-width: 62rem) { .fui-preview:not(.is-canvas) iframe:not([data-player]) { position: relative; inset-inline-start: 50%; inline-size: 48rem; translate: -50% 0; } }
 
 .kind-landing .content { max-inline-size: none; }
 .layout-landing .main, .layout-landing .content { max-inline-size: none; padding: 0; }
@@ -243,3 +246,71 @@ a:hover { text-decoration: none; }
   .fui-design-inspector { border-inline-start: 0; border-block-start: 1px solid var(--border); }
   .fui-design-sections { overflow: visible; }
 }
+
+/* The release a section needs, beside its name in the navigation. */
+.fui-release-tag { display: inline-flex; align-items: center; block-size: 18px; margin-inline-start: 6px; padding-inline: 6px; border-radius: 999px; font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; line-height: 1; letter-spacing: 0; color: var(--text-muted); background: var(--bg-muted); box-shadow: inset 0 0 0 1px var(--border); vertical-align: 1px; }
+.toc a.active .fui-release-tag, .toc a[aria-current] .fui-release-tag { color: var(--text); }
+@media (max-width: 62rem) { .navbar .fui-release-tag { display: none; } }
+
+/* The banner a section carries until the release it needs ships: copy beside two phones. */
+.fui-release-note { position: relative; display: flex; align-items: stretch; min-block-size: 132px; margin-block: 16px 28px; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--text) 8%, transparent) 1px, transparent 0) 0 0 / 16px 16px, var(--bg-subtle); }
+.fui-release-note-copy { position: relative; z-index: 1; flex: 1; max-inline-size: 30rem; padding: 20px 22px; }
+.fui-release-note p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--text-muted); }
+.fui-release-note .fui-release-note-title { margin-block-end: 4px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); }
+.fui-release-note-art { position: relative; flex: none; inline-size: 190px; }
+.fui-release-phone { position: absolute; display: flex; flex-direction: column; gap: 6px; inline-size: 82px; block-size: 150px; padding: 22px 10px 10px; border: 3px solid var(--text); border-radius: 18px; background: var(--bg); box-shadow: 0 18px 30px -18px oklch(0 0 0 / 0.35); }
+.fui-release-phone b { display: block; block-size: 10px; border-radius: 4px; background: var(--bg-muted); }
+.fui-release-phone b:first-of-type { inline-size: 70%; background: var(--border-strong); }
+.fui-release-phone i { position: absolute; inset-block-start: 7px; inset-inline-start: 50%; translate: -50% 0; inline-size: 22px; block-size: 6px; border-radius: 999px; background: var(--text); }
+.fui-release-phone.is-back { inset-block-start: 34px; inset-inline-end: 22px; rotate: 10deg; border-color: var(--border-strong); }
+.fui-release-phone.is-front { inset-block-start: 22px; inset-inline-end: 84px; rotate: -6deg; }
+@media (max-width: 40rem) { .fui-release-note-art { display: none; } }
+
+/* The Native landing: a hero with the device lineup, then the live pair and the feature row. */
+.content:has(> .fui-native-hero) > h1:first-child { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.fui-native-hero { position: relative; display: flex; flex-direction: column; align-items: center; margin-block: 8px 48px; padding-block: 56px 0; text-align: center; isolation: isolate; }
+.fui-native-hero::before { content: ""; position: absolute; inset: 0 -12% 30% -12%; z-index: -1; background: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--text) 10%, transparent) 1px, transparent 0) 0 0 / 22px 22px; -webkit-mask-image: radial-gradient(ellipse at 50% 30%, black 20%, transparent 70%); mask-image: radial-gradient(ellipse at 50% 30%, black 20%, transparent 70%); }
+.fui-native-hero p { margin: 0; }
+.fui-native-eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); font-size: 12.5px; font-weight: 500; color: var(--text-muted); }
+.fui-native-eyebrow .fui-release-tag { margin-inline-start: 2px; }
+.fui-native-dot { inline-size: 3px; block-size: 3px; border-radius: 50%; background: var(--border-strong); }
+.content .fui-native-title { margin-block-start: 20px; font-size: clamp(30px, 4.4vw, 46px); font-weight: 650; line-height: 1.08; letter-spacing: -0.035em; color: var(--text); }
+.fui-native-lede { max-inline-size: 34rem; margin-block-start: 16px !important; font-size: 16.5px; line-height: 1.6; color: var(--text-muted); }
+.fui-native-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-block-start: 26px !important; }
+.content a.fui-native-button { display: inline-flex; align-items: center; block-size: 40px; padding-inline: 18px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); font-size: 14px; font-weight: 500; text-decoration: none; transition: background-color 0.15s, border-color 0.15s; }
+.content a.fui-native-button:hover { background: var(--bg-muted); }
+.content a.fui-native-button.is-primary { border-color: var(--accent); background: var(--accent); color: var(--bg); }
+.content a.fui-native-button.is-primary:hover { background: var(--accent-hover); }
+.fui-native-lineup { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: clamp(14px, 3vw, 34px); inline-size: 100%; margin-block-start: 52px; padding-block-end: 4px; }
+.fui-native-lineup::after { content: ""; position: absolute; inset-inline: 4%; inset-block-end: 34px; z-index: -1; block-size: 60%; border-radius: 50%; background: radial-gradient(ellipse at 50% 100%, color-mix(in oklab, var(--text) 7%, transparent), transparent 70%); }
+.fui-native-device { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 0; }
+.fui-native-device figcaption { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.fui-native-screen { display: flex; flex-direction: column; gap: 7px; padding: 12px; border: 3px solid var(--text); background: var(--bg); box-shadow: 0 24px 40px -26px oklch(0 0 0 / 0.4); }
+.fui-native-screen b { display: block; block-size: 12px; border-radius: 4px; background: var(--bg-muted); }
+.fui-native-screen b.is-title, .fui-native-screen b.is-wide { inline-size: 62%; background: var(--border-strong); }
+.fui-native-screen b.is-tall { flex: 1; min-block-size: 40px; }
+.fui-native-screen b.is-short { inline-size: 40%; }
+.fui-native-device.is-phone .fui-native-screen { position: relative; inline-size: 108px; block-size: 214px; padding-block-start: 32px; border-radius: 22px; }
+.fui-native-notch { position: absolute; z-index: 1; inset-block-start: 11px; inset-inline-start: 50%; translate: -50% 0; inline-size: 34px; block-size: 10px; border-radius: 999px; background: var(--text); }
+.fui-native-device.is-android .fui-native-screen { border-radius: 16px; }
+.fui-native-device.is-android .fui-native-notch { inline-size: 9px; block-size: 9px; }
+.fui-native-device.is-browser .fui-native-screen { inline-size: 210px; block-size: 150px; border-radius: 0 0 10px 10px; border-block-start-width: 0; }
+.fui-native-chrome { display: flex; gap: 5px; align-items: center; inline-size: 210px; block-size: 22px; padding-inline: 10px; border: 3px solid var(--text); border-block-end-width: 1px; border-radius: 10px 10px 0 0; background: var(--bg-subtle); }
+.fui-native-chrome i { inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--border-strong); }
+.fui-native-device.is-browser { gap: 0; }
+.fui-native-device.is-browser figcaption { margin-block-start: 14px; }
+.fui-native-device.is-tablet .fui-native-screen { inline-size: 186px; block-size: 156px; border-radius: 16px; display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
+.fui-native-device.is-tablet .fui-native-screen b.is-wide { grid-column: 1 / -1; }
+.fui-native-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-block: 28px 40px; }
+.fui-native-feature { padding: 18px 18px 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); }
+.fui-native-feature p { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--text-muted); }
+.content .fui-native-feature .fui-native-feature-title { margin-block-end: 6px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); }
+@media (max-width: 62rem) { .fui-native-device.is-tablet, .fui-native-device.is-browser { display: none; } .fui-native-features { grid-template-columns: 1fr; } }
+
+.fui-native-glyph { position: relative; display: inline-block; inline-size: 10px; block-size: 13px; border: 1.4px solid currentColor; border-radius: 3px; }
+.fui-native-device.is-ios .fui-native-glyph::before { content: ""; position: absolute; inset-block-start: 1.5px; inset-inline-start: 50%; translate: -50% 0; inline-size: 4px; block-size: 1.5px; border-radius: 1px; background: currentColor; }
+.fui-native-device.is-android .fui-native-glyph { border-radius: 2px; }
+.fui-native-device.is-android .fui-native-glyph::before { content: ""; position: absolute; inset-block-start: 1.5px; inset-inline-start: 50%; translate: -50% 0; inline-size: 2px; block-size: 2px; border-radius: 50%; background: currentColor; }
+.fui-native-device.is-browser .fui-native-glyph, .fui-native-device.is-tablet .fui-native-glyph { inline-size: 13px; block-size: 11px; }
+.fui-native-device.is-browser .fui-native-glyph::before { content: ""; position: absolute; inset-inline: 0; inset-block-start: 2.5px; block-size: 1.4px; background: currentColor; }
+@media (min-width: 75rem) { .fui-native-hero { inline-size: min(70rem, calc(100vw - var(--sidebar-width) - var(--affix-width) - 6rem)); } }

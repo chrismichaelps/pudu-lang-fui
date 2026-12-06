@@ -12,7 +12,7 @@ const SITE: Str = "website/_site"
 const STATIC_PREVIEWS: Str = "website/.cache/previews"
 
 /// The folders that hold pages.
-const FOLDERS: Array[Str] = ["", "/components", "/elements", "/blocks", "/guides"]
+const FOLDERS: Array[Str] = ["", "/components", "/elements", "/blocks", "/guides", "/native", "/api"]
 
 /// What opens a code sample.
 const CODE_OPEN: Str = "<code class=\"lang-"
@@ -43,6 +43,21 @@ const TREE_REVEAL: Str = "active.scrollIntoView(\{ block: \"center\" \});"
 
 /// A reveal that scrolls only the tree.
 const TREE_SCROLL: Str = "var box = toc.closest(\".sidebar-inner\"); box.scrollTop += active.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2;"
+
+/// The Pudu release the Native kit needs.
+const NATIVE_RELEASE: Str = "0.1.4"
+
+/// How the navigation names the Native section, and what marks it with its release.
+const NATIVE_LINK: (Str, Str) = (">Native</a>", ">Native<span class=\"fui-release-tag\" title=\"Available in Pudu " + NATIVE_RELEASE + "\">" + NATIVE_RELEASE + "</span></a>")
+
+/// Where the page content starts; the navigation comes before it.
+const CONTENT_START: Str = "<main id=\"main\""
+
+/// The banner every Native page carries under its title: the release it needs, beside two phones.
+const NATIVE_NOTICE: Str = "<div class=\"fui-release-note\" role=\"note\"><div class=\"fui-release-note-copy\"><p class=\"fui-release-note-title\">Native arrives in Pudu " + NATIVE_RELEASE + "</p><p>The iOS and Android kit needs the Pudu " + NATIVE_RELEASE + " compiler, which is not released yet. Until then, the previews on these pages run in the browser player.</p></div><div class=\"fui-release-note-art\" aria-hidden=\"true\"><span class=\"fui-release-phone is-back\"><b></b><b></b><b></b></span><span class=\"fui-release-phone is-front\"><i></i><b></b><b></b><b></b></span></div></div>"
+
+/// The Native page that introduces the section and carries its own release mark.
+const NATIVE_LANDING: Str = "index.html"
 
 /// The text before and after the first separator, or nothing without one.
 fn around(text: Str, separator: Str) -> Option[(Str, Str)] {
@@ -102,8 +117,9 @@ fn nameOf(target: Str) -> Str {
 /// The frame standing for a preview, its document inside it.
 fn frameOf(name: Str, attributes: Str) -> Str {
   let document = Result.unwrapOr(Io.read(STATIC_PREVIEWS + "/" + name + ".html"), "")
+  let extra = if name.startsWith("native-") { " data-player=\"1\"" } else { "" }
 
-  "<iframe title=\"" + name + " preview\"" + attributes + " srcdoc=\"" + document.replace("&", "&amp;").replace("\"", "&quot;") + "\"></iframe>"
+  "<iframe title=\"" + name + " preview\"" + attributes + extra + " srcdoc=\"" + document.replace("&", "&amp;").replace("\"", "&quot;") + "\"></iframe>"
 }
 
 /// A page with its placeholders of one kind replaced by frames.
@@ -143,9 +159,26 @@ fn assetVersion() -> Str {
   show(total)
 }
 
-/// A page with its samples colored, its previews in place, and its assets versioned.
-fn finished(page: Str, version: Str) -> Str {
-  var done = paintedCode(page)
+/// A page whose navigation marks the Native section with the release it needs.
+fn markedNative(page: Str) -> Str {
+  match around(page, CONTENT_START) {
+    case Some((navigation, content)) => navigation.replace(NATIVE_LINK[0], NATIVE_LINK[1]) + CONTENT_START + content
+    case None => page
+  }
+}
+
+/// A Native page with the release notice under its title.
+fn noticed(page: Str) -> Str {
+  match around(page, "</h1>") {
+    case Some((before, after)) => before + "</h1>" + NATIVE_NOTICE + after
+    case None => page
+  }
+}
+
+/// A page with its samples colored, its previews in place, its assets versioned, and the Native section marked.
+fn finished(folder: Str, name: Str, page: Str, version: Str) -> Str {
+  let marked = markedNative(page)
+  var done = paintedCode(if folder == "/native" && name != NATIVE_LANDING { noticed(marked) } else { marked })
 
   for (holder, attributes) in HOLDERS { done = embedded(done, holder, attributes) }
   for asset in ASSETS { done = done.replace(asset + "\"", asset + "?v=" + version + "\"") }
@@ -162,7 +195,7 @@ fn finishFolder(folder: Str, version: Str) -> Int {
     if name.endsWith(".html") {
       let path = directory + "/" + name
 
-      match Io.write(path, finished(Result.unwrapOr(Io.read(path), ""), version)) {
+      match Io.write(path, finished(folder, name, Result.unwrapOr(Io.read(path), ""), version)) {
         case Ok(_) => {}
         case Err(problem) => {
           let _said = Io.writeErrorLine(path + ": " + problem)

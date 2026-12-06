@@ -1,0 +1,93 @@
+/** @Fui.Native.Composites — virtualized lists, navigation screens, and agent elements for mobile */
+module PuduLangFui.Native.Composites
+
+import PuduLangFui.Native.Node as N
+import PuduLangFui.Native.Primitives as P
+
+/** @Fui.Native.ListItem — structured row data for native list items */
+export type ListItem = { key: Str, title: Str, subtitle: Str, badgeText: Str }
+
+/// Virtualized recycling list backed by `N.Recycled` and `N.windowStart`.
+/// Materializes only the active window slice so memory stays bounded for large data sets.
+export fn flatList(
+  tag: UInt32,
+  total: UInt32,
+  visible: UInt32,
+  windowSize: UInt32,
+  columns: UInt32,
+  renderRow: fn(UInt32) -> (Str, N.Node)
+) -> N.Node {
+  let cols = if columns == 0u32 { 1u32 } else { columns }
+  if total == 0u32 || windowSize == 0u32 {
+    return N.Recycled(N.Window{tag: tag, total: total, first: 0u32, columns: cols, rows: []})
+  }
+  let first = N.windowStart(visible, total, windowSize)
+  let limit = if first + windowSize > total { total } else { first + windowSize }
+  var rows: Array[(Str, N.Node)] = []
+  var idx = first
+  while idx < limit {
+    rows = rows.push(renderRow(idx))
+    idx = idx + 1u32
+  }
+  N.Recycled(N.Window{tag: tag, total: total, first: first, columns: cols, rows: rows})
+}
+
+/// Standard interactive list row with title, subtitle, optional badge, and tap button.
+export fn listRow(item: &ListItem, actionTag: UInt32) -> N.Node {
+  let meta = if item.badgeText.isEmpty() {
+    P.stack([P.text(item.title), P.muted(item.subtitle)])
+  } else {
+    P.stack([P.row([P.text(item.title), P.badge(item.badgeText, P.Primary)]), P.muted(item.subtitle)])
+  }
+  P.card([P.row([meta, P.buttonWith("Open", P.Secondary, actionTag)])])
+}
+
+/// Labeled section grouping `body` inside a card surface.
+export fn section(title: Str, body: Array[N.Node]) -> N.Node {
+  P.stack([P.subhead(title), P.card(body)])
+}
+
+/// Screen header block with title and supporting subtitle.
+export fn header(title: Str, subtitle: Str) -> N.Node {
+  P.stack([P.heading(title), P.muted(subtitle)])
+}
+
+/// Empty-state placeholder with system symbol, headline, and explanation.
+export fn emptyState(icon: Str, title: Str, detail: Str) -> N.Node {
+  P.card([P.symbol(icon), P.heading(title), P.muted(detail)])
+}
+
+/// Status banner with semantic tone.
+export fn banner(title: Str, message: Str, tone: P.Variant) -> N.Node {
+  P.thinSurface(P.stack([N.Painted(P.roleOf(tone), N.Styled(N.Headline, N.Label(title))), P.muted(message)]))
+}
+
+/// Navigation stack route pairing an id, bar title, and body view.
+export fn screen(id: UInt32, title: Str, body: N.Node) -> N.Route {
+  N.Route{id: id, title: title, body: body}
+}
+
+/// Modal page sheet pairing an id and body view.
+export fn sheet(id: UInt32, body: N.Node) -> N.Sheet {
+  N.Sheet{id: id, body: body}
+}
+
+/// Agent conversation turn card displaying speaker role and message body.
+export fn agentTurn(role: Str, body: Str) -> N.Node {
+  P.card([P.badge(role, P.Primary), P.text(body)])
+}
+
+/// Agent reasoning trace card on a thin translucent surface.
+export fn reasoningCard(summary: Str, detail: Str) -> N.Node {
+  P.thinSurface(P.stack([P.subhead(summary), P.muted(detail)]))
+}
+
+/// Compact tool-call status row showing tool name and status badge.
+export fn toolCallRow(name: Str, status: Str, tone: P.Variant) -> N.Node {
+  P.card([P.row([P.text(name), P.badge(status, tone)])])
+}
+
+/// Interactive prompt bar pairing an input field with a send button.
+export fn promptBar(placeholder: Str, draft: Str, fieldTag: UInt32, sendTag: UInt32) -> N.Node {
+  P.row([P.input(placeholder, draft, fieldTag), P.button("Send", sendTag)])
+}
