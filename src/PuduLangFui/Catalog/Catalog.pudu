@@ -21,6 +21,7 @@ import PuduLangFui.Components.Composites.Dialog as Dialog
 import PuduLangFui.Components.Composites.Drawer as Drawer
 import PuduLangFui.Components.Composites.DropdownMenu as DropdownMenu
 import PuduLangFui.Components.Composites.Field as Field
+import PuduLangFui.Components.Composites.FileUpload as FileUpload
 import PuduLangFui.Components.Composites.InputGroup as InputGroup
 import PuduLangFui.Components.Composites.InputOtp as InputOtp
 import PuduLangFui.Components.Composites.Message as Message
@@ -32,6 +33,7 @@ import PuduLangFui.Components.Composites.Select as Select
 import PuduLangFui.Components.Composites.Sheet as Sheet
 import PuduLangFui.Components.Composites.Spinner as Spinner
 import PuduLangFui.Components.Composites.Stepper as Stepper
+import PuduLangFui.Components.Composites.Timeline as Timeline
 import PuduLangFui.Components.Composites.Toast as Toast
 import PuduLangFui.Components.Composites.ToggleGroup as ToggleGroup
 import PuduLangFui.Components.Composites.Trace as Trace
@@ -47,6 +49,7 @@ import PuduLangFui.Components.Primitives.Alert as Alert
 import PuduLangFui.Components.Primitives.AspectRatio as AspectRatio
 import PuduLangFui.Components.Primitives.Avatar as Avatar
 import PuduLangFui.Components.Primitives.Badge as Badge
+import PuduLangFui.Components.Primitives.Banner as Banner
 import PuduLangFui.Components.Primitives.Bubble as Bubble
 import PuduLangFui.Components.Primitives.Button as Button
 import PuduLangFui.Components.Primitives.ButtonGroup as ButtonGroup
@@ -69,6 +72,7 @@ import PuduLangFui.Components.Primitives.PageControl as PageControl
 import PuduLangFui.Components.Primitives.Popover as Popover
 import PuduLangFui.Components.Primitives.Progress as Progress
 import PuduLangFui.Components.Primitives.RadioGroup as RadioGroup
+import PuduLangFui.Components.Primitives.Rating as Rating
 import PuduLangFui.Components.Primitives.Resizable as Resizable
 import PuduLangFui.Components.Primitives.ScrollArea as ScrollArea
 import PuduLangFui.Components.Primitives.SectionHeader as SectionHeader
@@ -76,6 +80,7 @@ import PuduLangFui.Components.Primitives.SegmentedControl as SegmentedControl
 import PuduLangFui.Components.Primitives.Separator as Separator
 import PuduLangFui.Components.Primitives.Skeleton as Skeleton
 import PuduLangFui.Components.Primitives.Slider as Slider
+import PuduLangFui.Components.Primitives.Stat as Stat
 import PuduLangFui.Components.Primitives.Switch as Switch
 import PuduLangFui.Components.Primitives.Table as Table
 import PuduLangFui.Components.Primitives.Tabs as Tabs
@@ -215,6 +220,11 @@ export fn all() -> Array[Css.Block] {
     Login.style(),
     Pricing.style(),
     Settings.style(),
-    Signup.style()
+    Signup.style(),
+    Banner.style(),
+    Rating.style(),
+    Stat.style(),
+    FileUpload.style(),
+    Timeline.style()
   ]
 }

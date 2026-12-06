@@ -1,0 +1,38 @@
+/** @Fui.Rating.Component — an accessible score indicator of filled and empty marks */
+module PuduLangFui.Components.Primitives.Rating
+
+import Std.Html.Build as H
+import PuduLangFui.Core.Styling as Core
+import PuduLangFui.Domain.Css as Css
+
+/** @Fui.Rating.Size — visual scale of rating marks */
+export type Size = Small | Medium | Large
+
+/// Size tokens by kind.
+const SIZES: Map[Str, Str] = mapOf([("small", "sm"), ("medium", "md"), ("large", "lg")])
+
+/// A rating row carrying its screen-reader score summary.
+export fn rating(size: Size, label: Str) -> H.Node {
+  Core.inline("rating").role("img").at("aria-label", label).data("size", Core.picked(&SIZES, size, "md"))
+}
+
+/// One visual rating mark; `filled` indicates whether the mark counts toward the score.
+export fn item(filled: Bool) -> H.Node {
+  Core.inline("rating-item").data("filled", if filled { "true" } else { "false" }).at("aria-hidden", "true").says("★")
+}
+
+/// An optional visible numeric score beside the marks.
+export fn score() -> H.Node { Core.inline("rating-score") }
+
+/// The styles of a rating indicator.
+export fn style() -> Css.Block {
+  Css.block("rating", [
+      Css.base("display: inline-flex; align-items: center; gap: calc($unit * 0.5); line-height: 1"),
+      Css.variant("size", "sm", "font-size: $text-sm"),
+      Css.variant("size", "md", "font-size: $text-base"),
+      Css.variant("size", "lg", "font-size: $text-xl"),
+      Css.slot("rating-item", "color: $muted"),
+      Css.slotWhen("rating-item", "[data-filled=\"true\"]", "color: $primary"),
+      Css.slot("rating-score", "margin-inline-start: $space-2; font-size: $text-sm; color: $muted-foreground; font-variant-numeric: tabular-nums")
+    ])
+}

@@ -1,0 +1,79 @@
+/** @Website.Scripts.DesignDialogs — builds design/dialogs.js via Std.Web.Script */
+module Scripts.DesignDialogs
+
+import Std.Web.Script as Js
+import Scripts.Helpers as H
+
+/// Builds `function closing(dialog)`.
+fn closingFn() -> Js.Stmt {
+  let close = H.arrowExpr([], Js.callAt("dialog.close", []))
+
+  Js.fnDecl("closing", ["dialog"], [H.ret(H.actionBtn("fui-design-action", "Close", close))])
+}
+
+/// Builds `export function createGetCode(codeOf)`.
+fn createGetCodeFn() -> Js.Stmt {
+  let copyClick = H.arrowExpr(["event"], Js.call(Js.ident("copied"), [Js.path("event.currentTarget"), Js.path("code.textContent")]))
+  let copyBtn = H.actionBtn("fui-design-action", "Copy", copyClick)
+  let lineFn = H.arrowExpr(["code"], H.el("div", [("class", Js.str("fui-design-command"))], [Js.ident("code"), copyBtn]))
+  let openMethod = H.methodMember("open", [], [
+      Js.setAt("init.textContent", Js.template(["fui init --preset ", ""], [Js.call(Js.ident("codeOf"), [])])),
+      Js.setAt("apply.textContent", Js.template(["fui apply ", ""], [Js.call(Js.ident("codeOf"), [])])),
+      Js.run("dialog.showModal", [])
+    ])
+  let footer = H.el("footer", [], [Js.call(Js.ident("closing"), [Js.ident("dialog")])])
+
+  H.expFn("createGetCode", ["codeOf"], [
+      Js.constDecl("init", H.el0("code")),
+      Js.constDecl("apply", H.el0("code")),
+      Js.constDecl("dialog", H.elAttrs("dialog", [("class", Js.str("fui-design-dialog")), ("closedby", Js.str("any"))])),
+      Js.constDecl("line", lineFn),
+      Js.run("dialog.append", [
+          H.textEl("h2", "Use this design"),
+          H.textEl("p", "Start a project with this design, or apply it to one you already have."),
+          Js.call(Js.ident("line"), [Js.ident("init")]),
+          Js.call(Js.ident("line"), [Js.ident("apply")]),
+          footer
+        ]),
+      H.ret(Js.obj([H.field("node", Js.ident("dialog")), openMethod]))
+    ])
+}
+
+/// Builds `export function createOpenPreset(onOpen)`.
+fn createOpenPresetFn() -> Js.Stmt {
+  let onSubmit = Js.arrow(["event"], [
+      Js.preventDefault("event"),
+      Js.ifElse(
+        Js.call(Js.ident("onOpen"), [Js.callAt("input.value.trim", [])]),
+        [Js.run("dialog.close", [])],
+        [Js.setAt("problem.textContent", Js.str("That is not a design code."))]
+      )
+    ])
+  let openBtn = H.elAttrs("button", [("type", Js.str("submit")), ("class", Js.str("fui-design-action fui-design-action-primary")), ("text", Js.str("Open"))])
+  let footer = H.el("footer", [], [Js.call(Js.ident("closing"), [Js.ident("dialog")]), openBtn])
+  let form = H.el("form", [("on", Js.objLit([("submit", onSubmit)]))], [H.textEl("h2", "Paste a code"), Js.ident("input"), Js.ident("problem"), footer])
+  let openMethod = H.methodMember("open", [], [
+      Js.setAt("input.value", Js.str("")),
+      Js.setAt("problem.textContent", Js.str("")),
+      Js.run("dialog.showModal", [])
+    ])
+
+  H.expFn("createOpenPreset", ["onOpen"], [
+      Js.constDecl("input", H.elAttrs("input", [("class", Js.str("fui-design-input")), ("aria-label", Js.str("Design code")), ("placeholder", Js.str("Paste a design code")), ("spellcheck", Js.str("false"))])),
+      Js.constDecl("problem", H.elAttrs("p", [("class", Js.str("fui-design-problem")), ("role", Js.str("alert"))])),
+      Js.constDecl("dialog", H.elAttrs("dialog", [("class", Js.str("fui-design-dialog")), ("closedby", Js.str("any"))])),
+      Js.constDecl("form", form),
+      Js.run("dialog.append", [Js.ident("form")]),
+      H.ret(Js.obj([H.field("node", Js.ident("dialog")), openMethod]))
+    ])
+}
+
+/// Builds the ES module program for `design/dialogs.js`.
+export fn program() -> Js.Program {
+  Js.moduleProgram([
+      H.namedImport("./dom.js", ["copied", "element"]),
+      closingFn(),
+      createGetCodeFn(),
+      createOpenPresetFn()
+    ])
+}

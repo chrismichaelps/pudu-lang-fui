@@ -91,3 +91,36 @@ export fn toolCallRow(name: Str, status: Str, tone: P.Variant) -> N.Node {
 export fn promptBar(placeholder: Str, draft: Str, fieldTag: UInt32, sendTag: UInt32) -> N.Node {
   P.row([P.input(placeholder, draft, fieldTag), P.button("Send", sendTag)])
 }
+
+/// Settings row pairing a title and description with a trailing control.
+export fn settingRow(title: Str, detail: Str, control: N.Node) -> N.Node {
+  P.card([P.row([P.stack([P.text(title), P.muted(detail)]), control])])
+}
+
+/// Compact KPI metric card displaying a label, headline value, and status delta badge.
+export fn metricCard(label: Str, value: Str, delta: Str, tone: P.Variant) -> N.Node {
+  P.card([P.row([P.muted(label), P.badge(delta, tone)]), P.heading(value)])
+}
+
+/// Modal action sheet listing a title, message, and semantic action buttons.
+export fn actionSheet(title: Str, message: Str, actions: Array[(Str, P.Variant, UInt32)]) -> N.Node {
+  let buttons = actions.map(|item: (Str, P.Variant, UInt32)| P.buttonWith(item[0], item[1], item[2]))
+  let head: Array[N.Node] = [P.headline(title), P.muted(message)]
+
+  P.thickSurface(P.stack(head.concat(buttons)))
+}
+
+/// Platform tab bar presenting top-level destinations on a thick surface.
+export fn tabBar(tabs: Array[Str], selected: UInt32, tag: UInt32) -> N.Node {
+  P.thickSurface(P.segments(tabs, selected, tag))
+}
+
+/// Media card pairing a visual preview surface with title and subtitle metadata.
+export fn mediaCard(title: Str, subtitle: Str, source: Str, tag: UInt32) -> N.Node {
+  P.card([P.image(source, tag), P.headline(title), P.muted(subtitle)])
+}
+
+/// Modal bottom sheet presenting a vertical stack of items at the chosen detent.
+export fn bottomSheet(title: Str, detent: N.SheetDetent, open: Bool, dismissTag: UInt32, items: Array[N.Node]) -> N.Node {
+  P.bottomSheet(title, detent, open, dismissTag, P.stack(items))
+}

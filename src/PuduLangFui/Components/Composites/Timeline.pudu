@@ -1,0 +1,54 @@
+/** @Fui.Timeline.Component — a chronological event feed with status markers */
+module PuduLangFui.Components.Composites.Timeline
+
+import Std.Html.Build as H
+import PuduLangFui.Core.Styling as Core
+import PuduLangFui.Domain.Css as Css
+
+/** @Fui.Timeline.Status — lifecycle state of a timeline entry */
+export type Status = Pending | Active | Complete | Failed
+
+/// Status token map by kind.
+const STATUSES: Map[Str, Str] = mapOf([("pending", "pending"), ("active", "active"), ("complete", "complete"), ("failed", "failed")])
+
+/// An ordered list of chronological events.
+export fn timeline() -> H.Node { H.tag("ol").slot("timeline") }
+
+/// One chronological entry carrying its status.
+export fn item(status: Status) -> H.Node {
+  H.tag("li").slot("timeline-item").data("status", Core.picked(&STATUSES, status, "pending"))
+}
+
+/// The dot marker anchored on the timeline rail.
+export fn marker() -> H.Node { Core.inline("timeline-marker").at("aria-hidden", "true") }
+
+/// The content column beside the marker.
+export fn body() -> H.Node { Core.part("timeline-body") }
+
+/// The entry's title.
+export fn heading() -> H.Node { Core.part("timeline-heading") }
+
+/// The entry's timestamp or sequence label.
+export fn time() -> H.Node { H.tag("time").slot("timeline-time") }
+
+/// Supporting detail for the entry.
+export fn detail() -> H.Node { Core.part("timeline-detail") }
+
+/// The styles of a timeline.
+export fn style() -> Css.Block {
+  Css.block("timeline", [
+      Css.base("display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none"),
+      Css.slot("timeline-item", "position: relative; display: grid; grid-template-columns: $space-4 1fr; column-gap: $space-3; padding-block-end: $space-5; text-align: start"),
+      Css.slotWhen("timeline-item", ":last-child", "padding-block-end: 0"),
+      Css.slotWhen("timeline-item", "::before", "content: \"\"; position: absolute; inset-inline-start: calc($space-2 - $border-width); inset-block-start: $space-4; inset-block-end: 0; inline-size: $border-width; background: $border"),
+      Css.slotWhen("timeline-item", ":last-child::before", "display: none"),
+      Css.slot("timeline-marker", "position: relative; z-index: 1; inline-size: $space-3; block-size: $space-3; margin-block-start: calc($unit * 0.75); margin-inline: auto; border-radius: $radius-full; background: $muted; border: $border-width solid $border"),
+      Css.slotWhen("timeline-item", "[data-status=\"active\"] [data-slot=\"timeline-marker\"]", "background: $primary; border-color: $primary"),
+      Css.slotWhen("timeline-item", "[data-status=\"complete\"] [data-slot=\"timeline-marker\"]", "background: $success; border-color: $success"),
+      Css.slotWhen("timeline-item", "[data-status=\"failed\"] [data-slot=\"timeline-marker\"]", "background: $destructive; border-color: $destructive"),
+      Css.slot("timeline-body", "display: flex; flex-direction: column; gap: calc($unit * 0.5); min-inline-size: 0"),
+      Css.slot("timeline-heading", "font-size: $text-sm; font-weight: $weight-semibold; color: $foreground"),
+      Css.slot("timeline-time", "font-size: $text-xs; color: $muted-foreground"),
+      Css.slot("timeline-detail", "font-size: $text-sm; color: $muted-foreground")
+    ])
+}

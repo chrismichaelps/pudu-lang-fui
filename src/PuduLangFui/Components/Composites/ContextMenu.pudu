@@ -2,12 +2,34 @@
 module PuduLangFui.Components.Composites.ContextMenu
 
 import Std.Html.Build as H
+import Std.Web.Script as Js
+import PuduLangFui.Constants.ScriptHelpers as Sh
 import PuduLangFui.Constants.WidgetScripts as Script
 import PuduLangFui.Core.Styling as Core
 import PuduLangFui.Domain.Css as Css
 
+/// Builds the contextmenu handler opening a menu at the pointer.
+fn openAtPointerScript() -> Str {
+  Sh.renderProgram([
+      Sh.onDoc("contextmenu", [
+          Js.varDecl("a", Js.closest(Js.path("event.target"), "[data-slot=context-menu-area]")),
+          Js.when(Js.notExpr(Js.ident("a")), [Sh.retNone()]),
+          Js.varDecl("m", Js.callAt("document.getElementById", [Js.path("a.dataset.menu")])),
+          Js.when(Js.notExpr(Js.ident("m")), [Sh.retNone()]),
+          Js.preventDefault("event"),
+          Js.setAt("m.style.position", Js.str("fixed")),
+          Js.setAt("m.style.margin", Js.str("0")),
+          Js.setAt("m.style.left", Sh.add(Js.path("event.clientX"), Js.str("px"))),
+          Js.setAt("m.style.top", Sh.add(Js.path("event.clientY"), Js.str("px"))),
+          Js.setAt("m.style.right", Js.str("auto")),
+          Js.setAt("m.style.bottom", Js.str("auto")),
+          Js.run("m.showPopover", [])
+        ])
+    ])
+}
+
 /// Shows the menu an area names at the pointer.
-const OPEN_AT_POINTER: Str = "document.addEventListener('contextmenu',function(e)\{var a=e.target.closest('[data-slot=context-menu-area]');if(!a)return;var m=document.getElementById(a.dataset.menu);if(!m)return;e.preventDefault();m.style.position='fixed';m.style.margin='0';m.style.left=e.clientX+'px';m.style.top=e.clientY+'px';m.style.right='auto';m.style.bottom='auto';m.showPopover();\});"
+const OPEN_AT_POINTER: Str = openAtPointerScript()
 
 /// The region that opens the menu `id` on the secondary button.
 export fn area(id: Str) -> H.Node { Core.part("context-menu-area").data("menu", id) }

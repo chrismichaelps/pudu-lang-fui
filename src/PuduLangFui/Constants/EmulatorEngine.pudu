@@ -1,154 +1,315 @@
 /** @Fui.Constants.EmulatorEngine — in-browser engine for the split-pane player */
 module PuduLangFui.Constants.EmulatorEngine
 
+import Std.Web.Script as Js
+import PuduLangFui.Constants.EmulatorEngineEval as Eval
+import PuduLangFui.Constants.ScriptHelpers as Sh
+
+/// Builds shared player constants and utility functions (`ORDER`, `now`, `node`, `hostTheme`).
+fn controllerHelpers() -> Array[Js.Stmt] {
+  let order = Js.varDecl("ORDER", Js.objLit([("ios", Js.num(0)), ("android", Js.num(1)), ("web", Js.num(2))]))
+  let nowFn = Js.fnDecl("now", [], [
+      Js.varDecl("d", Js.newExpr("Date", [])),
+      Sh.ret(Sh.add(Sh.add(Js.method(Js.callAt("d.toTimeString", []), "slice", [Js.num(0), Js.num(8)]), Js.str(".")), Js.method(Js.call(Js.ident("String"), [Js.callAt("d.getMilliseconds", [])]), "padStart", [Js.num(3), Js.str("0")])))
+    ])
+  let nodeFn = Js.fnDecl("node", ["tag", "attrs", "text"], [
+      Js.varDecl("d", Js.callAt("document.createElement", [Js.ident("tag")])),
+      Js.exprStmt(Js.method(Js.callAt("Object.keys", [Js.or(Js.ident("attrs"), Js.objLit([]))]), "forEach", [Js.func(["k"], [Js.run("d.setAttribute", [Js.ident("k"), Js.index(Js.ident("attrs"), Js.ident("k"))])])])),
+      Js.when(Js.binOp("!=", Js.ident("text"), Js.nullExpr()), [Js.setAt("d.textContent", Js.ident("text"))]),
+      Sh.ret(Js.ident("d"))
+    ])
+  let hostThemeFn = Js.fnDecl("hostTheme", [], [
+      Js.tryStmt([
+          Js.varDecl("t", Js.ternary(Js.and(Js.path("window.parent"), Js.ne(Js.path("window.parent"), Js.ident("window"))), Js.callAt("window.parent.document.documentElement.getAttribute", [Js.str("data-theme")]), Js.nullExpr())),
+          Js.when(Js.or(Js.eq(Js.ident("t"), Js.str("dark")), Js.eq(Js.ident("t"), Js.str("light"))), [Sh.ret(Js.ident("t"))]),
+          Js.when(Js.or(Js.eq(Js.ident("t"), Js.str("auto")), Js.notExpr(Js.ident("t"))), [Sh.ret(Js.ternary(Js.and(Js.path("window.matchMedia"), Js.prop(Js.callAt("window.matchMedia", [Js.str("(prefers-color-scheme: dark)")]), "matches")), Js.str("dark"), Js.nullExpr()))])
+        ], "_", [], []),
+      Sh.ret(Js.nullExpr())
+    ])
+
+  [order, nowFn, nodeFn, hostThemeFn]
+}
+
+/// Builds the state/rendering methods inside `PuduPlayerEngine(root, opts)`.
+fn engineMethods() -> Array[Js.Stmt] {
+  let getState = Js.fnDecl("getState", [], [
+      Sh.ret(Js.objLit([
+            ("files", Js.callAt("Object.assign", [Js.objLit([]), Js.path("state.files")])),
+            ("activeFile", Js.path("state.activeFile")),
+            ("platform", Js.path("state.platform")),
+            ("theme", Js.path("state.theme")),
+            ("diagnostics", Js.callAt("state.diagnostics.slice", [])),
+            ("logs", Js.callAt("state.logs.slice", [])),
+            ("lastRenderMs", Js.path("state.lastRenderMs"))
+          ]))
+    ])
+  let notifyState = Js.fnDecl("notifyState", ["prev"], [
+      Js.varDecl("snap", Js.call(Js.ident("getState"), [])),
+      Js.run("sLs.forEach", [Js.func(["f"], [Js.tryStmt([Js.exprStmt(Js.call(Js.ident("f"), [Js.ident("snap"), Js.ident("prev")]))], "_", [], [])])])
+    ])
+  let emitLog = Js.fnDecl("emitLog", ["kind", "detail"], [
+      Js.varDecl("entry", Js.objLit([("time", Js.call(Js.ident("now"), [])), ("kind", Js.ident("kind")), ("detail", Js.ident("detail"))])),
+      Js.run("state.logs.push", [Js.ident("entry")]),
+      Js.when(Js.ident("log"), [Js.setAt("log.textContent", Sh.add(Sh.add(Sh.add(Js.ident("kind"), Js.str("(")), Js.ident("detail")), Js.str(")")))]),
+      Js.when(Js.ident("badge"), [Js.setAt("badge.textContent", Js.call(Js.ident("String"), [Js.path("state.logs.length")]))]),
+      Js.when(Js.ident("list"), [
+          Js.when(Js.eq(Js.path("state.logs.length"), Js.num(1)), [Js.run("list.replaceChildren", [])]),
+          Js.varDecl("r", Js.call(Js.ident("node"), [Js.str("div"), Js.objLit([("data-fui-log-row", Js.str("1"))])])),
+          Js.run("r.append", [
+              Js.call(Js.ident("node"), [Js.str("span"), Js.objLit([("data-fui-log-time", Js.str("1"))]), Js.path("entry.time")]),
+              Js.call(Js.ident("node"), [Js.str("span"), Js.objLit([("data-fui-log-kind", Js.str("1"))]), Js.ident("kind")]),
+              Js.call(Js.ident("node"), [Js.str("span"), Js.objLit([("data-fui-log-msg", Js.str("1"))]), Js.ident("detail")])
+            ]),
+          Js.run("list.appendChild", [Js.ident("r")]),
+          Js.setAt("list.scrollTop", Js.path("list.scrollHeight"))
+        ]),
+      Js.run("lLs.forEach", [Js.func(["f"], [Js.tryStmt([Js.exprStmt(Js.call(Js.ident("f"), [Js.ident("entry")]))], "_", [], [])])])
+    ])
+  let sendFn = Js.fnDecl("send", ["type", "payload"], [
+      Js.when(Js.and(Js.ident("frame"), Js.path("frame.contentWindow")), [Js.run("frame.contentWindow.postMessage", [Js.objLit([("source", Js.str("pudu-host")), ("type", Js.ident("type")), ("payload", Js.ident("payload"))]), Js.str("*")])])
+    ])
+  let configFn = Js.fnDecl("config", [], [Js.run("send", [Js.str("config"), Js.objLit([("platform", Js.path("state.platform")), ("theme", Js.path("state.theme"))])])])
+  let fitFn = Js.fnDecl("fit", [], [
+      Js.when(Js.or(Js.notExpr(Js.ident("device")), Js.notExpr(Js.ident("stage"))), [Sh.retNone()]),
+      Js.when(Js.eq(Js.path("state.platform"), Js.str("web")), [Js.run("device.style.setProperty", [Js.str("--fit"), Js.str("1")]), Sh.retNone()]),
+      Js.varDecl("w", Js.path("device.offsetWidth")),
+      Js.varDecl("h", Js.path("device.offsetHeight")),
+      Js.varDecl("cs", Js.call(Js.ident("getComputedStyle"), [Js.ident("stage")])),
+      Js.varDecl("aw", Sh.sub(Sh.sub(Js.path("stage.clientWidth"), Js.call(Js.ident("parseFloat"), [Js.path("cs.paddingLeft")])), Js.call(Js.ident("parseFloat"), [Js.path("cs.paddingRight")]))),
+      Js.varDecl("ah", Sh.sub(Sh.sub(Js.path("stage.clientHeight"), Js.call(Js.ident("parseFloat"), [Js.path("cs.paddingTop")])), Js.call(Js.ident("parseFloat"), [Js.path("cs.paddingBottom")]))),
+      Js.when(Js.or(Js.or(Js.or(Js.notExpr(Js.ident("w")), Js.notExpr(Js.ident("h"))), Sh.le(Js.ident("aw"), Js.num(0))), Sh.le(Js.ident("ah"), Js.num(0))), [Sh.retNone()]),
+      Js.run("device.style.setProperty", [Js.str("--fit"), Js.call(Js.ident("String"), [Js.callAt("Math.min", [Js.num(1), Sh.div(Js.ident("aw"), Js.ident("w")), Sh.div(Js.ident("ah"), Js.ident("h"))])])])
+    ])
+  let paintEditor = Js.fnDecl("paintEditor", ["code"], [
+      Js.varDecl("lines", Js.callAt("code.split", [Js.str("\n")])),
+      Js.when(Js.ident("hi"), [Js.setAt("hi.innerHTML", Sh.add(Js.method(Js.callAt("lines.map", [Js.ident("paintLine")]), "join", [Js.str("\n")]), Js.str("\n")))]),
+      Js.when(Js.ident("gut"), [Js.setAt("gut.textContent", Js.method(Js.callAt("lines.map", [Js.func(["_", "i"], [Sh.ret(Js.call(Js.ident("String"), [Sh.add(Js.ident("i"), Js.num(1))]))])]), "join", [Js.str("\n")]))])
+    ])
+  let sendCodeChanges = Js.fnDecl("sendCodeChanges", [], [
+      Js.varDecl("prev", Js.call(Js.ident("getState"), [])),
+      Js.varDecl("f", Js.index(Js.path("state.files"), Js.path("state.activeFile"))),
+      Js.when(Js.notExpr(Js.ident("f")), [Sh.retNone()]),
+      Js.tryStmt([
+          Js.varDecl("tree", Js.call(Js.ident("evalSource"), [Js.path("f.contents")])),
+          Js.setAt("state.diagnostics", Js.arrayExpr([])),
+          Js.when(Js.ident("errBox"), [Js.setAt("errBox.textContent", Js.str("")), Js.run("errBox.removeAttribute", [Js.str("data-visible")])]),
+          Js.ifElse(Js.path("state.ready"), [Js.run("send", [Js.str("render"), Js.objLit([("tree", Js.ident("tree"))])])], [Js.assign(Js.ident("pending"), Js.ident("tree"))]),
+          Js.exprStmt(Js.call(Js.ident("notifyState"), [Js.ident("prev")]))
+        ], "err", [
+          Js.varDecl("diag", Js.objLit([("line", Js.ternary(Js.and(Js.ident("err"), Js.path("err.line")), Js.path("err.line"), Js.num(1))), ("msg", Js.ternary(Js.and(Js.ident("err"), Js.path("err.msg")), Js.path("err.msg"), Js.call(Js.ident("String"), [Js.ident("err")])))])),
+          Js.setAt("state.diagnostics", Js.arrayExpr([Js.ident("diag")])),
+          Js.when(Js.ident("errBox"), [Js.setAt("errBox.textContent", Sh.add(Sh.add(Sh.add(Js.str("Line "), Js.path("diag.line")), Js.str(" · ")), Js.path("diag.msg"))), Js.run("errBox.setAttribute", [Js.str("data-visible"), Js.str("true")])]),
+          Js.exprStmt(Js.call(Js.ident("emitLog"), [Js.str("Error"), Sh.add(Sh.add(Sh.add(Js.str("line="), Js.path("diag.line")), Js.str(", ")), Js.path("diag.msg"))])),
+          Js.exprStmt(Js.call(Js.ident("notifyState"), [Js.ident("prev")]))
+        ], [])
+    ])
+  let updateFiles = Js.fnDecl("updateFiles", ["patch"], [
+      Js.varDecl("prev", Js.call(Js.ident("getState"), [])),
+      Js.exprStmt(Js.method(Js.callAt("Object.keys", [Js.ident("patch")]), "forEach", [Js.func(["k"], [Js.ifElse(Js.eq(Js.index(Js.ident("patch"), Js.ident("k")), Js.nullExpr()), [Js.exprStmt(Js.unary("delete", Js.index(Js.path("state.files"), Js.ident("k"))))], [Js.assign(Js.index(Js.path("state.files"), Js.ident("k")), Js.index(Js.ident("patch"), Js.ident("k")))])])])),
+      Js.when(Js.and(Js.ident("ed"), Js.index(Js.ident("patch"), Js.path("state.activeFile"))), [
+          Js.when(Js.ne(Js.path("ed.value"), Js.prop(Js.index(Js.ident("patch"), Js.path("state.activeFile")), "contents")), [Js.setAt("ed.value", Js.prop(Js.index(Js.ident("patch"), Js.path("state.activeFile")), "contents"))]),
+          Js.exprStmt(Js.call(Js.ident("paintEditor"), [Js.prop(Js.index(Js.ident("patch"), Js.path("state.activeFile")), "contents")]))
+        ]),
+      Js.exprStmt(Js.call(Js.ident("notifyState"), [Js.ident("prev")])),
+      Js.when(Sh.ge(Js.ident("delay"), Js.num(0)), [Js.run("clearTimeout", [Js.ident("timer")]), Js.assign(Js.ident("timer"), Js.call(Js.ident("setTimeout"), [Js.ident("sendCodeChanges"), Js.ident("delay")]))])
+    ])
+  let setPlatform = Js.fnDecl("setPlatform", ["v"], [
+      Js.when(Js.notExpr(Js.callAt("ORDER.hasOwnProperty", [Js.ident("v")])), [Sh.retNone()]),
+      Js.varDecl("prev", Js.call(Js.ident("getState"), [])),
+      Js.setAt("state.platform", Js.ident("v")),
+      Js.run("root.setAttribute", [Js.str("data-platform"), Js.ident("v")]),
+      Js.exprStmt(Js.method(Js.queryAll(Js.ident("root"), "[data-emu-platform]"), "forEach", [Js.func(["b"], [Js.varDecl("on", Js.eq(Js.callAt("b.getAttribute", [Js.str("data-emu-platform")]), Js.ident("v"))), Js.run("b.setAttribute", [Js.str("data-active"), Js.ternary(Js.ident("on"), Js.str("true"), Js.str("false"))]), Js.run("b.setAttribute", [Js.str("aria-checked"), Js.ternary(Js.ident("on"), Js.str("true"), Js.str("false"))])])])),
+      Js.when(Js.ident("bar"), [Js.run("bar.style.setProperty", [Js.str("--i"), Js.call(Js.ident("String"), [Js.index(Js.ident("ORDER"), Js.ident("v"))])])]),
+      Js.exprStmt(Js.call(Js.ident("config"), [])),
+      Js.exprStmt(Js.call(Js.ident("clock"), [])),
+      Js.run("requestAnimationFrame", [Js.ident("fit")]),
+      Js.exprStmt(Js.call(Js.ident("emitLog"), [Js.str("Platform"), Sh.add(Js.str("target="), Js.ident("v"))])),
+      Js.exprStmt(Js.call(Js.ident("notifyState"), [Js.ident("prev")]))
+    ])
+  let setTheme = Js.fnDecl("setTheme", ["n", "quiet"], [
+      Js.varDecl("prev", Js.call(Js.ident("getState"), [])),
+      Js.setAt("state.theme", Js.ident("n")),
+      Js.run("root.setAttribute", [Js.str("data-theme"), Js.ident("n")]),
+      Js.varDecl("tb", Js.call(Js.ident("q"), [Js.str("[data-emu-theme]")])),
+      Js.when(Js.ident("tb"), [Js.run("tb.setAttribute", [Js.str("aria-pressed"), Js.ternary(Js.eq(Js.ident("n"), Js.str("dark")), Js.str("true"), Js.str("false"))])]),
+      Js.exprStmt(Js.call(Js.ident("config"), [])),
+      Js.when(Js.notExpr(Js.ident("quiet")), [Js.exprStmt(Js.call(Js.ident("emitLog"), [Js.str("Theme"), Sh.add(Js.str("mode="), Js.ident("n"))]))]),
+      Js.exprStmt(Js.call(Js.ident("notifyState"), [Js.ident("prev")]))
+    ])
+  let toggleConsole = Js.fnDecl("toggleConsole", [], [
+      Js.when(Js.notExpr(Js.ident("con")), [Sh.retNone()]),
+      Js.varDecl("open", Js.eq(Js.callAt("con.getAttribute", [Js.str("data-collapsed")]), Js.str("true"))),
+      Js.run("con.setAttribute", [Js.str("data-collapsed"), Js.ternary(Js.ident("open"), Js.str("false"), Js.str("true"))]),
+      Js.when(Js.ident("conBtn"), [Js.run("conBtn.setAttribute", [Js.str("aria-expanded"), Js.ternary(Js.ident("open"), Js.str("true"), Js.str("false"))])])
+    ])
+  let clockFn = Js.fnDecl("clock", [], [
+      Js.varDecl("d", Js.newExpr("Date", [])),
+      Js.varDecl("h", Js.or(Js.binOp("%", Js.callAt("d.getHours", []), Js.num(12)), Js.num(12))),
+      Js.varDecl("m", Js.method(Js.call(Js.ident("String"), [Js.callAt("d.getMinutes", [])]), "padStart", [Js.num(2), Js.str("0")])),
+      Js.exprStmt(Js.method(Js.queryAll(Js.ident("root"), "[data-fui-clock]"), "forEach", [Js.func(["e"], [Js.setAt("e.textContent", Sh.add(Sh.add(Js.ident("h"), Js.str(":")), Js.ident("m")))])])),
+      Js.varDecl("lt", Js.call(Js.ident("q"), [Js.str("[data-fui-lock-time]")])),
+      Js.when(Js.ident("lt"), [Js.setAt("lt.textContent", Js.ternary(Js.eq(Js.path("state.platform"), Js.str("android")), Sh.add(Sh.add(Js.method(Js.call(Js.ident("String"), [Js.ident("h")]), "padStart", [Js.num(2), Js.str("0")]), Js.str("\n")), Js.ident("m")), Sh.add(Sh.add(Js.ident("h"), Js.str(":")), Js.ident("m"))))]),
+      Js.varDecl("ld", Js.call(Js.ident("q"), [Js.str("[data-fui-lock-date]")])),
+      Js.when(Js.ident("ld"), [Js.setAt("ld.textContent", Js.callAt("d.toLocaleDateString", [Js.undefinedExpr(), Js.objLit([("weekday", Js.str("long")), ("month", Js.str("long")), ("day", Js.str("numeric"))])]))])
+    ])
+  let setLocked = Js.fnDecl("setLocked", ["v"], [
+      Js.when(Js.eq(Js.eq(Js.callAt("root.getAttribute", [Js.str("data-locked")]), Js.str("true")), Js.ident("v")), [Sh.retNone()]),
+      Js.run("root.setAttribute", [Js.str("data-locked"), Js.ternary(Js.ident("v"), Js.str("true"), Js.str("false"))]),
+      Js.when(Js.ident("thumb"), [Js.setAt("thumb.style.transform", Js.str(""))]),
+      Js.when(Js.ident("label"), [Js.setAt("label.style.opacity", Js.str(""))]),
+      Js.exprStmt(Js.call(Js.ident("emitLog"), [Js.str("Device"), Js.ternary(Js.ident("v"), Js.str("locked"), Js.str("unlocked"))])),
+      Js.when(Js.and(Js.notExpr(Js.ident("v")), Js.ident("thumb")), [Js.run("thumb.blur", [])])
+    ])
+  let slideMax = Js.fnDecl("slideMax", [], [Sh.ret(Js.ternary(Js.and(Js.ident("track"), Js.ident("thumb")), Js.callAt("Math.max", [Js.num(1), Sh.sub(Sh.sub(Js.path("track.clientWidth"), Js.path("thumb.offsetWidth")), Js.num(10))]), Js.num(1)))])
+  let fitScale = Js.fnDecl("fitScale", [], [
+      Js.varDecl("cs", Js.call(Js.ident("getComputedStyle"), [Js.ident("device")])),
+      Js.varDecl("f", Js.call(Js.ident("parseFloat"), [Js.callAt("cs.getPropertyValue", [Js.str("--fit")])])),
+      Js.varDecl("l", Js.call(Js.ident("parseFloat"), [Js.callAt("cs.getPropertyValue", [Js.str("--s")])])),
+      Sh.ret(Sh.mul(Js.ternary(Js.gt(Js.ident("f"), Js.num(0)), Js.ident("f"), Js.num(1)), Js.ternary(Js.gt(Js.ident("l"), Js.num(0)), Js.ident("l"), Js.num(1))))
+    ])
+  let addStateL = Js.fnDecl("addStateListener", ["f"], [Js.run("sLs.push", [Js.ident("f")]), Sh.ret(Js.func([], [Js.assign(Js.ident("sLs"), Js.callAt("sLs.filter", [Js.func(["x"], [Sh.ret(Js.ne(Js.ident("x"), Js.ident("f")))])]))]))])
+  let addLogL = Js.fnDecl("addLogListener", ["f"], [Js.run("lLs.push", [Js.ident("f")]), Sh.ret(Js.func([], [Js.assign(Js.ident("lLs"), Js.callAt("lLs.filter", [Js.func(["x"], [Sh.ret(Js.ne(Js.ident("x"), Js.ident("f")))])]))]))])
+
+  [getState, notifyState, emitLog, sendFn, configFn, fitFn, paintEditor, sendCodeChanges, updateFiles, setPlatform, setTheme, toggleConsole, clockFn, setLocked, slideMax, fitScale, addStateL, addLogL]
+}
+
+/// Builds event wiring and startup inside `PuduPlayerEngine(root, opts)`.
+fn engineWiring() -> Array[Js.Stmt] {
+  let onMsg = Js.run("window.addEventListener", [Js.str("message"), Js.func(["ev"], [
+          Js.when(Js.or(Js.notExpr(Js.ident("frame")), Js.ne(Js.path("ev.source"), Js.path("frame.contentWindow"))), [Sh.retNone()]),
+          Js.varDecl("m", Js.or(Js.path("ev.data"), Js.objLit([]))),
+          Js.when(Js.ne(Js.path("m.source"), Js.str("pudu-runtime")), [Sh.retNone()]),
+          Js.when(Js.eq(Js.path("m.type"), Js.str("ready")), [
+              Js.setAt("state.ready", Js.bool(true)),
+              Js.exprStmt(Js.call(Js.ident("config"), [])),
+              Js.when(Js.ident("pending"), [Js.run("send", [Js.str("render"), Js.objLit([("tree", Js.ident("pending"))])]), Js.assign(Js.ident("pending"), Js.nullExpr())]),
+              Sh.retNone()
+            ]),
+          Js.when(Js.eq(Js.path("m.type"), Js.str("rendered")), [Js.setAt("state.lastRenderMs", Js.path("m.payload.ms")), Sh.retNone()]),
+          Js.when(Js.eq(Js.path("m.type"), Js.str("event")), [Js.exprStmt(Js.call(Js.ident("emitLog"), [Js.path("m.payload.kind"), Js.path("m.payload.detail")]))])
+        ])])
+  let wireEd = Js.when(Js.ident("ed"), [
+      Js.run("ed.addEventListener", [Js.str("input"), Js.func([], [Js.exprStmt(Js.call(Js.ident("updateFiles"), [Js.objLit([("App.pudu", Js.objLit([("type", Js.str("CODE")), ("contents", Js.path("ed.value"))]))])]))])]),
+      Js.run("ed.addEventListener", [Js.str("scroll"), Js.func([], [Js.when(Js.ident("hi"), [Js.setAt("hi.scrollTop", Js.path("ed.scrollTop")), Js.setAt("hi.scrollLeft", Js.path("ed.scrollLeft"))]), Js.when(Js.ident("gut"), [Js.setAt("gut.scrollTop", Js.path("ed.scrollTop"))])])]),
+      Js.run("ed.addEventListener", [Js.str("keydown"), Js.func(["ev"], [
+              Js.when(Js.and(Js.eq(Js.path("ev.key"), Js.str("Tab")), Js.notExpr(Js.path("ev.shiftKey"))), [
+                  Js.preventDefault("ev"),
+                  Js.varDecl("s", Js.path("ed.selectionStart")),
+                  Js.varDecl("en", Js.path("ed.selectionEnd")),
+                  Js.setAt("ed.value", Sh.add(Sh.add(Js.callAt("ed.value.slice", [Js.num(0), Js.ident("s")]), Js.str("  ")), Js.callAt("ed.value.slice", [Js.ident("en")]))),
+                  Js.setAt("ed.selectionStart", Sh.add(Js.ident("s"), Js.num(2))),
+                  Js.setAt("ed.selectionEnd", Sh.add(Js.ident("s"), Js.num(2))),
+                  Js.exprStmt(Js.call(Js.ident("updateFiles"), [Js.objLit([("App.pudu", Js.objLit([("type", Js.str("CODE")), ("contents", Js.path("ed.value"))]))])]))
+                ])
+            ])])
+    ])
+  let onRootClick = Js.run("root.addEventListener", [Js.str("click"), Js.func(["ev"], [
+          Js.varDecl("p", Js.closest(Js.path("ev.target"), "[data-emu-platform]")),
+          Js.when(Js.ident("p"), [Js.exprStmt(Js.call(Js.ident("setPlatform"), [Js.callAt("p.getAttribute", [Js.str("data-emu-platform")])])), Sh.retNone()]),
+          Js.when(Js.closest(Js.path("ev.target"), "[data-emu-theme]"), [Js.exprStmt(Js.call(Js.ident("setTheme"), [Js.ternary(Js.eq(Js.path("state.theme"), Js.str("dark")), Js.str("light"), Js.str("dark"))])), Sh.retNone()]),
+          Js.when(Js.closest(Js.path("ev.target"), "[data-console-clear]"), [
+              Js.setAt("state.logs", Js.arrayExpr([])),
+              Js.when(Js.ident("badge"), [Js.setAt("badge.textContent", Js.str("0"))]),
+              Js.when(Js.ident("list"), [Js.run("list.replaceChildren", [Js.call(Js.ident("node"), [Js.str("div"), Js.objLit([("data-fui-log-row", Js.str("1"))]), Js.str("Console cleared.")])])]),
+              Sh.retNone()
+            ]),
+          Js.when(Js.closest(Js.path("ev.target"), "[data-console-toggle]"), [Js.exprStmt(Js.call(Js.ident("toggleConsole"), [])), Sh.retNone()]),
+          Js.when(Js.closest(Js.path("ev.target"), "[data-fui-hw=\"power\"]"), [Js.exprStmt(Js.call(Js.ident("setLocked"), [Js.ne(Js.callAt("root.getAttribute", [Js.str("data-locked")]), Js.str("true"))])), Sh.retNone()]),
+          Js.when(Js.and(Js.closest(Js.path("ev.target"), "[data-fui-slide-thumb]"), Js.notExpr(Js.ident("dragMoved"))), [Js.exprStmt(Js.call(Js.ident("setLocked"), [Js.bool(false)]))])
+        ])])
+  let wireBar = Js.when(Js.ident("bar"), [
+      Js.run("bar.addEventListener", [Js.str("keydown"), Js.func(["ev"], [
+              Js.when(Js.and(Js.ne(Js.path("ev.key"), Js.str("ArrowRight")), Js.ne(Js.path("ev.key"), Js.str("ArrowLeft"))), [Sh.retNone()]),
+              Js.varDecl("keys", Js.callAt("Object.keys", [Js.ident("ORDER")])),
+              Js.varDecl("i", Js.binOp("%", Sh.add(Js.index(Js.ident("ORDER"), Js.path("state.platform")), Js.ternary(Js.eq(Js.path("ev.key"), Js.str("ArrowRight")), Js.num(1), Js.num(2))), Js.num(3))),
+              Js.exprStmt(Js.call(Js.ident("setPlatform"), [Js.index(Js.ident("keys"), Js.ident("i"))])),
+              Js.varDecl("b", Js.callAt("bar.querySelector", [Sh.add(Sh.add(Js.str("[data-emu-platform=\""), Js.index(Js.ident("keys"), Js.ident("i"))), Js.str("\"]"))])),
+              Js.when(Js.ident("b"), [Js.run("b.focus", [])])
+            ])])
+    ])
+  let releaseFn = Js.varDecl("release", Js.func(["ev"], [
+        Js.when(Js.eq(Js.ident("dragX"), Js.nullExpr()), [Sh.retNone()]),
+        Js.varDecl("dx", Sh.div(Sh.sub(Js.path("ev.clientX"), Js.ident("dragX")), Js.call(Js.ident("fitScale"), []))),
+        Js.assign(Js.ident("dragX"), Js.nullExpr()),
+        Js.run("thumb.removeAttribute", [Js.str("data-dragging")]),
+        Js.ifElse(Sh.ge(Js.ident("dx"), Sh.mul(Js.call(Js.ident("slideMax"), []), Js.litFloat(0.72))), [Js.exprStmt(Js.call(Js.ident("setLocked"), [Js.bool(false)]))], [Js.setAt("thumb.style.transform", Js.str("")), Js.when(Js.ident("label"), [Js.setAt("label.style.opacity", Js.str(""))])])
+      ]))
+  let wireThumb = Js.when(Js.ident("thumb"), [
+      Js.run("thumb.addEventListener", [Js.str("pointerdown"), Js.func(["ev"], [Js.assign(Js.ident("dragX"), Js.path("ev.clientX")), Js.assign(Js.ident("dragMoved"), Js.bool(false)), Js.run("thumb.setPointerCapture", [Js.path("ev.pointerId")]), Js.run("thumb.setAttribute", [Js.str("data-dragging"), Js.str("true")])])]),
+      Js.run("thumb.addEventListener", [Js.str("pointermove"), Js.func(["ev"], [
+              Js.when(Js.eq(Js.ident("dragX"), Js.nullExpr()), [Sh.retNone()]),
+              Js.varDecl("dx", Js.callAt("Math.max", [Js.num(0), Js.callAt("Math.min", [Js.call(Js.ident("slideMax"), []), Sh.div(Sh.sub(Js.path("ev.clientX"), Js.ident("dragX")), Js.call(Js.ident("fitScale"), []))])])),
+              Js.when(Js.gt(Js.ident("dx"), Js.num(3)), [Js.assign(Js.ident("dragMoved"), Js.bool(true))]),
+              Js.setAt("thumb.style.transform", Sh.add(Sh.add(Js.str("translateX("), Js.ident("dx")), Js.str("px)"))),
+              Js.when(Js.ident("label"), [Js.setAt("label.style.opacity", Js.call(Js.ident("String"), [Sh.sub(Js.num(1), Sh.div(Js.ident("dx"), Js.call(Js.ident("slideMax"), [])))]))])
+            ])]),
+      releaseFn,
+      Js.run("thumb.addEventListener", [Js.str("pointerup"), Js.ident("release")]),
+      Js.run("thumb.addEventListener", [Js.str("pointercancel"), Js.ident("release")])
+    ])
+  let embedSync = Js.tryStmt([
+      Js.when(Js.ne(Js.path("window.parent"), Js.ident("window")), [
+          Js.run("root.setAttribute", [Js.str("data-embedded"), Js.str("true")]),
+          Js.exprStmt(Js.method(Js.newExpr("MutationObserver", [Js.func([], [Js.varDecl("t", Js.call(Js.ident("hostTheme"), [])), Js.when(Js.and(Js.ident("t"), Js.ne(Js.ident("t"), Js.path("state.theme"))), [Js.exprStmt(Js.call(Js.ident("setTheme"), [Js.ident("t"), Js.bool(true)]))])])]), "observe", [Js.path("window.parent.document.documentElement"), Js.objLit([("attributes", Js.bool(true)), ("attributeFilter", Js.arrayExpr([Js.str("data-theme")]))])]))
+        ])
+    ], "_", [], [])
+
+  [
+    onMsg,
+    wireEd,
+    onRootClick,
+    wireBar,
+    Js.varDecl("dragX", Js.nullExpr()),
+    Js.varDecl("dragMoved", Js.bool(false)),
+    wireThumb,
+    Js.exprStmt(Js.call(Js.ident("clock"), [])),
+    Js.run("setInterval", [Js.ident("clock"), Js.num(15000)]),
+    Js.when(Js.and(Js.ne(Js.unary("typeof", Js.ident("ResizeObserver")), Js.str("undefined")), Js.ident("stage")), [Js.exprStmt(Js.method(Js.newExpr("ResizeObserver", [Js.ident("fit")]), "observe", [Js.ident("stage")]))]),
+    Js.exprStmt(Js.call(Js.ident("fit"), [])),
+    Js.varDecl("ht", Js.call(Js.ident("hostTheme"), [])),
+    Js.when(Js.and(Js.ident("ht"), Js.ne(Js.ident("ht"), Js.path("state.theme"))), [Js.exprStmt(Js.call(Js.ident("setTheme"), [Js.ident("ht"), Js.bool(true)]))]),
+    embedSync,
+    Sh.ret(Js.objLit([("getState", Js.ident("getState")), ("updateFiles", Js.ident("updateFiles")), ("sendCodeChanges", Js.ident("sendCodeChanges")), ("setPlatform", Js.ident("setPlatform")), ("setTheme", Js.ident("setTheme")), ("addStateListener", Js.ident("addStateListener")), ("addLogListener", Js.ident("addLogListener"))]))
+  ]
+}
+
+/// Builds the full `ENGINE_SCRIPT` IIFE via Std.Web.Script.
+fn buildEngine() -> Str {
+  let init = [
+    Js.varDecl("o", Js.or(Js.ident("opts"), Js.objLit([]))),
+    Js.varDecl("state", Js.objLit([("files", Js.or(Js.path("o.files"), Js.objLit([]))), ("activeFile", Js.or(Js.path("o.activeFile"), Js.str("App.pudu"))), ("platform", Js.or(Js.callAt("root.getAttribute", [Js.str("data-platform")]), Js.str("ios"))), ("theme", Js.or(Js.callAt("root.getAttribute", [Js.str("data-theme")]), Js.str("light"))), ("diagnostics", Js.arrayExpr([])), ("logs", Js.arrayExpr([])), ("lastRenderMs", Js.num(0)), ("ready", Js.bool(false))])),
+    Js.varDecl("delay", Js.ternary(Js.eq(Js.unary("typeof", Js.path("o.codeChangesDelay")), Js.str("number")), Js.path("o.codeChangesDelay"), Js.num(160))),
+    Js.varDecl("sLs", Js.arrayExpr([])),
+    Js.varDecl("lLs", Js.arrayExpr([])),
+    Js.varDecl("timer", Js.nullExpr()),
+    Js.varDecl("pending", Js.nullExpr()),
+    Js.varDecl("q", Js.func(["s"], [Sh.ret(Js.callAt("root.querySelector", [Js.ident("s")]))])),
+    Js.varDecl("track", Js.call(Js.ident("q"), [Js.str("[data-fui-slide]")])),
+    Js.varDecl("thumb", Js.call(Js.ident("q"), [Js.str("[data-fui-slide-thumb]")])),
+    Js.varDecl("label", Js.call(Js.ident("q"), [Js.str("[data-fui-slide-label]")])),
+    Js.varDecl("frame", Js.call(Js.ident("q"), [Js.str("[data-fui-runtime]")])),
+    Js.varDecl("device", Js.call(Js.ident("q"), [Js.str("[data-fui-device]")])),
+    Js.varDecl("stage", Js.call(Js.ident("q"), [Js.str("[data-fui-stage]")])),
+    Js.varDecl("bar", Js.call(Js.ident("q"), [Js.str("[data-fui-emu-bar]")])),
+    Js.varDecl("log", Js.call(Js.ident("q"), [Js.str("[data-fui-emu-log]")])),
+    Js.varDecl("list", Js.call(Js.ident("q"), [Js.str("[data-fui-console-list]")])),
+    Js.varDecl("badge", Js.call(Js.ident("q"), [Js.str("[data-fui-console-count]")])),
+    Js.varDecl("ed", Js.call(Js.ident("q"), [Js.str("[data-fui-editor]")])),
+    Js.varDecl("hi", Js.call(Js.ident("q"), [Js.str("[data-fui-code-highlight]")])),
+    Js.varDecl("gut", Js.call(Js.ident("q"), [Js.str("[data-fui-gutter]")])),
+    Js.varDecl("errBox", Js.call(Js.ident("q"), [Js.str("[data-fui-error-banner]")])),
+    Js.varDecl("con", Js.call(Js.ident("q"), [Js.str("[data-fui-console]")])),
+    Js.varDecl("conBtn", Js.call(Js.ident("q"), [Js.str("[data-console-toggle]")])),
+    Js.when(Js.and(Js.ident("ed"), Js.notExpr(Js.index(Js.path("state.files"), Js.str("App.pudu")))), [Js.assign(Js.index(Js.path("state.files"), Js.str("App.pudu")), Js.objLit([("type", Js.str("CODE")), ("contents", Js.path("ed.value"))]))])
+  ]
+  let engineFn = Js.fnDecl("PuduPlayerEngine", ["root", "opts"], init.concat(engineMethods()).concat(engineWiring()))
+  let boot = [
+    Js.when(Js.ne(Js.unary("typeof", Js.ident("window")), Js.str("undefined")), [Js.setAt("window.PuduPlayerEngine", Js.ident("PuduPlayerEngine"))]),
+    Js.when(Js.ne(Js.unary("typeof", Js.ident("document")), Js.str("undefined")), [Js.exprStmt(Js.method(Js.queryAll(Js.ident("document"), "[data-fui-emulator]"), "forEach", [Js.func(["r"], [Js.setAt("r._puduPlayer", Js.call(Js.ident("PuduPlayerEngine"), [Js.ident("r")]))])]))])
+  ]
+
+  Sh.renderIife(Eval.statements().concat(controllerHelpers()).push(engineFn).concat(boot))
+}
+
 /// Live editor, Pudu UI evaluator, console, platform and theme switching, device fitting, and the pudu-host message bridge to the screen runtime.
-export const ENGINE_SCRIPT: Str =
-"(function()\{\n"
-  + "var KW=\{module:1,import:1,export:1,as:1,let:1,var:1,const:1,fn:1,return:1,if:1,else:1,match:1,case:1,for:1,in:1,while:1,type:1\};var LIT=\{true:1,false:1,null:1\};\n"
-  + "function esc(s)\{return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');\}\n"
-  + "function paintLine(src)\{var out='',i=0,n=src.length;while(i<n)\{var c=src[i];if(c==='/'&&src[i+1]==='/')\{out+='<span class=\"tok-comment\">'+esc(src.slice(i))+'</span>';break;\}if(c==='\"')\{var j=i+1;while(j<n&&src[j]!=='\"')\{j+=(src[j]==='\\\\'?2:1);\}if(j<n)j++;out+='<span class=\"tok-string\">'+esc(src.slice(i,j))+'</span>';i=j;continue;\}if(/[0-9]/.test(c))\{var j=i+1;while(j<n&&/[0-9a-zA-Z_.]/.test(src[j]))j++;out+='<span class=\"tok-number\">'+esc(src.slice(i,j))+'</span>';i=j;continue;\}if(/[A-Za-z_]/.test(c))\{var j=i+1;while(j<n&&/[A-Za-z0-9_]/.test(src[j]))j++;var w=src.slice(i,j);var cl=KW[w]?'keyword':(LIT[w]?'literal':(/[A-Z]/.test(w[0])?'type':(src[j]==='('?'function':'')));out+=cl?'<span class=\"tok-'+cl+'\">'+esc(w)+'</span>':esc(w);i=j;continue;\}out+=esc(c);i++;\}return out||' ';\}\n"
-  + "function lex(src)\{var ts=[],i=0,n=src.length,line=1;while(i<n)\{var c=src[i];if(c==='\\n')\{line++;i++;continue;\}if(c===' '||c==='\\t'||c==='\\r')\{i++;continue;\}if(c==='/'&&src[i+1]==='/')\{while(i<n&&src[i]!=='\\n')i++;continue;\}if(c==='/'&&src[i+1]==='*')\{i+=2;while(i<n&&!(src[i]==='*'&&src[i+1]==='/'))\{if(src[i]==='\\n')line++;i++;\}i+=2;continue;\}if(c==='\"')\{var s='',sl=line;i++;while(i<n&&src[i]!=='\"')\{if(src[i]==='\\n')throw\{line:sl,msg:'Unterminated string literal'\};if(src[i]==='\\\\'&&i+1<n)\{var nx=src[i+1];s+=(nx==='n'?'\\n':nx==='t'?'\\t':nx);i+=2;\}else\{s+=src[i++];\}\}if(i>=n)throw\{line:sl,msg:'Unterminated string literal'\};i++;ts.push(\{t:'str',v:s,line:sl\});continue;\}if(c==='-'&&src[i+1]==='>')\{ts.push(\{t:'arrow',v:'->',line:line\});i+=2;continue;\}if(/[0-9]/.test(c)||(c==='-'&&/[0-9]/.test(src[i+1]||'')))\{var j=i+1;while(j<n&&/[0-9.]/.test(src[j]))j++;var num=Number(src.slice(i,j));while(j<n&&/[a-zA-Z0-9_]/.test(src[j]))j++;ts.push(\{t:'num',v:num,line:line\});i=j;continue;\}if(/[A-Za-z_]/.test(c))\{var j=i+1;while(j<n&&/[A-Za-z0-9_]/.test(src[j]))j++;ts.push(\{t:'id',v:src.slice(i,j),line:line\});i=j;continue;\}if('()[]\{\},.:=|+-&'.indexOf(c)>=0)\{ts.push(\{t:c,v:c,line:line\});i++;continue;\}throw\{line:line,msg:'Unexpected character: '+c\};\}ts.push(\{t:'eof',v:'',line:line\});return ts;\}\n"
-  + "function interp(s,env)\{return s.replace(/\\\{([A-Za-z_][A-Za-z0-9_]*)\\\}/g,function(_,k)\{return Object.prototype.hasOwnProperty.call(env,k)?String(env[k]):'\{'+k+'\}';\});\}var ROLES=\{Primary:'accent',Secondary:'ink',Muted:'muted',Danger:'danger',Accent:'accent',Ink:'ink'\};var TSTYLE=\{LargeTitle:'large-title',Title:'title',Headline:'headline',Body:'body',Subheadline:'subheadline',Footnote:'footnote',Caption:'caption'\};var MAT=\{Thin:'thin',Regular:'regular',Thick:'thick'\};\n"
-  + "function nd(k,p)\{return Object.assign(\{k:k\},p||\{\});\}\n"
-  + "function callFn(ns,fn,a)\{if(ns==='P')\{\n"
-  + "if(fn==='largeTitle')return nd('styled',\{s:'large-title',c:nd('label',\{t:a[0]\})\});\n"
-  + "if(fn==='heading')return nd('styled',\{s:'title',c:nd('label',\{t:a[0]\})\});\n"
-  + "if(fn==='subhead')return nd('styled',\{s:'subheadline',c:nd('label',\{t:a[0]\})\});\n"
-  + "if(fn==='text')return nd('styled',\{s:'body',c:nd('label',\{t:a[0]\})\});\n"
-  + "if(fn==='muted')return nd('painted',\{r:'muted',c:nd('styled',\{s:'footnote',c:nd('label',\{t:a[0]\})\})\});\n"
-  + "if(fn==='caption')return nd('painted',\{r:'muted',c:nd('styled',\{s:'caption',c:nd('label',\{t:a[0]\})\})\});\n"
-  + "if(fn==='button')return nd('painted',\{r:'accent',c:nd('button',\{t:a[0],tag:a[1]\})\});\n"
-  + "if(fn==='buttonWith')return nd('painted',\{r:ROLES[a[1]]||'accent',c:nd('button',\{t:a[0],tag:a[2]\})\});\n"
-  + "if(fn==='input')return nd('field',\{ph:a[0],v:a[1],tag:a[2]\});\n"
-  + "if(fn==='textArea')return nd('textarea',\{v:a[0],tag:a[1]\});\n"
-  + "if(fn==='searchField')return nd('search',\{ph:a[0],v:a[1],tag:a[2]\});\n"
-  + "if(fn==='toggle')return nd('toggle',\{t:a[0],on:!!a[1],tag:a[2]\});\n"
-  + "if(fn==='slider')return nd('slider',\{lo:a[0],hi:a[1],st:a[2],v:a[3],tag:a[4]\});\n"
-  + "if(fn==='stepper')return nd('stepper',\{lo:a[0],hi:a[1],st:a[2],v:a[3],tag:a[4]\});\n"
-  + "if(fn==='segments')return nd('segments',\{ls:a[0]||[],sel:a[1]||0,tag:a[2]\});\n"
-  + "if(fn==='badge')return nd('surfaced',\{m:'thin',c:nd('painted',\{r:ROLES[a[1]]||'accent',c:nd('styled',\{s:'caption',c:nd('label',\{t:a[0]\})\})\})\});\n"
-  + "if(fn==='progress')return nd('progress',\{pct:a[0]\});\n"
-  + "if(fn==='spinner')return nd('activity',\{on:!!a[0]\});\n"
-  + "if(fn==='symbol')return nd('symbol',\{t:a[0]\});\n"
-  + "if(fn==='image')return nd('image',\{src:a[0],tag:a[1]\});\n"
-  + "if(fn==='stack')return nd('column',\{ch:a[0]||[]\});\n"
-  + "if(fn==='row')return nd('row',\{ch:a[0]||[]\});\n"
-  + "if(fn==='card')return nd('surfaced',\{m:'regular',c:nd('column',\{ch:a[0]||[]\})\});\n"
-  + "if(fn==='thinSurface')return nd('surfaced',\{m:'thin',c:a[0]\});\n"
-  + "if(fn==='thickSurface')return nd('surfaced',\{m:'thick',c:a[0]\});\n"
-  + "if(fn==='scroll')return nd('scroll',\{c:a[0]\});\n"
-  + "if(fn==='refreshable')return nd('refreshing',\{tag:a[0],on:!!a[1],c:a[2]\});\n"
-  + "if(fn==='named')return nd('named',\{n:a[0],c:a[1]\});\n"
-  + "if(fn==='animated')return nd('animated',\{c:a[0]\});\n"
-  + "if(fn==='box')return nd('box',\{bg:a[0],rad:a[1]||0,pad:a[2]||0,c:a[3]\});\n"
-  + "if(fn==='toast')return nd('toast',\{m:a[0],r:ROLES[a[1]]||'accent'\});\n"
-  + "if(fn==='opacity')return nd('opacity',\{pct:Math.max(0,Math.min(100,Number(a[0]||0))),c:a[1]\});\n"
-  + "if(fn==='canvas')return nd('canvas',\{w:a[0]||240,h:a[1]||96,l:a[2]||''\});\}if(ns==='C')\{\n"
-  + "if(fn==='header')return callFn('P','stack',[[callFn('P','heading',[a[0]]),callFn('P','muted',[a[1]])]]);\n"
-  + "if(fn==='section')return callFn('P','stack',[[callFn('P','subhead',[a[0]]),callFn('P','card',[a[1]||[]])]]);\n"
-  + "if(fn==='emptyState')return callFn('P','card',[[callFn('P','symbol',[a[0]]),callFn('P','heading',[a[1]]),callFn('P','muted',[a[2]])]]);\n"
-  + "if(fn==='banner')return callFn('P','thinSurface',[callFn('P','stack',[[nd('painted',\{r:ROLES[a[2]]||'accent',c:nd('styled',\{s:'headline',c:nd('label',\{t:a[0]\})\})\}),callFn('P','muted',[a[1]])]])]);\n"
-  + "if(fn==='agentTurn')return callFn('P','card',[[callFn('P','badge',[a[0],'Primary']),callFn('P','text',[a[1]])]]);\n"
-  + "if(fn==='reasoningCard')return callFn('P','thinSurface',[callFn('P','stack',[[callFn('P','subhead',[a[0]]),callFn('P','muted',[a[1]])]])]);\n"
-  + "if(fn==='toolCallRow')return callFn('P','card',[[callFn('P','row',[[callFn('P','text',[a[0]]),callFn('P','badge',[a[1],a[2]||'Primary'])]])]]);\n"
-  + "if(fn==='promptBar')return callFn('P','row',[[callFn('P','input',[a[0],a[1],a[2]]),callFn('P','button',['Send',a[3]])]]);\n"
-  + "if(fn==='listRow')\{var it=a[0]||\{\},tag=a[1]||0;var meta=it.badgeText?callFn('P','stack',[[callFn('P','row',[[callFn('P','text',[it.title||'']),callFn('P','badge',[it.badgeText,'Primary'])]]),callFn('P','muted',[it.subtitle||''])]]):callFn('P','stack',[[callFn('P','text',[it.title||'']),callFn('P','muted',[it.subtitle||''])]]);return callFn('P','card',[[callFn('P','row',[[meta,callFn('P','buttonWith',['Open','Secondary',tag])]])]]);\}if(fn==='flatList')\{var tag=a[0],tot=a[1]||0,vis=a[2]||0,ws=a[3]||0,cols=a[4]||1,rf=a[5];var lead=Math.floor(ws/4),st=vis>lead?vis-lead:0,last=tot>ws?tot-ws:0;if(st>last)st=last;var lim=Math.min(tot,st+ws),rows=[];if(typeof rf==='function')\{for(var k=st;k<lim;k++)rows.push(rf(k));\}return nd('recycled',\{tag:tag,total:tot,first:st,columns:cols,rows:rows\});\}\}if(ns==='N')\{\n"
-  + "if(fn==='Label')return nd('label',\{t:a[0]\});\n"
-  + "if(fn==='Button')return nd('button',\{t:a[0],tag:a[1]\});\n"
-  + "if(fn==='Column')return nd('column',\{ch:a[0]||[]\});\n"
-  + "if(fn==='Row')return nd('row',\{ch:a[0]||[]\});\n"
-  + "if(fn==='Styled')return nd('styled',\{s:TSTYLE[a[0]]||'body',c:a[1]\});\n"
-  + "if(fn==='Painted')return nd('painted',\{r:ROLES[a[0]]||'ink',c:a[1]\});\n"
-  + "if(fn==='Surfaced')return nd('surfaced',\{m:MAT[a[0]]||'regular',c:a[1]\});\n"
-  + "if(fn==='Progress')return nd('progress',\{pct:a[0]\});\}throw\{line:1,msg:'Unknown constructor: '+ns+'.'+fn\};\}\n"
-  + "function evalSource(src)\{var ts=lex(src),pos=0;\n"
-  + "function pk(o)\{return ts[Math.min(pos+(o||0),ts.length-1)];\}\n"
-  + "function eat(t)\{var tok=pk();if(t&&tok.t!==t)throw\{line:tok.line,msg:'Expected '+t+', found '+tok.v\};pos++;return tok;\}\n"
-  + "function skipType()\{while(pk().t!=='\{'&&pk().t!=='='&&pk().t!=='|'&&pk().t!==','&&pk().t!==')'&&pk().t!=='eof')pos++;\}\n"
-  + "function parseExpr(env)\{var left=parsePrimary(env);while(pk().t==='+'||pk().t==='-')\{var op=eat().t,right=parsePrimary(env);left=op==='+'?(typeof left==='string'||typeof right==='string'?String(left)+String(right):left+right):(left-right);\}return left;\}\n"
-  + "function parsePrimary(env)\{var tok=pk();if(tok.t==='&')\{eat('&');return parsePrimary(env);\}if(tok.t==='str')\{eat('str');return interp(tok.v,env);\}if(tok.t==='num')\{eat('num');return tok.v;\}if(tok.t==='[')\{eat('[');var arr=[];while(pk().t!==']'&&pk().t!=='eof')\{arr.push(parseExpr(env));if(pk().t===',')eat(',');\}eat(']');return arr;\}if(tok.t==='(')\{eat('(');var items=[];while(pk().t!==')'&&pk().t!=='eof')\{items.push(parseExpr(env));if(pk().t===',')eat(',');\}eat(')');return items.length===1?items[0]:items;\}if(tok.t==='|')\{eat('|');var pn=eat('id').v;if(pk().t===':')\{eat(':');skipType();\}eat('|');var saved=pos;var bodyStart=pos;var depth=0;while(pk().t!=='eof')\{var tt=pk().t;if(tt==='('||tt==='['||tt==='\{')depth++;else if(tt===')'||tt===']'||tt==='\}')\{if(depth===0)break;depth--;\}else if(tt===','&&depth===0)break;pos++;\}var endPos=pos;return function(arg)\{var sub=Object.assign(\{\},env);sub[pn]=arg;var cur=pos;pos=bodyStart;var res=parseExpr(sub);pos=cur;return res;\};\}if(tok.t==='id')\{\n"
-  + "var id=eat('id').v;if(id==='true')return true;if(id==='false')return false;if(pk().t==='.')\{eat('.');var mem=eat('id').v;if(pk().t==='(')\{eat('(');var args=[];while(pk().t!==')'&&pk().t!=='eof')\{args.push(parseExpr(env));if(pk().t===',')eat(',');\}eat(')');return callFn(id,mem,args);\}if(pk().t==='\{')\{eat('\{');var rec=\{\};while(pk().t!=='\}'&&pk().t!=='eof')\{var fk=eat('id').v;eat(':');rec[fk]=parseExpr(env);if(pk().t===',')eat(',');\}eat('\}');return rec;\}return mem;\}if(Object.prototype.hasOwnProperty.call(env,id))return env[id];return id;\}throw\{line:tok.line,msg:'Unexpected token: '+(tok.v||tok.t)\};\}\n"
-  + "function parseBlock(env)\{eat('\{');var val=null;while(pk().t!=='\}'&&pk().t!=='eof')\{if(pk().t==='id'&&pk().v==='let')\{eat('id');var nm=eat('id').v;if(pk().t===':')\{eat(':');skipType();\}eat('=');env[nm]=parseExpr(env);\}else\{val=parseExpr(env);\}\}eat('\}');return val;\}var env=\{\},res=null;while(pk().t!=='eof')\{if(pk().t==='id'&&(pk().v==='module'||pk().v==='import'))\{var ln=pk().line;while(pk().t!=='eof'&&pk().line===ln)pos++;continue;\}if(pk().t==='id'&&pk().v==='fn')\{eat('id');eat('id');eat('(');while(pk().t!==')'&&pk().t!=='eof')pos++;eat(')');if(pk().t==='arrow')\{eat('arrow');skipType();\}res=parseBlock(env);continue;\}if(pk().t==='id'&&pk().v==='let')\{eat('id');var nm=eat('id').v;if(pk().t===':')\{eat(':');skipType();\}eat('=');env[nm]=parseExpr(env);continue;\}res=parseExpr(env);\}if(!res||!res.k)throw\{line:1,msg:'Program must evaluate to a Native.Node view'\};return res;\}\n"
-  + "\n"
-  + "var DEVICES=\{ios:'iOS · 393 × 852',android:'Android · 412 × 915',web:'Web · responsive'\};\n"
-  + "var ORDER=\{ios:0,android:1,web:2\};\n"
-  + "function now()\{var d=new Date();return d.toTimeString().slice(0,8)+'.'+String(d.getMilliseconds()).padStart(3,'0');\}\n"
-  + "function node(tag,attrs,text)\{var d=document.createElement(tag);Object.keys(attrs||\{\}).forEach(function(k)\{d.setAttribute(k,attrs[k]);\});if(text!=null)d.textContent=text;return d;\}\n"
-  + "function hostTheme()\{try\{var t=window.parent&&window.parent!==window?window.parent.document.documentElement.getAttribute('data-theme'):null;if(t==='dark'||t==='light')return t;if(t==='auto'||!t)return window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':null;\}catch(_)\{\}return null;\}\n"
-  + "function PuduPlayerEngine(root,opts)\{\n"
-  + "var o=opts||\{\};\n"
-  + "var state=\{files:o.files||\{\},activeFile:o.activeFile||'App.pudu',platform:root.getAttribute('data-platform')||'ios',theme:root.getAttribute('data-theme')||'light',diagnostics:[],logs:[],lastRenderMs:0,ready:false\};\n"
-  + "var delay=typeof o.codeChangesDelay==='number'?o.codeChangesDelay:160;\n"
-  + "var sLs=[],lLs=[],timer=null,pending=null;\n"
-  + "var q=function(s)\{return root.querySelector(s);\};\n"
-  + "var track=q('[data-fui-slide]'),thumb=q('[data-fui-slide-thumb]'),label=q('[data-fui-slide-label]');\n"
-  + "var frame=q('[data-fui-runtime]'),device=q('[data-fui-device]'),stage=q('[data-fui-stage]'),bar=q('[data-fui-emu-bar]');\n"
-  + "var log=q('[data-fui-emu-log]'),list=q('[data-fui-console-list]'),badge=q('[data-fui-console-count]'),readout=q('[data-fui-device-readout]');\n"
-  + "var ed=q('[data-fui-editor]'),hi=q('[data-fui-code-highlight]'),gut=q('[data-fui-gutter]'),errBox=q('[data-fui-error-banner]'),con=q('[data-fui-console]'),conBtn=q('[data-console-toggle]');\n"
-  + "if(ed&&!state.files['App.pudu'])state.files['App.pudu']=\{type:'CODE',contents:ed.value\};\n"
-  + "function getState()\{return \{files:Object.assign(\{\},state.files),activeFile:state.activeFile,platform:state.platform,theme:state.theme,diagnostics:state.diagnostics.slice(),logs:state.logs.slice(),lastRenderMs:state.lastRenderMs\};\}\n"
-  + "function notifyState(prev)\{var snap=getState();sLs.forEach(function(f)\{try\{f(snap,prev);\}catch(_)\{\}\});\}\n"
-  + "function emitLog(kind,detail)\{\n"
-  + "var entry=\{time:now(),kind:kind,detail:detail\};state.logs.push(entry);\n"
-  + "if(log)log.textContent=kind+'('+detail+')';\n"
-  + "if(badge)badge.textContent=String(state.logs.length);\n"
-  + "if(list)\{if(state.logs.length===1)list.replaceChildren();var r=node('div',\{'data-fui-log-row':'1'\});r.append(node('span',\{'data-fui-log-time':'1'\},entry.time),node('span',\{'data-fui-log-kind':'1'\},kind),node('span',\{'data-fui-log-msg':'1'\},detail));list.appendChild(r);list.scrollTop=list.scrollHeight;\}\n"
-  + "lLs.forEach(function(f)\{try\{f(entry);\}catch(_)\{\}\});\}\n"
-  + "function send(type,payload)\{if(frame&&frame.contentWindow)frame.contentWindow.postMessage(\{source:'pudu-host',type:type,payload:payload\},'*');\}\n"
-  + "function config()\{send('config',\{platform:state.platform,theme:state.theme\});\}\n"
-  + "function fit()\{if(!device||!stage)return;if(state.platform==='web')\{device.style.setProperty('--fit','1');return;\}var w=device.offsetWidth,h=device.offsetHeight,cs=getComputedStyle(stage);var aw=stage.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=stage.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);if(!w||!h||aw<=0||ah<=0)return;device.style.setProperty('--fit',String(Math.min(1,aw/w,ah/h)));\}\n"
-  + "function paintEditor(code)\{var lines=code.split('\\n');if(hi)hi.innerHTML=lines.map(paintLine).join('\\n')+'\\n';if(gut)gut.textContent=lines.map(function(_,i)\{return String(i+1);\}).join('\\n');\}\n"
-  + "function sendCodeChanges()\{\n"
-  + "var prev=getState(),f=state.files[state.activeFile];if(!f)return;\n"
-  + "try\{var tree=evalSource(f.contents);state.diagnostics=[];if(errBox)\{errBox.textContent='';errBox.removeAttribute('data-visible');\}\n"
-  + "if(state.ready)send('render',\{tree:tree\});else pending=tree;notifyState(prev);\}\n"
-  + "catch(err)\{var diag=\{line:err&&err.line?err.line:1,msg:err&&err.msg?err.msg:String(err)\};state.diagnostics=[diag];\n"
-  + "if(errBox)\{errBox.textContent='Line '+diag.line+' · '+diag.msg;errBox.setAttribute('data-visible','true');\}\n"
-  + "emitLog('Error','line='+diag.line+', '+diag.msg);notifyState(prev);\}\}\n"
-  + "function updateFiles(patch)\{var prev=getState();Object.keys(patch).forEach(function(k)\{if(patch[k]===null)delete state.files[k];else state.files[k]=patch[k];\});\n"
-  + "if(ed&&patch[state.activeFile])\{if(ed.value!==patch[state.activeFile].contents)ed.value=patch[state.activeFile].contents;paintEditor(patch[state.activeFile].contents);\}\n"
-  + "notifyState(prev);if(delay>=0)\{clearTimeout(timer);timer=setTimeout(sendCodeChanges,delay);\}\}\n"
-  + "function setPlatform(v)\{if(!ORDER.hasOwnProperty(v))return;var prev=getState();state.platform=v;root.setAttribute('data-platform',v);\n"
-  + "root.querySelectorAll('[data-emu-platform]').forEach(function(b)\{var on=b.getAttribute('data-emu-platform')===v;b.setAttribute('data-active',on?'true':'false');b.setAttribute('aria-checked',on?'true':'false');\});\n"
-  + "if(bar)bar.style.setProperty('--i',String(ORDER[v]));if(readout)readout.textContent=DEVICES[v];\n"
-  + "config();clock();requestAnimationFrame(fit);emitLog('Platform','target='+v);notifyState(prev);\}\n"
-  + "function setTheme(n,quiet)\{var prev=getState();state.theme=n;root.setAttribute('data-theme',n);var tb=q('[data-emu-theme]');if(tb)tb.setAttribute('aria-pressed',n==='dark'?'true':'false');config();if(!quiet)emitLog('Theme','mode='+n);notifyState(prev);\}\n"
-  + "function toggleConsole()\{if(!con)return;var open=con.getAttribute('data-collapsed')==='true';con.setAttribute('data-collapsed',open?'false':'true');if(conBtn)conBtn.setAttribute('aria-expanded',open?'true':'false');\}\n"
-  + "function clock()\{var d=new Date(),h=(d.getHours()%12)||12,m=String(d.getMinutes()).padStart(2,'0');root.querySelectorAll('[data-fui-clock]').forEach(function(e)\{e.textContent=h+':'+m;\});var lt=q('[data-fui-lock-time]');if(lt)lt.textContent=state.platform==='android'?String(h).padStart(2,'0')+'\\n'+m:h+':'+m;var ld=q('[data-fui-lock-date]');if(ld)ld.textContent=d.toLocaleDateString(undefined,\{weekday:'long',month:'long',day:'numeric'\});\}\n"
-  + "function setLocked(v)\{if((root.getAttribute('data-locked')==='true')===v)return;root.setAttribute('data-locked',v?'true':'false');if(thumb)\{thumb.style.transform='';\}if(label)label.style.opacity='';emitLog('Device',v?'locked':'unlocked');if(!v&&thumb)thumb.blur();\}\n"
-  + "function slideMax()\{return track&&thumb?Math.max(1,track.clientWidth-thumb.offsetWidth-10):1;\}\n"
-  + "function fitScale()\{var cs=getComputedStyle(device),f=parseFloat(cs.getPropertyValue('--fit')),l=parseFloat(cs.getPropertyValue('--s'));return (f>0?f:1)*(l>0?l:1);\}\n"
-  + "function addStateListener(f)\{sLs.push(f);return function()\{sLs=sLs.filter(function(x)\{return x!==f;\});\};\}\n"
-  + "function addLogListener(f)\{lLs.push(f);return function()\{lLs=lLs.filter(function(x)\{return x!==f;\});\};\}\n"
-  + "window.addEventListener('message',function(ev)\{\n"
-  + "if(!frame||ev.source!==frame.contentWindow)return;var m=ev.data||\{\};if(m.source!=='pudu-runtime')return;\n"
-  + "if(m.type==='ready')\{state.ready=true;config();if(pending)\{send('render',\{tree:pending\});pending=null;\}return;\}\n"
-  + "if(m.type==='rendered')\{state.lastRenderMs=m.payload.ms;return;\}\n"
-  + "if(m.type==='event')emitLog(m.payload.kind,m.payload.detail);\});\n"
-  + "if(ed)\{\n"
-  + "ed.addEventListener('input',function()\{updateFiles(\{'App.pudu':\{type:'CODE',contents:ed.value\}\});\});\n"
-  + "ed.addEventListener('scroll',function()\{if(hi)\{hi.scrollTop=ed.scrollTop;hi.scrollLeft=ed.scrollLeft;\}if(gut)gut.scrollTop=ed.scrollTop;\});\n"
-  + "ed.addEventListener('keydown',function(ev)\{if(ev.key==='Tab'&&!ev.shiftKey)\{ev.preventDefault();var s=ed.selectionStart,en=ed.selectionEnd;ed.value=ed.value.slice(0,s)+'  '+ed.value.slice(en);ed.selectionStart=ed.selectionEnd=s+2;updateFiles(\{'App.pudu':\{type:'CODE',contents:ed.value\}\});\}\});\}\n"
-  + "root.addEventListener('click',function(ev)\{\n"
-  + "var p=ev.target.closest('[data-emu-platform]');if(p)\{setPlatform(p.getAttribute('data-emu-platform'));return;\}\n"
-  + "if(ev.target.closest('[data-emu-theme]'))\{setTheme(state.theme==='dark'?'light':'dark');return;\}\n"
-  + "if(ev.target.closest('[data-console-clear]'))\{state.logs=[];if(badge)badge.textContent='0';if(list)list.replaceChildren(node('div',\{'data-fui-log-row':'1'\},'Console cleared.'));return;\}\n"
-  + "if(ev.target.closest('[data-console-toggle]'))\{toggleConsole();return;\}\n"
-  + "if(ev.target.closest('[data-fui-hw=\"power\"]'))\{setLocked(root.getAttribute('data-locked')!=='true');return;\}\n"
-  + "if(ev.target.closest('[data-fui-slide-thumb]')&&!dragMoved)setLocked(false);\});\n"
-  + "if(bar)bar.addEventListener('keydown',function(ev)\{if(ev.key!=='ArrowRight'&&ev.key!=='ArrowLeft')return;var keys=Object.keys(ORDER);var i=(ORDER[state.platform]+(ev.key==='ArrowRight'?1:2))%3;setPlatform(keys[i]);var b=bar.querySelector('[data-emu-platform=\"'+keys[i]+'\"]');if(b)b.focus();\});\n"
-  + "var dragX=null,dragMoved=false;\n"
-  + "if(thumb)\{\n"
-  + "thumb.addEventListener('pointerdown',function(ev)\{dragX=ev.clientX;dragMoved=false;thumb.setPointerCapture(ev.pointerId);thumb.setAttribute('data-dragging','true');\});\n"
-  + "thumb.addEventListener('pointermove',function(ev)\{if(dragX===null)return;var dx=Math.max(0,Math.min(slideMax(),(ev.clientX-dragX)/fitScale()));if(dx>3)dragMoved=true;thumb.style.transform='translateX('+dx+'px)';if(label)label.style.opacity=String(1-dx/slideMax());\});\n"
-  + "var release=function(ev)\{if(dragX===null)return;var dx=(ev.clientX-dragX)/fitScale();dragX=null;thumb.removeAttribute('data-dragging');if(dx>=slideMax()*0.72)setLocked(false);else\{thumb.style.transform='';if(label)label.style.opacity='';\}\};\n"
-  + "thumb.addEventListener('pointerup',release);thumb.addEventListener('pointercancel',release);\}\n"
-  + "clock();setInterval(clock,15000);\n"
-  + "if(typeof ResizeObserver!=='undefined'&&stage)new ResizeObserver(fit).observe(stage);\n"
-  + "fit();\n"
-  + "var ht=hostTheme();if(ht&&ht!==state.theme)setTheme(ht,true);\n"
-  + "try\{if(window.parent!==window)\{root.setAttribute('data-embedded','true');new MutationObserver(function()\{var t=hostTheme();if(t&&t!==state.theme)setTheme(t,true);\}).observe(window.parent.document.documentElement,\{attributes:true,attributeFilter:['data-theme']\});\}\}catch(_)\{\}\n"
-  + "return \{getState:getState,updateFiles:updateFiles,sendCodeChanges:sendCodeChanges,setPlatform:setPlatform,setTheme:setTheme,addStateListener:addStateListener,addLogListener:addLogListener\};\}\n"
-  + "if(typeof window!=='undefined')window.PuduPlayerEngine=PuduPlayerEngine;\n"
-  + "if(typeof document!=='undefined')document.querySelectorAll('[data-fui-emulator]').forEach(function(r)\{r._puduPlayer=PuduPlayerEngine(r);\});\n"
-  + "\})();\n"
+export const ENGINE_SCRIPT: Str = buildEngine()

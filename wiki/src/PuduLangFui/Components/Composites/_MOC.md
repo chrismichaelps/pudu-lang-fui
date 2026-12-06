@@ -20,6 +20,7 @@ tags: [moc]
 - [[src/PuduLangFui/Components/Composites/Drawer]] — A panel from any edge, dragged on native scrolling with stops and an optional shrinking background.
 - [[src/PuduLangFui/Components/Composites/DropdownMenu]] — A menu opened from a button.
 - [[src/PuduLangFui/Components/Composites/Field]] — A control with its label, description, and errors.
+- [[src/PuduLangFui/Components/Composites/FileUpload]] — An accessible file dropzone and selected-file list.
 - [[src/PuduLangFui/Components/Composites/InputGroup]] — A field joined with text, icons, or buttons.
 - [[src/PuduLangFui/Components/Composites/InputOtp]] — A one-time code entry.
 - [[src/PuduLangFui/Components/Composites/Message]] — One message in a thread, with author and actions.
@@ -31,6 +32,7 @@ tags: [moc]
 - [[src/PuduLangFui/Components/Composites/Sheet]] — A panel sliding in from an edge.
 - [[src/PuduLangFui/Components/Composites/Spinner]] — An indeterminate activity indicator.
 - [[src/PuduLangFui/Components/Composites/Stepper]] — A number moved by a step.
+- [[src/PuduLangFui/Components/Composites/Timeline]] — A chronological event feed with status markers and rails.
 - [[src/PuduLangFui/Components/Composites/Toast]] — Stacked messages outside the flow, in six kinds and six positions.
 - [[src/PuduLangFui/Components/Composites/ToggleGroup]] — A set of toggles allowing one or many.
 - [[src/PuduLangFui/Components/Composites/Trace]] — A list of steps, the building block every agent element shares.

@@ -1,0 +1,42 @@
+/** @Fui.Stat.Component — a metric card displaying a figure, label, and trend */
+module PuduLangFui.Components.Primitives.Stat
+
+import Std.Html.Build as H
+import PuduLangFui.Core.Styling as Core
+import PuduLangFui.Domain.Css as Css
+
+/** @Fui.Stat.Trend — direction of a metric change */
+export type Trend = Neutral | Up | Down
+
+/// Accessible trend descriptions by kind.
+const TREND_LABELS: Map[Str, Str] = mapOf([("up", "Positive trend"), ("down", "Negative trend")])
+
+/// A metric container.
+export fn stat() -> H.Node { Core.part("stat") }
+
+/// The metric's name or category.
+export fn label() -> H.Node { Core.part("stat-label") }
+
+/// The primary headline figure.
+export fn value() -> H.Node { Core.part("stat-value") }
+
+/// A change indicator carrying its semantic trend direction.
+export fn delta(trend: Trend) -> H.Node {
+  Core.inline("stat-delta").data("trend", Core.spelled(trend)).at("aria-label", Core.picked(&TREND_LABELS, trend, "Steady trend"))
+}
+
+/// Optional supporting context below the value.
+export fn note() -> H.Node { Core.part("stat-note") }
+
+/// The styles of a stat card.
+export fn style() -> Css.Block {
+  Css.block("stat", [
+      Css.base("display: flex; flex-direction: column; gap: $space-1; padding: $space-4; background: $card; color: $card-foreground; border: $border-width solid $border; border-radius: $radius-xl; text-align: start"),
+      Css.slot("stat-label", "font-size: $text-sm; color: $muted-foreground; font-weight: $weight-medium"),
+      Css.slot("stat-value", "font-size: $text-2xl; font-weight: $weight-semibold; font-variant-numeric: tabular-nums; line-height: 1.2"),
+      Css.slot("stat-delta", "display: inline-flex; align-items: center; inline-size: fit-content; padding: calc($unit * 0.5) $space-2; border-radius: $radius-full; background: $muted; color: $muted-foreground; font-size: $text-xs; font-weight: $weight-medium; font-variant-numeric: tabular-nums"),
+      Css.slotWhen("stat-delta", "[data-trend=\"up\"]", "color: $success"),
+      Css.slotWhen("stat-delta", "[data-trend=\"down\"]", "color: $destructive"),
+      Css.slot("stat-note", "font-size: $text-xs; color: $muted-foreground")
+    ])
+}

@@ -1,64 +1,247 @@
 /** @Fui.Constants.EmulatorRuntime — script that runs inside the sandboxed device screen */
 module PuduLangFui.Constants.EmulatorRuntime
 
+import Std.Web.Script as Js
+import PuduLangFui.Constants.ScriptHelpers as Sh
+
+/// Calls `el(tag, attrs, kids)` inside the runtime.
+fn elCall(tag: Str, attrs: Array[(Str, Js.Expr)], kids: Array[Js.Expr]) -> Js.Expr {
+  Js.call(Js.ident("el"), [Js.str(tag), Js.objLit(attrs), Js.arrayExpr(kids)])
+}
+
+/// Calls `el(tag, attrs)` with no children.
+fn elAttrs(tag: Str, attrs: Array[(Str, Js.Expr)]) -> Js.Expr {
+  Js.call(Js.ident("el"), [Js.str(tag), Js.objLit(attrs)])
+}
+
+/// Calls `mount(expr)`.
+fn mountOf(expr: Js.Expr) -> Js.Expr { Js.call(Js.ident("mount"), [expr]) }
+
+/// Calls `post("event", { kind, detail })`.
+fn postEvent(kind: Str, detail: Js.Expr) -> Js.Stmt {
+  Js.run("post", [Js.str("event"), Js.objLit([("kind", Js.str(kind)), ("detail", detail)])])
+}
+
+/// Builds `post`, `el`, and the `MOUNTERS` dispatch table for all native node kinds.
+fn mountHelpers() -> Array[Js.Stmt] {
+  let postFn = Js.fnDecl("post", ["type", "payload"], [
+      Js.run("parent.postMessage", [Js.objLit([("source", Js.str("pudu-runtime")), ("type", Js.ident("type")), ("payload", Js.ident("payload"))]), Js.str("*")])
+    ])
+  let applyAttr = Js.func(["k"], [
+      Js.when(Js.binOp("!=", Js.index(Js.ident("attrs"), Js.ident("k")), Js.nullExpr()), [
+          Js.run("d.setAttribute", [Js.ident("k"), Js.call(Js.ident("String"), [Js.index(Js.ident("attrs"), Js.ident("k"))])])
+        ])
+    ])
+  let appendKid = Js.func(["c"], [
+      Js.when(Js.binOp("!=", Js.ident("c"), Js.nullExpr()), [
+          Js.run("d.appendChild", [Js.ternary(Js.eq(Js.unary("typeof", Js.ident("c")), Js.str("string")), Js.callAt("document.createTextNode", [Js.ident("c")]), Js.ident("c"))])
+        ])
+    ])
+  let elFn = Js.fnDecl("el", ["tag", "attrs", "kids"], [
+      Js.varDecl("d", Js.callAt("document.createElement", [Js.ident("tag")])),
+      Js.when(Js.ident("attrs"), [Js.exprStmt(Js.method(Js.callAt("Object.keys", [Js.ident("attrs")]), "forEach", [applyAttr]))]),
+      Js.when(Js.ident("kids"), [Js.run("kids.forEach", [appendKid])]),
+      Sh.ret(Js.ident("d"))
+    ])
+  let boolStr = |expr: Js.Expr| Js.ternary(expr, Js.str("true"), Js.str("false"))
+  let segBtn = Js.func(["lb", "i"], [Sh.ret(elCall("button", [("type", Js.str("button")), ("data-seg-index", Js.ident("i")), ("data-active", boolStr(Js.eq(Js.ident("i"), Js.path("n.sel"))))], [Js.ident("lb")]))])
+  let wheelOpt = Js.func(["lb", "i"], [
+      Js.varDecl("o", elCall("option", [("value", Js.ident("i"))], [Js.ident("lb")])),
+      Js.when(Js.eq(Js.ident("i"), Js.path("n.sel")), [Js.setAt("o.selected", Js.bool(true))]),
+      Sh.ret(Js.ident("o"))
+    ])
+  let recycledMount = Js.func(["n"], [
+      Js.varDecl("hd", elCall("div", [("data-fui-native", Js.str("recycled-meta"))], [Sh.add(Sh.add(Sh.add(Sh.add(Sh.add(Sh.add(Js.str("Window "), Js.path("n.first")), Js.str(" + ")), Js.path("n.rows.length")), Js.str(" of ")), Js.path("n.total")), Sh.add(Sh.add(Js.str(" items ("), Js.path("n.columns")), Js.str(" col)")))])),
+      Js.varDecl("rows", Js.callAt("n.rows.map", [Js.func(["r"], [Sh.ret(elCall("div", [("data-fui-row-key", Js.index(Js.ident("r"), Js.num(0)))], [mountOf(Js.index(Js.ident("r"), Js.num(1)))]))])])),
+      Sh.ret(Js.call(Js.ident("el"), [Js.str("div"), Js.objLit([("data-fui-native", Js.str("recycled")), ("data-tag", Js.path("n.tag"))]), Js.method(Js.arrayExpr([Js.ident("hd")]), "concat", [Js.ident("rows")])]))
+    ])
+  let pageMount = Js.func(["n"], [
+      Js.varDecl("ds", Js.arrayExpr([])),
+      Js.varDecl("pi", Js.num(0)),
+      Js.whileLoop(Js.lt(Js.ident("pi"), Js.or(Js.path("n.tot"), Js.num(1))), [
+          Js.run("ds.push", [elAttrs("span", [("data-fui-page-dot", Js.str("1")), ("data-active", boolStr(Js.eq(Js.ident("pi"), Js.path("n.cur"))))])]),
+          Js.exprStmt(Js.update("++", Js.ident("pi"), false))
+        ]),
+      Sh.ret(Js.call(Js.ident("el"), [Js.str("div"), Js.objLit([("data-fui-native", Js.str("page-indicator")), ("data-total", Js.path("n.tot")), ("data-current", Js.path("n.cur")), ("data-tag", Js.path("n.tag"))]), Js.ident("ds")]))
+    ])
+  let textareaMount = Js.func(["n"], [
+      Js.varDecl("ta", elCall("textarea", [("data-fui-native", Js.str("textarea")), ("data-init", Js.path("n.v")), ("data-tag", Js.path("n.tag"))], [Js.path("n.v")])),
+      Js.setAt("ta.value", Js.path("n.v")),
+      Sh.ret(Js.ident("ta"))
+    ])
+  let dateType = Js.ternary(Js.eq(Js.path("n.mode"), Js.str("time")), Js.str("time"), Js.ternary(Js.eq(Js.path("n.mode"), Js.str("dayandtime")), Js.str("datetime-local"), Js.str("date")))
+  let mounters = Js.varDecl("MOUNTERS", Js.objLit([
+        ("label", Js.func(["n"], [Sh.ret(elCall("span", [("data-fui-native", Js.str("label"))], [Js.path("n.t")]))])),
+        ("button", Js.func(["n"], [Sh.ret(elCall("button", [("type", Js.str("button")), ("data-fui-native", Js.str("button")), ("data-tag", Js.path("n.tag"))], [Js.path("n.t")]))])),
+        ("column", Js.func(["n"], [Sh.ret(Js.call(Js.ident("el"), [Js.str("div"), Js.objLit([("data-fui-native", Js.str("column"))]), Js.method(Js.or(Js.path("n.ch"), Js.arrayExpr([])), "map", [Js.ident("mount")])]))])),
+        ("row", Js.func(["n"], [Sh.ret(Js.call(Js.ident("el"), [Js.str("div"), Js.objLit([("data-fui-native", Js.str("row"))]), Js.method(Js.or(Js.path("n.ch"), Js.arrayExpr([])), "map", [Js.ident("mount")])]))])),
+        ("field", Js.func(["n"], [Sh.ret(elAttrs("input", [("type", Js.str("text")), ("placeholder", Js.path("n.ph")), ("value", Js.path("n.v")), ("data-fui-native", Js.str("field")), ("data-init", Js.path("n.v")), ("data-tag", Js.path("n.tag"))]))])),
+        ("search", Js.func(["n"], [Sh.ret(elAttrs("input", [("type", Js.str("search")), ("placeholder", Js.path("n.ph")), ("value", Js.path("n.v")), ("data-fui-native", Js.str("search")), ("data-init", Js.path("n.v")), ("data-tag", Js.path("n.tag"))]))])),
+        ("textarea", textareaMount),
+        ("toggle", Js.func(["n"], [Sh.ret(elCall("button", [("type", Js.str("button")), ("role", Js.str("switch")), ("data-fui-native", Js.str("toggle")), ("data-checked", boolStr(Js.path("n.on"))), ("data-init", boolStr(Js.path("n.on"))), ("data-tag", Js.path("n.tag"))], [elCall("span", [], [Js.path("n.t")]), elAttrs("span", [("data-fui-switch-thumb", Js.str("1"))])]))])),
+        ("slider", Js.func(["n"], [Sh.ret(elCall("div", [("data-fui-slider-wrap", Js.str("1"))], [elAttrs("input", [("type", Js.str("range")), ("min", Js.path("n.lo")), ("max", Js.path("n.hi")), ("step", Js.path("n.st")), ("value", Js.path("n.v")), ("data-fui-native", Js.str("slider")), ("data-init", Js.path("n.v")), ("data-tag", Js.path("n.tag"))]), elCall("span", [("data-fui-slider-val", Js.str("1"))], [Js.call(Js.ident("String"), [Js.path("n.v")])])]))])),
+        ("stepper", Js.func(["n"], [Sh.ret(elCall("div", [("data-fui-native", Js.str("stepper")), ("data-min", Js.path("n.lo")), ("data-max", Js.path("n.hi")), ("data-val", Js.path("n.v")), ("data-init", Js.path("n.v")), ("data-tag", Js.path("n.tag"))], [elCall("button", [("type", Js.str("button")), ("data-step", Sh.add(Js.str("-"), Js.path("n.st")))], [Js.str("-")]), elCall("span", [("data-stepper-val", Js.str("1"))], [Js.call(Js.ident("String"), [Js.path("n.v")])]), elCall("button", [("type", Js.str("button")), ("data-step", Js.call(Js.ident("String"), [Js.path("n.st")]))], [Js.str("+")])]))])),
+        ("segments", Js.func(["n"], [Sh.ret(Js.call(Js.ident("el"), [Js.str("div"), Js.objLit([("data-fui-native", Js.str("segments")), ("data-init", Js.path("n.sel")), ("data-tag", Js.path("n.tag"))]), Js.method(Js.or(Js.path("n.ls"), Js.arrayExpr([])), "map", [segBtn])]))])),
+        ("scroll", Js.func(["n"], [Sh.ret(elCall("div", [("data-fui-native", Js.str("scroll"))], [mountOf(Js.path("n.c"))]))])),
+        ("recycled", recycledMount),
+        ("styled", Js.func(["n"], [Sh.ret(elCall("div", [("data-fui-text-style", Js.path("n.s"))], [mountOf(Js.path("n.c"))]))])),
+        ("painted", Js.func(["n"], [Sh.ret(elCall("div", [("data-fui-role", Js.path("n.r"))], [mountOf(Js.path("n.c"))]))])),
+        ("surfaced", Js.func(["n"], [Sh.ret(elCall("div", [("data-fui-surface", Js.path("n.m"))], [mountOf(Js.path("n.c"))]))])),
+        ("progress", Js.func(["n"], [Sh.ret(elCall("div", [("data-fui-native", Js.str("progress")), ("data-percent", Js.path("n.pct"))], [elAttrs("div", [("data-fui-progress-fill", Js.str("1")), ("style", Sh.add(Sh.add(Js.str("width:"), Js.path("n.pct")), Js.str("%")))])]))])),
+        ("activity", Js.func(["n"], [Sh.ret(elCall("div", [("data-fui-native", Js.str("activity")), ("data-active", boolStr(Js.path("n.on")))], [Js.str("...")]))])),
+        ("symbol", Js.func(["n"], [Sh.ret(elCall("span", [("data-fui-native", Js.str("symbol"))], [Js.path("n.t")]))])),
+        ("image", Js.func(["n"], [Sh.ret(elCall("div", [("data-fui-native", Js.str("image")), ("data-tag", Js.path("n.tag"))], [Js.path("n.src")]))])),
+        ("named", Js.func(["n"], [Sh.ret(elCall("div", [("aria-label", Js.path("n.n"))], [mountOf(Js.path("n.c"))]))])),
+        ("animated", Js.func(["n"], [Sh.ret(elCall("div", [("data-fui-native", Js.str("animated"))], [mountOf(Js.path("n.c"))]))])),
+        ("refreshing", Js.func(["n"], [Sh.ret(elCall("div", [("data-fui-native", Js.str("refreshing")), ("data-tag", Js.path("n.tag")), ("data-active", boolStr(Js.path("n.on")))], [mountOf(Js.path("n.c"))]))])),
+        ("box", Js.func(["n"], [Sh.ret(elCall("div", [("data-fui-native", Js.str("box")), ("style", Sh.add(Sh.add(Sh.add(Sh.add(Sh.add(Sh.add(Js.str("background:"), Js.path("n.bg")), Js.str(";border-radius:")), Js.path("n.rad")), Js.str("px;padding:")), Js.path("n.pad")), Js.str("px")))], [mountOf(Js.path("n.c"))]))])),
+        ("toast", Js.func(["n"], [Sh.ret(elCall("div", [("data-fui-native", Js.str("toast")), ("data-fui-role", Js.path("n.r"))], [Js.path("n.m")]))])),
+        ("opacity", Js.func(["n"], [Sh.ret(elCall("div", [("data-fui-native", Js.str("opacity")), ("style", Sh.add(Js.str("opacity:"), Sh.div(Js.path("n.pct"), Js.num(100))))], [mountOf(Js.path("n.c"))]))])),
+        ("canvas", Js.func(["n"], [Sh.ret(elCall("div", [("data-fui-native", Js.str("canvas")), ("style", Sh.add(Sh.add(Sh.add(Sh.add(Js.str("inline-size:min(100%,"), Js.path("n.w")), Js.str("px);block-size:")), Js.path("n.h")), Js.str("px")))], [Js.path("n.l")]))])),
+        ("wheel", Js.func(["n"], [Sh.ret(Js.call(Js.ident("el"), [Js.str("select"), Js.objLit([("data-fui-native", Js.str("wheel")), ("data-init", Js.path("n.sel")), ("data-tag", Js.path("n.tag"))]), Js.method(Js.or(Js.path("n.ls"), Js.arrayExpr([])), "map", [wheelOpt])]))])),
+        ("date-picker", Js.func(["n"], [Sh.ret(elAttrs("input", [("type", dateType), ("value", Js.path("n.v")), ("data-fui-native", Js.str("date-picker")), ("data-init", Js.path("n.v")), ("data-tag", Js.path("n.tag"))]))])),
+        ("page-indicator", pageMount),
+        ("color-well", Js.func(["n"], [Sh.ret(elAttrs("input", [("type", Js.str("color")), ("value", Js.path("n.v")), ("data-fui-native", Js.str("color-well")), ("data-init", Js.path("n.v")), ("data-tag", Js.path("n.tag"))]))])),
+        ("webview", Js.func(["n"], [Sh.ret(elCall("div", [("data-fui-native", Js.str("webview")), ("data-url", Js.path("n.url")), ("data-tag", Js.path("n.tag"))], [elCall("div", [("data-fui-web-head", Js.str("1"))], [elCall("span", [("data-fui-web-url", Js.str("1"))], [Js.path("n.url")])]), elAttrs("iframe", [("src", Js.path("n.url")), ("title", Js.path("n.url")), ("data-fui-web-frame", Js.str("1")), ("sandbox", Js.str("allow-scripts allow-same-origin"))])]))])),
+        ("video", Js.func(["n"], [Sh.ret(elCall("div", [("data-fui-native", Js.str("video")), ("data-playing", boolStr(Js.path("n.play"))), ("data-looping", boolStr(Js.path("n.loop"))), ("data-tag", Js.path("n.tag"))], [elCall("div", [("data-fui-video-stage", Js.str("1"))], [elCall("button", [("type", Js.str("button")), ("data-fui-video-play", Js.str("1"))], [Js.ternary(Js.path("n.play"), Js.str("Pause"), Js.str("Play"))]), elCall("span", [("data-fui-video-name", Js.str("1"))], [Js.path("n.src")])]), elCall("div", [("data-fui-video-bar", Js.str("1"))], [elAttrs("span", [("data-fui-video-fill", Js.str("1"))]), elCall("span", [("data-fui-video-time", Js.str("1"))], [Js.str("0:00 / 0:18")])])]))])),
+        ("bottom-sheet", Js.func(["n"], [Sh.ret(elCall("div", [("data-fui-native", Js.str("bottom-sheet")), ("data-detent", Js.or(Js.path("n.det"), Js.str("medium"))), ("data-open", boolStr(Js.path("n.open"))), ("data-tag", Js.path("n.tag"))], [elAttrs("div", [("data-fui-sheet-backdrop", Js.str("1"))]), elCall("div", [("data-fui-sheet-panel", Js.str("1"))], [elAttrs("div", [("data-fui-sheet-handle", Js.str("1"))]), elCall("div", [("data-fui-sheet-head", Js.str("1"))], [elCall("span", [("data-fui-sheet-title", Js.str("1"))], [Js.path("n.t")]), elCall("button", [("type", Js.str("button")), ("data-fui-sheet-close", Js.str("1")), ("data-tag", Js.path("n.tag"))], [Js.str("Done")])]), mountOf(Js.path("n.c"))])]))]))
+      ]))
+  let mountFn = Js.fnDecl("mount", ["n"], [
+      Js.when(Js.notExpr(Js.ident("n")), [Sh.ret(Js.call(Js.ident("el"), [Js.str("div")]))]),
+      Js.varDecl("fn", Js.index(Js.ident("MOUNTERS"), Js.path("n.k"))),
+      Sh.ret(Js.ternary(Js.ident("fn"), Js.call(Js.ident("fn"), [Js.ident("n")]), Js.call(Js.ident("el"), [Js.str("div")])))
+    ])
+
+  [postFn, elFn, mounters, mountFn]
+}
+
+/// Builds control sync helpers, postMessage bridge, and interaction listeners.
+fn runtimeEvents() -> Array[Js.Stmt] {
+  let syncStepper = Js.fnDecl("syncStepper", ["st", "val"], [
+      Js.varDecl("mn", Js.call(Js.ident("Number"), [Js.callAt("st.getAttribute", [Js.str("data-min")])])),
+      Js.varDecl("mx", Js.call(Js.ident("Number"), [Js.callAt("st.getAttribute", [Js.str("data-max")])])),
+      Js.varDecl("out", Js.query(Js.ident("st"), "[data-stepper-val]")),
+      Js.when(Js.ident("out"), [Js.setAt("out.textContent", Js.call(Js.ident("String"), [Js.ident("val")]))]),
+      Js.run("st.setAttribute", [Js.str("data-val"), Js.call(Js.ident("String"), [Js.ident("val")])]),
+      Js.varDecl("bs", Js.queryAll(Js.ident("st"), "button[data-step]")),
+      Js.when(Js.index(Js.ident("bs"), Js.num(0)), [Js.assign(Js.prop(Js.index(Js.ident("bs"), Js.num(0)), "disabled"), Sh.le(Js.ident("val"), Js.ident("mn")))]),
+      Js.when(Js.index(Js.ident("bs"), Js.num(1)), [Js.assign(Js.prop(Js.index(Js.ident("bs"), Js.num(1)), "disabled"), Sh.ge(Js.ident("val"), Js.ident("mx")))])
+    ])
+  let fillPct = Sh.add(Sh.mul(Sh.div(Sh.sub(Js.path("s.value"), Js.path("s.min")), Js.or(Sh.sub(Js.path("s.max"), Js.path("s.min")), Js.num(1))), Js.num(100)), Js.str("%"))
+  let fillFn = Js.fnDecl("fill", ["s"], [Js.run("s.style.setProperty", [Js.str("--fill"), fillPct])])
+  let syncAll = Js.fnDecl("syncAll", [], [
+      Js.exprStmt(Js.method(Js.queryAll(Js.ident("app"), "[data-fui-native=\"stepper\"]"), "forEach", [Js.func(["st"], [Js.exprStmt(Js.call(Js.ident("syncStepper"), [Js.ident("st"), Js.call(Js.ident("Number"), [Js.or(Js.callAt("st.getAttribute", [Js.str("data-val")]), Js.num(0))])]))])])),
+      Js.exprStmt(Js.method(Js.queryAll(Js.ident("app"), "[data-fui-native=\"slider\"]"), "forEach", [Js.ident("fill")]))
+    ])
+  let onMessage = Js.run("window.addEventListener", [Js.str("message"), Js.func(["ev"], [
+          Js.when(Js.ne(Js.path("ev.source"), Js.ident("parent")), [Sh.retNone()]),
+          Js.varDecl("m", Js.or(Js.path("ev.data"), Js.objLit([]))),
+          Js.when(Js.ne(Js.path("m.source"), Js.str("pudu-host")), [Sh.retNone()]),
+          Js.when(Js.eq(Js.path("m.type"), Js.str("config")), [
+              Js.when(Js.path("m.payload.platform"), [Js.run("html.setAttribute", [Js.str("data-platform"), Js.path("m.payload.platform")])]),
+              Js.when(Js.path("m.payload.theme"), [Js.run("html.setAttribute", [Js.str("data-theme"), Js.path("m.payload.theme")])]),
+              Sh.retNone()
+            ]),
+          Js.when(Js.eq(Js.path("m.type"), Js.str("render")), [
+              Js.varDecl("t0", Js.callAt("performance.now", [])),
+              Js.run("app.replaceChildren", [mountOf(Js.path("m.payload.tree"))]),
+              Js.exprStmt(Js.call(Js.ident("syncAll"), [])),
+              Js.run("post", [Js.str("rendered"), Js.objLit([("ms", Js.callAt("Math.max", [Js.litFloat(0.1), Sh.div(Js.callAt("Math.round", [Sh.mul(Sh.sub(Js.callAt("performance.now", []), Js.ident("t0")), Js.num(10))]), Js.num(10))]))])])
+            ])
+        ])])
+  let onClick = Sh.onDoc("click", [
+      Js.varDecl("stBtn", Js.closest(Js.path("event.target"), "[data-fui-native=\"stepper\"] button[data-step]")),
+      Js.when(Js.ident("stBtn"), [
+          Js.varDecl("st", Js.closest(Js.ident("stBtn"), "[data-fui-native=\"stepper\"]")),
+          Js.varDecl("cur", Js.call(Js.ident("Number"), [Js.or(Js.callAt("st.getAttribute", [Js.str("data-val")]), Js.num(0))])),
+          Js.varDecl("d", Js.call(Js.ident("Number"), [Js.or(Js.callAt("stBtn.getAttribute", [Js.str("data-step")]), Js.num(0))])),
+          Js.varDecl("nxt", Js.callAt("Math.max", [Js.call(Js.ident("Number"), [Js.callAt("st.getAttribute", [Js.str("data-min")])]), Js.callAt("Math.min", [Js.call(Js.ident("Number"), [Js.callAt("st.getAttribute", [Js.str("data-max")])]), Sh.add(Js.ident("cur"), Js.ident("d"))])])),
+          Js.exprStmt(Js.call(Js.ident("syncStepper"), [Js.ident("st"), Js.ident("nxt")])),
+          postEvent("Valued", Sh.add(Sh.add(Sh.add(Js.str("tag="), Js.callAt("st.getAttribute", [Js.str("data-tag")])), Js.str(", value=")), Js.ident("nxt"))),
+          Sh.retNone()
+        ]),
+      Js.varDecl("t", Js.closest(Js.path("event.target"), "[data-fui-native=\"toggle\"]")),
+      Js.when(Js.ident("t"), [
+          Js.varDecl("on", Js.ne(Js.callAt("t.getAttribute", [Js.str("data-checked")]), Js.str("true"))),
+          Js.run("t.setAttribute", [Js.str("data-checked"), Js.ternary(Js.ident("on"), Js.str("true"), Js.str("false"))]),
+          postEvent("Toggled", Sh.add(Sh.add(Sh.add(Js.str("tag="), Js.callAt("t.getAttribute", [Js.str("data-tag")])), Js.str(", on=")), Js.ident("on"))),
+          Sh.retNone()
+        ]),
+      Js.varDecl("sb", Js.closest(Js.path("event.target"), "[data-seg-index]")),
+      Js.when(Js.ident("sb"), [
+          Js.varDecl("par", Js.path("sb.parentElement")),
+          Js.exprStmt(Js.method(Js.queryAll(Js.ident("par"), "[data-seg-index]"), "forEach", [Js.func(["b"], [Js.run("b.setAttribute", [Js.str("data-active"), Js.ternary(Js.eq(Js.ident("b"), Js.ident("sb")), Js.str("true"), Js.str("false"))])])])),
+          postEvent("Valued", Sh.add(Sh.add(Sh.add(Sh.add(Sh.add(Sh.add(Js.str("tag="), Js.callAt("par.getAttribute", [Js.str("data-tag")])), Js.str(", index=")), Js.callAt("sb.getAttribute", [Js.str("data-seg-index")])), Js.str(", label=\"")), Js.path("sb.textContent")), Js.str("\""))),
+          Sh.retNone()
+        ]),
+      Js.varDecl("sc", Js.closest(Js.path("event.target"), "[data-fui-sheet-close],[data-fui-sheet-backdrop]")),
+      Js.when(Js.ident("sc"), [
+          Js.varDecl("sh", Js.closest(Js.ident("sc"), "[data-fui-native=\"bottom-sheet\"]")),
+          Js.when(Js.ident("sh"), [
+              Js.run("sh.setAttribute", [Js.str("data-open"), Js.str("false")]),
+              postEvent("Dismissed", Sh.add(Js.str("tag="), Js.callAt("sh.getAttribute", [Js.str("data-tag")])))
+            ]),
+          Sh.retNone()
+        ]),
+      Js.varDecl("vp", Js.closest(Js.path("event.target"), "[data-fui-video-play]")),
+      Js.when(Js.ident("vp"), [
+          Js.varDecl("vd", Js.closest(Js.ident("vp"), "[data-fui-native=\"video\"]")),
+          Js.varDecl("pl", Js.ne(Js.callAt("vd.getAttribute", [Js.str("data-playing")]), Js.str("true"))),
+          Js.run("vd.setAttribute", [Js.str("data-playing"), Js.ternary(Js.ident("pl"), Js.str("true"), Js.str("false"))]),
+          Js.setAt("vp.textContent", Js.ternary(Js.ident("pl"), Js.str("Pause"), Js.str("Play"))),
+          postEvent("Tapped", Sh.add(Sh.add(Sh.add(Js.str("tag="), Js.callAt("vd.getAttribute", [Js.str("data-tag")])), Js.str(", playing=")), Js.ident("pl"))),
+          Sh.retNone()
+        ]),
+      Js.varDecl("btn", Js.closest(Js.path("event.target"), "[data-fui-native=\"button\"]")),
+      Js.when(Js.ident("btn"), [
+          Js.varDecl("inSheet", Js.closest(Js.ident("btn"), "[data-fui-native=\"bottom-sheet\"]")),
+          Js.varDecl("closed", Js.query(Js.ident("app"), "[data-fui-native=\"bottom-sheet\"][data-open=\"false\"]")),
+          Js.when(Js.and(Js.ident("closed"), Js.notExpr(Js.ident("inSheet"))), [Js.run("closed.setAttribute", [Js.str("data-open"), Js.str("true")])]),
+          Js.when(Js.ident("inSheet"), [Js.run("inSheet.setAttribute", [Js.str("data-open"), Js.str("false")])]),
+          postEvent("Tapped", Sh.add(Sh.add(Sh.add(Sh.add(Js.str("tag="), Js.callAt("btn.getAttribute", [Js.str("data-tag")])), Js.str(", title=\"")), Js.path("btn.textContent")), Js.str("\"")))
+        ])
+    ])
+  let onInput = Sh.onDoc("input", [
+      Js.varDecl("k", Js.callAt("event.target.getAttribute", [Js.str("data-fui-native")])),
+      Js.when(Js.or(Js.or(Js.eq(Js.ident("k"), Js.str("field")), Js.eq(Js.ident("k"), Js.str("search"))), Js.eq(Js.ident("k"), Js.str("textarea"))), [
+          postEvent("Changed", Sh.add(Sh.add(Sh.add(Sh.add(Js.str("tag="), Js.callAt("event.target.getAttribute", [Js.str("data-tag")])), Js.str(", value=\"")), Js.path("event.target.value")), Js.str("\"")))
+        ]),
+      Js.when(Js.eq(Js.ident("k"), Js.str("slider")), [
+          Js.varDecl("sv", Js.and(Js.path("event.target.parentElement"), Js.query(Js.path("event.target.parentElement"), "[data-fui-slider-val]"))),
+          Js.when(Js.ident("sv"), [Js.setAt("sv.textContent", Js.path("event.target.value"))]),
+          Js.exprStmt(Js.call(Js.ident("fill"), [Js.path("event.target")])),
+          postEvent("Valued", Sh.add(Sh.add(Sh.add(Js.str("tag="), Js.callAt("event.target.getAttribute", [Js.str("data-tag")])), Js.str(", value=")), Js.path("event.target.value")))
+        ])
+    ])
+  let onChange = Sh.onDoc("change", [
+      Js.varDecl("k", Js.callAt("event.target.getAttribute", [Js.str("data-fui-native")])),
+      Js.when(Js.eq(Js.ident("k"), Js.str("wheel")), [postEvent("Picked", Sh.add(Sh.add(Sh.add(Js.str("tag="), Js.callAt("event.target.getAttribute", [Js.str("data-tag")])), Js.str(", index=")), Js.path("event.target.value")))]),
+      Js.when(Js.eq(Js.ident("k"), Js.str("date-picker")), [postEvent("Dated", Sh.add(Sh.add(Sh.add(Sh.add(Js.str("tag="), Js.callAt("event.target.getAttribute", [Js.str("data-tag")])), Js.str(", value=\"")), Js.path("event.target.value")), Js.str("\"")))]),
+      Js.when(Js.eq(Js.ident("k"), Js.str("color-well")), [postEvent("Colored", Sh.add(Sh.add(Sh.add(Sh.add(Js.str("tag="), Js.callAt("event.target.getAttribute", [Js.str("data-tag")])), Js.str(", color=\"")), Js.path("event.target.value")), Js.str("\"")))])
+    ])
+
+  [
+    syncStepper,
+    fillFn,
+    syncAll,
+    onMessage,
+    onClick,
+    onInput,
+    onChange,
+    Js.exprStmt(Js.call(Js.ident("syncAll"), [])),
+    Js.run("post", [Js.str("ready"), Js.objLit([])])
+  ]
+}
+
+/// Builds the complete sandboxed runtime script via Std.Web.Script.
+fn buildRuntime() -> Str {
+  let init = [
+    Js.varDecl("app", Js.callAt("document.getElementById", [Js.str("app")])),
+    Js.varDecl("html", Js.path("document.documentElement"))
+  ]
+
+  Sh.renderIife(init.concat(mountHelpers()).concat(runtimeEvents()))
+}
+
 /// Mounts rendered trees, owns control state, and reports interactions to the player as pudu-runtime messages.
-export const RUNTIME_SCRIPT: Str =
-"(function()\{\n"
-  + "var app=document.getElementById('app');\n"
-  + "var html=document.documentElement;\n"
-  + "function post(type,payload)\{parent.postMessage(\{source:'pudu-runtime',type:type,payload:payload\},'*');\}\n"
-  + "function el(tag,attrs,kids)\{var d=document.createElement(tag);if(attrs)Object.keys(attrs).forEach(function(k)\{if(attrs[k]!=null)d.setAttribute(k,String(attrs[k]));\});if(kids)kids.forEach(function(c)\{if(c!=null)d.appendChild(typeof c==='string'?document.createTextNode(c):c);\});return d;\}\n"
-  + "function mount(n)\{\n"
-  + "if(!n)return el('div');\n"
-  + "switch(n.k)\{\n"
-  + "case 'label':return el('span',\{'data-fui-native':'label'\},[n.t]);\n"
-  + "case 'button':return el('button',\{type:'button','data-fui-native':'button','data-tag':n.tag\},[n.t]);\n"
-  + "case 'column':return el('div',\{'data-fui-native':'column'\},(n.ch||[]).map(mount));\n"
-  + "case 'row':return el('div',\{'data-fui-native':'row'\},(n.ch||[]).map(mount));\n"
-  + "case 'field':return el('input',\{type:'text',placeholder:n.ph,value:n.v,'data-fui-native':'field','data-init':n.v,'data-tag':n.tag\});\n"
-  + "case 'search':return el('input',\{type:'search',placeholder:n.ph,value:n.v,'data-fui-native':'search','data-init':n.v,'data-tag':n.tag\});\n"
-  + "case 'textarea':\{var ta=el('textarea',\{'data-fui-native':'textarea','data-init':n.v,'data-tag':n.tag\},[n.v]);ta.value=n.v;return ta;\}\n"
-  + "case 'toggle':return el('button',\{type:'button',role:'switch','data-fui-native':'toggle','data-checked':n.on?'true':'false','data-init':n.on?'true':'false','data-tag':n.tag\},[el('span',null,[n.t]),el('span',\{'data-fui-switch-thumb':'1'\})]);\n"
-  + "case 'slider':return el('div',\{'data-fui-slider-wrap':'1'\},[el('input',\{type:'range',min:n.lo,max:n.hi,step:n.st,value:n.v,'data-fui-native':'slider','data-init':n.v,'data-tag':n.tag\}),el('span',\{'data-fui-slider-val':'1'\},[String(n.v)])]);\n"
-  + "case 'stepper':return el('div',\{'data-fui-native':'stepper','data-min':n.lo,'data-max':n.hi,'data-val':n.v,'data-init':n.v,'data-tag':n.tag\},[el('button',\{type:'button','data-step':'-'+n.st\},['-']),el('span',\{'data-stepper-val':'1'\},[String(n.v)]),el('button',\{type:'button','data-step':String(n.st)\},['+'])]);\n"
-  + "case 'segments':return el('div',\{'data-fui-native':'segments','data-init':n.sel,'data-tag':n.tag\},(n.ls||[]).map(function(lb,i)\{return el('button',\{type:'button','data-seg-index':i,'data-active':i===n.sel?'true':'false'\},[lb]);\}));\n"
-  + "case 'scroll':return el('div',\{'data-fui-native':'scroll'\},[mount(n.c)]);\n"
-  + "case 'recycled':\{var hd=el('div',\{'data-fui-native':'recycled-meta'\},['Window '+n.first+' + '+n.rows.length+' of '+n.total+' items ('+n.columns+' col)']);return el('div',\{'data-fui-native':'recycled','data-tag':n.tag\},[hd].concat(n.rows.map(function(r)\{return el('div',\{'data-fui-row-key':r[0]\},[mount(r[1])]);\})));\}\n"
-  + "case 'styled':return el('div',\{'data-fui-text-style':n.s\},[mount(n.c)]);\n"
-  + "case 'painted':return el('div',\{'data-fui-role':n.r\},[mount(n.c)]);\n"
-  + "case 'surfaced':return el('div',\{'data-fui-surface':n.m\},[mount(n.c)]);\n"
-  + "case 'progress':return el('div',\{'data-fui-native':'progress','data-percent':n.pct\},[el('div',\{'data-fui-progress-fill':'1',style:'width:'+n.pct+'%'\})]);\n"
-  + "case 'activity':return el('div',\{'data-fui-native':'activity','data-active':n.on?'true':'false'\},['...']);\n"
-  + "case 'symbol':return el('span',\{'data-fui-native':'symbol'\},[n.t]);\n"
-  + "case 'image':return el('div',\{'data-fui-native':'image','data-tag':n.tag\},[n.src]);\n"
-  + "case 'named':return el('div',\{'aria-label':n.n\},[mount(n.c)]);\n"
-  + "case 'animated':return el('div',\{'data-fui-native':'animated'\},[mount(n.c)]);\n"
-  + "case 'refreshing':return el('div',\{'data-fui-native':'refreshing','data-tag':n.tag,'data-active':n.on?'true':'false'\},[mount(n.c)]);\n"
-  + "case 'box':return el('div',\{'data-fui-native':'box',style:'background:'+n.bg+';border-radius:'+n.rad+'px;padding:'+n.pad+'px'\},[mount(n.c)]);\n"
-  + "case 'toast':return el('div',\{'data-fui-native':'toast','data-fui-role':n.r\},[n.m]);\n"
-  + "case 'opacity':return el('div',\{'data-fui-native':'opacity',style:'opacity:'+(n.pct/100)\},[mount(n.c)]);\n"
-  + "case 'canvas':return el('div',\{'data-fui-native':'canvas',style:'inline-size:min(100%,'+n.w+'px);block-size:'+n.h+'px'\},[n.l]);\n"
-  + "default:return el('div');\}\}\n"
-  + "function syncStepper(st,val)\{var mn=Number(st.getAttribute('data-min')),mx=Number(st.getAttribute('data-max'));var out=st.querySelector('[data-stepper-val]');if(out)out.textContent=String(val);st.setAttribute('data-val',String(val));var bs=st.querySelectorAll('button[data-step]');if(bs[0])bs[0].disabled=val<=mn;if(bs[1])bs[1].disabled=val>=mx;\}\n"
-  + "function fill(s)\{s.style.setProperty('--fill',((s.value-s.min)/((s.max-s.min)||1)*100)+'%');\}\n"
-  + "function syncAll()\{app.querySelectorAll('[data-fui-native=\"stepper\"]').forEach(function(st)\{syncStepper(st,Number(st.getAttribute('data-val')||0));\});app.querySelectorAll('[data-fui-native=\"slider\"]').forEach(fill);\}\n"
-  + "window.addEventListener('message',function(ev)\{\n"
-  + "if(ev.source!==parent)return;var m=ev.data||\{\};if(m.source!=='pudu-host')return;\n"
-  + "if(m.type==='config')\{if(m.payload.platform)html.setAttribute('data-platform',m.payload.platform);if(m.payload.theme)html.setAttribute('data-theme',m.payload.theme);return;\}\n"
-  + "if(m.type==='render')\{var t0=performance.now();app.replaceChildren(mount(m.payload.tree));syncAll();post('rendered',\{ms:Math.max(0.1,Math.round((performance.now()-t0)*10)/10)\});\}\});\n"
-  + "document.addEventListener('click',function(ev)\{\n"
-  + "var stBtn=ev.target.closest('[data-fui-native=\"stepper\"] button[data-step]');\n"
-  + "if(stBtn)\{var st=stBtn.closest('[data-fui-native=\"stepper\"]');var cur=Number(st.getAttribute('data-val')||0),d=Number(stBtn.getAttribute('data-step')||0);var nxt=Math.max(Number(st.getAttribute('data-min')),Math.min(Number(st.getAttribute('data-max')),cur+d));syncStepper(st,nxt);post('event',\{kind:'Valued',detail:'tag='+st.getAttribute('data-tag')+', value='+nxt\});return;\}\n"
-  + "var t=ev.target.closest('[data-fui-native=\"toggle\"]');\n"
-  + "if(t)\{var on=t.getAttribute('data-checked')!=='true';t.setAttribute('data-checked',on?'true':'false');post('event',\{kind:'Toggled',detail:'tag='+t.getAttribute('data-tag')+', on='+on\});return;\}\n"
-  + "var sb=ev.target.closest('[data-seg-index]');\n"
-  + "if(sb)\{var par=sb.parentElement;par.querySelectorAll('[data-seg-index]').forEach(function(b)\{b.setAttribute('data-active',b===sb?'true':'false');\});post('event',\{kind:'Valued',detail:'tag='+par.getAttribute('data-tag')+', index='+sb.getAttribute('data-seg-index')+', label=\"'+sb.textContent+'\"'\});return;\}\n"
-  + "var btn=ev.target.closest('[data-fui-native=\"button\"]');\n"
-  + "if(btn)post('event',\{kind:'Tapped',detail:'tag='+btn.getAttribute('data-tag')+', title=\"'+btn.textContent+'\"'\});\});\n"
-  + "document.addEventListener('input',function(ev)\{\n"
-  + "var k=ev.target.getAttribute('data-fui-native');\n"
-  + "if(k==='field'||k==='search'||k==='textarea')post('event',\{kind:'Changed',detail:'tag='+ev.target.getAttribute('data-tag')+', value=\"'+ev.target.value+'\"'\});\n"
-  + "if(k==='slider')\{var sv=ev.target.parentElement&&ev.target.parentElement.querySelector('[data-fui-slider-val]');if(sv)sv.textContent=ev.target.value;fill(ev.target);post('event',\{kind:'Valued',detail:'tag='+ev.target.getAttribute('data-tag')+', value='+ev.target.value\});\}\});\n"
-  + "syncAll();\n"
-  + "post('ready',\{\});\n"
-  + "\})();\n"
+export const RUNTIME_SCRIPT: Str = buildRuntime()

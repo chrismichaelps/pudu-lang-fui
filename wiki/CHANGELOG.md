@@ -5,6 +5,19 @@ tags: [changelog]
 
 # Changelog
 
+## 2026-12-06 — Desktop overview, expanded Web & Native components, and Pudu Script API
+
+- Updated the Native 0.1.4 banner in `website/Finish.pudu` to reflect that Pudu 0.1.4 is released.
+- Expanded `PuduLangFui.Native` with Pudu 0.1.4 controls (`Wheel`, `DatePicker`, `PageIndicator`,
+  `ColorWell`, `WebView`, `Video`) and new composites (`settingRow`, `metricCard`, `actionSheet`,
+  `tabBar`, `mediaCard`) with live player projection and docs pages.
+- Added five Web components (`Banner`, `Stat`, `Rating`, `Timeline`, `FileUpload`) using factory
+  tables, logical CSS properties, mirrored wiki pages, catalog registration, previews, and tests.
+- Added the `Desktop` section to site navigation with a desktop-style overview page and guides
+  documenting `Std.Desktop.*` APIs.
+- Refactored all eight website JavaScript assets under `website/template/public/` to be generated
+  by flat Pudu modules under `website/Scripts/` using `Std.Web.Script`.
+
 ## 2026-12-05 — Release 0.1.1 (#19)
 
 - Released 0.1.1 as tag `v0.1.1` with a GitHub release and the API reference attached; the registry
