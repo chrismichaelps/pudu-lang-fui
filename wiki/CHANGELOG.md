@@ -5,6 +5,12 @@ tags: [changelog]
 
 # Changelog
 
+## 2026-12-05 — Release 0.1.1 (#19)
+
+- Released 0.1.1 as tag `v0.1.1` with a GitHub release and the API reference attached; the registry
+  serves `@chrismichaelps/pudu-lang-fui@0.1.1`. The package needs Pudu 0.1.4 or later
+  ([[handoffs/2026-12-05-pudu-0-1-4]]).
+
 ## 2026-12-05 — Pudu 0.1.4 attribute declaration (#19)
 
 - Declared `token(Str)` in [[src/PuduLangFui/Theme/Base/Tokens]], so the `Tokens` derive compiles
