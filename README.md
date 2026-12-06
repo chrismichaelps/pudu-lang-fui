@@ -35,13 +35,13 @@ fn confirm() -> H.Node {
 ## Installing
 
 ```bash
-pudu install @chrismichaelps/pudu-lang-fui@0.1.0
+pudu install @chrismichaelps/pudu-lang-fui@0.1.1
 pudu build deps/@chrismichaelps/pudu-lang-fui/tools/Fui.pudu -o fui
 ./fui init
 ./fui add dialog
 ```
 
-It needs [Pudu 0.1.3 or later](https://www.pudu-lang.org/download).
+It needs [Pudu 0.1.4 or later](https://www.pudu-lang.org/download).
 
 ## What you get
 

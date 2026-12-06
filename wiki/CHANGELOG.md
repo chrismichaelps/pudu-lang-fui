@@ -5,6 +5,14 @@ tags: [changelog]
 
 # Changelog
 
+## 2026-12-05 — Pudu 0.1.4 attribute declaration (#19)
+
+- Declared `token(Str)` in [[src/PuduLangFui/Theme/Base/Tokens]], so the `Tokens` derive compiles
+  under 0.1.4's rule that every attribute a derive reads is declared.
+- Raised the language floor to `>=0.1.4 <0.2.0` and pinned CI to 0.1.4.
+- Prepared 0.1.1; check, fmt, lint, 15 suites (341 assertions), the layer check (187 modules),
+  `pudu doc`, and `pudu api` are clean under 0.1.4.
+
 ## 2026-11-30 — Native landing and device banner (#17)
 
 - The Native overview opens with a hero (an eyebrow carrying the 0.1.4 tag, a headline, two actions, and a lineup of Web, iOS, Android, and Tablet wireframes) followed by a feature row.
@@ -115,4 +123,4 @@ tags: [changelog]
 
 ## Referenced by
 
-[[00-INDEX]]
+[[00-INDEX]] · [[handoffs/2026-12-05-pudu-0-1-4]]
