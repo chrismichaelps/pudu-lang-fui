@@ -200,6 +200,13 @@ fn dispatchPart() -> Array[Js.Stmt] {
         ("webView", Js.func(["a"], [Sh.ret(ndCall("webview", [("url", Js.or(arg(0), Js.str(""))), ("tag", arg(1))]))])),
         ("video", Js.func(["a"], [Sh.ret(ndCall("video", [("src", Js.or(arg(0), Js.str(""))), ("play", Js.notExpr(Js.notExpr(arg(1)))), ("loop", Js.notExpr(Js.notExpr(arg(2)))), ("tag", arg(3))]))])),
         ("divider", Js.func(["a"], [Sh.ret(ndCall("box", [("bg", Js.str("var(--border)")), ("rad", Js.num(0)), ("pad", Js.num(0)), ("c", ndCall("label", [("t", Js.str(""))]))]))])),
+        ("clipped", Js.func(["a"], [Sh.ret(ndCall("flowing", [("lines", Js.or(arg(0), Js.num(0))), ("wrap", Js.str("plain")), ("c", arg(1))]))])),
+        ("balanced", Js.func(["a"], [Sh.ret(ndCall("flowing", [("lines", Js.num(0)), ("wrap", Js.str("balanced")), ("c", arg(0))]))])),
+        ("flowing", Js.func(["a"], [
+              Js.varDecl("flow", Js.or(arg(0), Js.objLit([]))),
+              Sh.ret(ndCall("flowing", [("lines", Js.or(Js.path("flow.lines"), Js.num(0))), ("wrap", Js.method(Js.call(Js.ident("String"), [Js.or(Js.path("flow.wrapping"), Js.str("Plain"))]), "toLowerCase", [])), ("c", arg(1))]))
+            ])),
+        ("covered", Js.func(["a"], [Sh.ret(ndCall("covered", [("top", Js.or(arg(0), Js.num(0))), ("c", arg(1))]))])),
         ("bottomSheet", Js.func(["a"], [Sh.ret(ndCall("bottom-sheet", [("t", Js.or(arg(0), Js.str(""))), ("det", Js.method(Js.call(Js.ident("String"), [Js.or(arg(1), Js.str("Medium"))]), "toLowerCase", [])), ("open", Js.notExpr(Js.notExpr(arg(2)))), ("tag", arg(3)), ("c", arg(4))]))]))
       ]))
   let listRowFn = Js.func(["a"], [

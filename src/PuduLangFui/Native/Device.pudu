@@ -1,0 +1,238 @@
+/** @Fui.Native.Device — projects Native.Node trees onto the platform view tree iOS and Android show */
+module PuduLangFui.Native.Device
+
+import Std.Mobile.Control as Control
+import Std.Mobile.Theme as Theme
+import Std.Mobile.View as View
+import Std.Option as Option
+import Std.Result as Result
+import Std.Time as Time
+import PuduLangFui.Native.Node as N
+
+/** @Fui.Native.Gap — a part of a tree the platform view tree shows in a simpler form */
+export type Gap = Backdrop | Overlay | Fading | Drawing | Panel | TextFlow | Covering | Moment | Tint
+
+/// What a device shows in place of each part.
+const REASONS: Map[Gap, Str] = mapOf([
+    (Backdrop, "A box shows its content without background, corner radius or padding."),
+    (Overlay, "A toast shows in place instead of floating."),
+    (Fading, "A faded view shows fully opaque."),
+    (Drawing, "A canvas shows its caption."),
+    (Panel, "A bottom sheet shows in place while it is open."),
+    (TextFlow, "Text shows every line with the platform's own line breaks."),
+    (Covering, "A scroll area does not know what a header hides."),
+    (Moment, "A date that cannot be read shows the start of 1970."),
+    (Tint, "A color that is not hexadecimal shows opaque black.")
+  ])
+
+/// Platform text style of each text style.
+const STYLES: Map[N.TextStyle, Theme.TextStyle] = mapOf([
+    (N.LargeTitle, Theme.LargeTitle),
+    (N.Title, Theme.Title),
+    (N.Headline, Theme.Headline),
+    (N.Body, Theme.Body),
+    (N.Subheadline, Theme.Subheadline),
+    (N.Footnote, Theme.Footnote),
+    (N.Caption, Theme.Caption)
+  ])
+
+/// Platform color role of each role.
+const ROLES: Map[N.Role, Theme.Role] = mapOf([(N.Ink, Theme.Ink), (N.Accent, Theme.Accent), (N.Muted, Theme.Muted), (N.Danger, Theme.Danger)])
+
+/// Platform material of each material.
+const MATERIALS: Map[N.Material, Theme.Material] = mapOf([(N.Thin, Theme.Thin), (N.Regular, Theme.Regular), (N.Thick, Theme.Thick)])
+
+/// Pattern of a day and time to the minute.
+const MINUTES: Str = "%Y-%m-%dT%H:%M"
+
+/// Platform date mode of each date mode, and the pattern its text follows.
+const DATES: Map[N.DateMode, (Control.DateMode, Str)] = mapOf([
+    (N.Day, (Control.Day, "%Y-%m-%d")),
+    (N.Time, (Control.Time, "%H:%M")),
+    (N.DayAndTime, (Control.DayAndTime, MINUTES))
+  ])
+
+/// Value of each hexadecimal digit.
+const DIGITS: Map[Str, UInt32] = mapOf([
+    ("0", 0u32), ("1", 1u32), ("2", 2u32), ("3", 3u32), ("4", 4u32), ("5", 5u32), ("6", 6u32), ("7", 7u32),
+    ("8", 8u32), ("9", 9u32), ("a", 10u32), ("b", 11u32), ("c", 12u32), ("d", 13u32), ("e", 14u32), ("f", 15u32)
+  ])
+
+/// Opaque black as packed RGBA.
+const BLACK: UInt32 = 255u32
+
+/// Platform progress units in one percent.
+const PERMILLE: UInt32 = 10u32
+
+/// Title of the button that dismisses an open sheet.
+const DONE: Str = "Done"
+
+/// One sentence on what a device shows for `gap`.
+export fn explain(gap: Gap) -> Str { Option.unwrapOr(REASONS.get(gap), "") }
+
+/// The platform view of `node`. Tags pass through unchanged, so an event carries the tag its control was built with.
+export fn view(node: &N.Node) -> View.View {
+  match *node {
+    case N.Label(text) => View.Label(text)
+    case N.Button(title, tag) => View.Button(title, tag)
+    case N.Column(children) => View.Column(children.map(|child: N.Node| view(&child)))
+    case N.Row(children) => View.Row(children.map(|child: N.Node| view(&child)))
+    case N.Field(placeholder, value, tag) => View.Field(placeholder, value, tag)
+    case N.TextArea(value, tag) => View.Control(Control.TextArea(value, tag))
+    case N.Search(hint, value, tag) => View.Control(Control.Search(hint, value, tag))
+    case N.Toggle(title, on, tag) => View.Toggle(title, on, tag)
+    case N.Slider(low, high, step, value, tag) =>
+    View.Control(Control.Slider(Control.Bounds{low: low, high: high, step: step}, value, tag))
+    case N.Stepper(low, high, step, value, tag) =>
+    View.Control(Control.Stepper(Control.Bounds{low: low, high: high, step: step}, value, tag))
+    case N.Segments(labels, selected, tag) => View.Control(Control.Segments(labels, selected, tag))
+    case N.Scroll(inner) => View.Scroll(view(&inner))
+    case N.Recycled(window) => View.Recycled(View.Window {
+        tag: window.tag,
+        total: window.total,
+        first: window.first,
+        columns: window.columns,
+        rows: window.rows.map(|entry: (Str, N.Node)| (entry[0], view(&entry[1])))
+      })
+    case N.Styled(style, inner) => View.Styled(Option.unwrapOr(STYLES.get(style), Theme.Body), view(&inner))
+    case N.Painted(role, inner) => View.Painted(roleOf(role), view(&inner))
+    case N.Surfaced(material, inner) =>
+    View.Surfaced(Option.unwrapOr(MATERIALS.get(material), Theme.Regular), view(&inner))
+    case N.Progress(percent) => View.Progress(percent * PERMILLE)
+    case N.Activity(active) => View.Activity(active)
+    case N.Symbol(name) => View.Control(Control.Symbol(name))
+    case N.Image(source, tag) => View.Control(Control.Image(sourceOf(source), Control.Fit, tag))
+    case N.Named(name, inner) => View.Named(name, view(&inner))
+    case N.Animated(inner) => View.Animated(view(&inner))
+    case N.Refreshing(tag, active, inner) => View.Refreshing(tag, active, view(&inner))
+    case N.Box(_, _, _, inner) => view(&inner)
+    case N.Toast(message, role) => View.Surfaced(Theme.Thick, View.Painted(roleOf(role), View.Label(message)))
+    case N.Opacity(_, inner) => view(&inner)
+    case N.Canvas(_, _, caption) => View.Label(caption)
+    case N.Wheel(labels, selected, tag) => View.Control(Control.Wheel(labels, selected, tag))
+    case N.DatePicker(mode, value, tag) => {
+      let (shown, pattern) = dateOf(mode)
+      View.Control(Control.Date(shown, Option.unwrapOr(secondsOf(pattern, value), 0i64), tag))
+    }
+    case N.PageIndicator(total, current, tag) => View.Control(Control.Pages(total, current, tag))
+    case N.ColorWell(color, tag) => View.Control(Control.Well(Option.unwrapOr(rgbaOf(color), BLACK), tag))
+    case N.WebView(url, tag) => View.Control(Control.Web(url, tag))
+    case N.Video(source, playing, looping, tag) => View.Control(Control.Video(source, playing, looping, tag))
+    case N.BottomSheet(title, _, open, tag, body) =>
+    if open {
+      let head = View.Styled(Theme.Headline, View.Label(title))
+      let done = View.Painted(Theme.Accent, View.Button(DONE, tag))
+      View.Surfaced(Theme.Thick, View.Column([View.Row([head, done]), view(&body)]))
+    } else {
+      View.Column([])
+    }
+    case N.Flowing(_, inner) => view(&inner)
+    case N.Covered(_, inner) => view(&inner)
+  }
+}
+
+/// The text a date picker of `mode` takes for `seconds`, the moment a `View.Dated` event reports.
+export fn dated(mode: N.DateMode, seconds: Int64) -> Str {
+  let at = Time.instantOf(Option.unwrapOr(convertInteger[Int](seconds), 0) * 1000)
+  Result.unwrapOr(Time.formatLocal(&at, dateOf(mode)[1]), "")
+}
+
+/// Each part of `node` a device shows in a simpler form, once, in the order the tree first holds it.
+export fn gaps(node: &N.Node) -> Array[Gap] { gathered([], node) }
+
+/// `found` followed by the gaps of `node` and everything inside it that it does not hold yet.
+fn gathered(found: Array[Gap], node: &N.Node) -> Array[Gap] {
+  var held = match gapOf(node) {
+    case Some(gap) => if found.contains(gap) { found } else { found.push(gap) }
+    case None => found
+  }
+  for child in within(node) { held = gathered(held, &child) }
+  held
+}
+
+/// The part of `node` itself, without its children, that a device simplifies.
+fn gapOf(node: &N.Node) -> Option[Gap] {
+  match *node {
+    case N.Box(_, _, _, _) => Some(Backdrop)
+    case N.Toast(_, _) => Some(Overlay)
+    case N.Opacity(percent, _) => if percent < 100u32 { Some(Fading) } else { None }
+    case N.Canvas(_, _, _) => Some(Drawing)
+    case N.BottomSheet(_, _, _, _, _) => Some(Panel)
+    case N.Flowing(_, _) => Some(TextFlow)
+    case N.Covered(_, _) => Some(Covering)
+    case N.DatePicker(mode, value, _) => if Option.isNone(&secondsOf(dateOf(mode)[1], value)) { Some(Moment) } else { None }
+    case N.ColorWell(color, _) => if Option.isNone(&rgbaOf(color)) { Some(Tint) } else { None }
+    case _ => None
+  }
+}
+
+/// The nodes directly inside `node`.
+fn within(node: &N.Node) -> Array[N.Node] {
+  match *node {
+    case N.Column(children) => children
+    case N.Row(children) => children
+    case N.Scroll(inner) => [inner]
+    case N.Recycled(window) => window.rows.map(|entry: (Str, N.Node)| entry[1])
+    case N.Styled(_, inner) => [inner]
+    case N.Painted(_, inner) => [inner]
+    case N.Surfaced(_, inner) => [inner]
+    case N.Named(_, inner) => [inner]
+    case N.Animated(inner) => [inner]
+    case N.Refreshing(_, _, inner) => [inner]
+    case N.Box(_, _, _, inner) => [inner]
+    case N.Opacity(_, inner) => [inner]
+    case N.BottomSheet(_, _, _, _, body) => [body]
+    case N.Flowing(_, inner) => [inner]
+    case N.Covered(_, inner) => [inner]
+    case _ => []
+  }
+}
+
+/// The platform color role of `role`.
+fn roleOf(role: N.Role) -> Theme.Role { Option.unwrapOr(ROLES.get(role), Theme.Ink) }
+
+/// The platform date mode of `mode` and the pattern its text follows.
+fn dateOf(mode: N.DateMode) -> (Control.DateMode, Str) { Option.unwrapOr(DATES.get(mode), (Control.Day, "%Y-%m-%d")) }
+
+/// Where an image comes from: the network for a web address, the application's assets otherwise.
+fn sourceOf(source: Str) -> Control.ImageSource {
+  if source.startsWith("https://") || source.startsWith("http://") { Control.Remote(source) } else { Control.Bundled(source) }
+}
+
+/// Seconds since the epoch at which a clock in the device's zone reads `value` under `pattern`. A picker shows its
+/// moment in that zone. The zone's offset is read twice, the second time beside the answer, so a clock change between
+/// the two keeps the hour `value` names.
+fn secondsOf(pattern: Str, value: Str) -> Option[Int64] {
+  match Time.parse(pattern, value) {
+    case Ok(read) => {
+      let wall = Time.toMillis(&read)
+      convertInteger[Int64]((wall - offsetAt(wall - offsetAt(wall))) / 1000)
+    }
+    case Err(_) => None
+  }
+}
+
+/// Milliseconds the device's zone is ahead of UTC at the instant `millis`, which is a whole minute.
+fn offsetAt(millis: Int) -> Int {
+  let shown = Result.andThen(Time.formatLocal(&Time.instantOf(millis), MINUTES), |text: Str| Time.parse(MINUTES, text))
+  match shown {
+    case Ok(read) => Time.toMillis(&read) - millis
+    case Err(_) => 0
+  }
+}
+
+/// Packed RGBA of a `#rgb`, `#rrggbb` or `#rrggbbaa` color, red in the high byte.
+fn rgbaOf(color: Str) -> Option[UInt32] {
+  if !color.startsWith("#") { return None }
+  let digits = color.drop(1).toLower()
+  let full = if digits.length() == 3 { digits.split("").map(|digit: Str| digit + digit).join("") } else { digits }
+  let opaque = if full.length() == 6 { full + "ff" } else { full }
+  if opaque.length() != 8 { return None }
+  var packed = 0u32
+  for digit in opaque.split("") {
+    let value = DIGITS.get(digit)
+    if Option.isNone(&value) { return None }
+    packed = packed * 16u32 + Option.unwrapOr(value, 0u32)
+  }
+  Some(packed)
+}

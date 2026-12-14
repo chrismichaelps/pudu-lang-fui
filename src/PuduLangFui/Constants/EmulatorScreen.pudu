@@ -114,6 +114,7 @@ fn typographyAndControls() -> Array[S.Statement] {
   let ios = plat("ios")
   let surf = Sel.attr("data-fui-surface")
   let surfThin = Sel.attrIs("data-fui-surface", "thin")
+  let clampedLabel = Sel.descendant(Sh.compound([nat("flowing"), Sel.attrIs("data-clamped", "true")]), nat("label"))
   let captionBadge = Sel.hasSel(surfThin, Sel.sel(">[data-fui-role]>[data-fui-text-style=\"caption\"]"))
   let btn = nat("button")
   let field = nat("field")
@@ -126,6 +127,13 @@ fn typographyAndControls() -> Array[S.Statement] {
 
   Sh.rules([
       (nat("label"), [S.displayMode(S.Block), Ex.overflowWrap(Ex.Anywhere)]),
+      (clampedLabel, [
+          Prop.set(Prop.Display, "-webkit-box"), S.decl("-webkit-box-orient", "vertical"),
+          Prop.set(Prop.WebkitLineClamp, "var(--lines)"), S.overflow(S.OverflowHidden)
+        ]),
+      (Sel.attrIs("data-wrapping", "balanced"), [Ex.textWrap(Ex.TextBalance)]),
+      (Sel.attrIs("data-wrapping", "pretty"), [Ex.textWrap(Ex.TextPretty)]),
+      (Sel.descendant(nat("covered"), nat("scroll")), [Prop.set(Prop.ScrollPaddingBlockStart, "var(--cover)")]),
       (txt("large-title"), [S.fontSize(S.px(32)), S.fontWeight(700), Ex.letterSpacing(S.em(-0.025)), S.lineHeight(1.1)]),
       (txt("title"), [S.fontSize(S.px(22)), S.fontWeight(700), Ex.letterSpacing(S.em(-0.02)), S.lineHeight(1.2)]),
       (txt("headline"), [S.fontSize(S.px(16)), S.fontWeight(600), Ex.letterSpacing(S.em(-0.01))]),
