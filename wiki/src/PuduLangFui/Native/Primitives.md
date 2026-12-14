@@ -61,11 +61,17 @@ export fn webView(url: Str, tag: UInt32) -> N.Node
 export fn video(source: Str, playing: Bool, looping: Bool, tag: UInt32) -> N.Node
 export fn divider() -> N.Node
 export fn bottomSheet(title: Str, detent: N.SheetDetent, open: Bool, dismissTag: UInt32, body: N.Node) -> N.Node
+export fn clipped(lines: UInt32, inner: N.Node) -> N.Node
+export fn flowing(flow: N.Flow, inner: N.Node) -> N.Node
+export fn balanced(inner: N.Node) -> N.Node
+export fn covered(top: UInt32, inner: N.Node) -> N.Node
 ```
 
 ## Algorithm
 
 Pure constructors wrapping semantic `Role`, `TextStyle`, and `Material` wrappers over `PuduLangFui.Native.Node`.
+
+`clipped` is `flowing` with a tail ellipsis and no wrapping choice. `balanced` is `flowing` with unlimited lines and balanced breaks. `covered` is the `Covered` constructor under its primitive name. The projection to the host view tree is in `[[src/PuduLangFui/Native/Device]]`.
 
 ## Grill Log
 
@@ -74,4 +80,4 @@ Pure constructors wrapping semantic `Role`, `TextStyle`, and `Material` wrappers
 
 ## Referenced by
 
-[[src/PuduLangFui/Native/_MOC]] · [[src/PuduLangFui/Native/Node]] · [[src/PuduLangFui/Native/Composites]]
+[[src/PuduLangFui/Native/_MOC]] · [[src/PuduLangFui/Native/Node]] · [[src/PuduLangFui/Native/Composites]] · [[src/PuduLangFui/Native/Device]]

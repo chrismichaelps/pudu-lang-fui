@@ -23,7 +23,7 @@ export fn statements() -> Array[Js.Stmt]
 
 ## Algorithm
 
-Builds the highlighter (`paintLine`), lexer (`lex`), string interpolation (`interp`), factory constructor tables (`callFn`), and recursive-descent evaluator (`evalSource`) as typed `Std.Web.Script` AST statements.
+Builds the highlighter (`paintLine`), lexer (`lex`), string interpolation (`interp`), factory constructor tables (`callFn`), and recursive-descent evaluator (`evalSource`) as typed `Std.Web.Script` AST statements. The constructor tables also build the flowing and covered previews (line clamp, `text-wrap`, scroll padding).
 
 ## Grill Log
 

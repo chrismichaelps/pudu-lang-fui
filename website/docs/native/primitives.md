@@ -143,3 +143,21 @@ Sets an accessible name without adding a layout node.
 ### `animated(inner: Node) -> Node`
 
 Animates layout and state transitions inside `inner`.
+
+## Text Flow and Scroll Offset
+
+### `clipped(lines: UInt32, inner: Node) -> Node`
+
+Limits `inner` text to `lines` lines, ending the last line with an ellipsis.
+
+### `balanced(inner: Node) -> Node`
+
+Wraps `inner` text across unlimited lines with balanced line breaks.
+
+### `covered(top: UInt32, inner: Node) -> Node`
+
+Hides the top `top` points of a scroll area, such as a header that overlaps the content. On a device, the scroll area is shown uncovered and reported as a gap.
+
+### `flowing(flow: Flow, inner: Node) -> Node`
+
+The general form behind `clipped` and `balanced`, taking a `Flow` record with `lines`, `cut`, and `wrapping`. A `lines` value of 0 is unlimited. The `cut` values `MiddleCut` and `HeadCut` preview as `TailCut` in the browser emulator.

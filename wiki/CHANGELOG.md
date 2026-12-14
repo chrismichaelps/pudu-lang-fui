@@ -5,6 +5,22 @@ tags: [changelog]
 
 # Changelog
 
+## 2026-12-14 — Device projection and text flow primitives (#27)
+
+- Added `[[src/PuduLangFui/Native/Device]]`, which projects a `Native.Node` tree onto `Std.Mobile.View`
+  and lists the gaps the platform view cannot hold through `gaps` and `explain`.
+- Added `Cut`, `Wrapping`, `Flow`, and the `Flowing` and `Covered` constructors to
+  `[[src/PuduLangFui/Native/Node]]`, with `clipped`, `flowing`, `balanced`, and `covered` in
+  `[[src/PuduLangFui/Native/Primitives]]`.
+- Added flowing and covered previews to `[[src/PuduLangFui/Native/Emulator]]`, `EmulatorEngineEval`,
+  `EmulatorRuntime`, and `EmulatorScreen`.
+- Added the website page "On a Device" for the projection.
+- Changed `[[src/PuduLangFui/Native/Device]]` so a date picker reads its text on the device's zone clock
+  rather than UTC, including across clock changes, and so progress percent reaches the platform in
+  thousandths.
+- Added `dated` to `[[src/PuduLangFui/Native/Device]]`, which formats the seconds of a `View.Dated` event
+  into the text a picker of the same mode takes.
+
 ## 2026-12-06 — Release 0.1.2: Std.Web.Style migration, Desktop docs, Web & Native expansion
 
 - Prepared release `0.1.2` (`pudu.toml`, `README.md`).
