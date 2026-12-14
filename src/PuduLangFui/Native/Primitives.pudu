@@ -154,3 +154,19 @@ export fn divider() -> N.Node { N.Box("var(--border)", 0u32, 0u32, N.Label("")) 
 export fn bottomSheet(title: Str, detent: N.SheetDetent, open: Bool, dismissTag: UInt32, body: N.Node) -> N.Node {
   N.BottomSheet(title, detent, open, dismissTag, body)
 }
+
+/// Limits the text in `inner` to `lines` lines, ending in an ellipsis.
+export fn clipped(lines: UInt32, inner: N.Node) -> N.Node {
+  N.Flowing(N.Flow{lines: lines, cut: N.TailCut, wrapping: N.Plain}, inner)
+}
+
+/// Wraps the text in `inner` into lines of similar length.
+export fn balanced(inner: N.Node) -> N.Node {
+  N.Flowing(N.Flow{lines: 0u32, cut: N.TailCut, wrapping: N.Balanced}, inner)
+}
+
+/// Lays out the text in `inner` with an explicit line limit, ellipsis position, and wrapping.
+export fn flowing(flow: N.Flow, inner: N.Node) -> N.Node { N.Flowing(flow, inner) }
+
+/// Tells the scroll area `inner` that a header hides its top `top` points.
+export fn covered(top: UInt32, inner: N.Node) -> N.Node { N.Covered(top, inner) }
