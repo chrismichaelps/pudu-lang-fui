@@ -1,0 +1,151 @@
+/** @Test.Native.Device — verifies that a native tree reaches the platform view tree with its tags, values, and gaps */
+module PuduLangFui.Native.DeviceTest
+
+import Std.Io as Io
+import Std.Mobile.Control as Control
+import Std.Mobile.Theme as Theme
+import Std.Mobile.View as View
+import Std.Test as Test
+import PuduLangFui.Native.Composites as C
+import PuduLangFui.Native.Device as Device
+import PuduLangFui.Native.Emulator as Emulator
+import PuduLangFui.Native.Node as N
+import PuduLangFui.Native.Primitives as P
+
+/// Whether two platform trees create the same controls, word for word.
+fn same(left: &View.View, right: &View.View) -> Bool { View.mount(left)[1] == View.mount(right)[1] }
+
+/// Whether `node` reaches the platform as `expected`.
+fn becomes(node: &N.Node, expected: &View.View) -> Bool { same(&Device.view(node), expected) }
+
+/// Every text style, role, and material paired with its platform counterpart.
+fn checkVocabulary() -> Bool {
+  let label = N.Label("x")
+  let shown = View.Label("x")
+  let styles = [
+    (N.LargeTitle, Theme.LargeTitle), (N.Title, Theme.Title), (N.Headline, Theme.Headline), (N.Body, Theme.Body),
+    (N.Subheadline, Theme.Subheadline), (N.Footnote, Theme.Footnote), (N.Caption, Theme.Caption)
+  ]
+  let roles = [(N.Ink, Theme.Ink), (N.Accent, Theme.Accent), (N.Muted, Theme.Muted), (N.Danger, Theme.Danger)]
+  let materials = [(N.Thin, Theme.Thin), (N.Regular, Theme.Regular), (N.Thick, Theme.Thick)]
+  for pair in styles { if !becomes(&N.Styled(pair[0], label), &View.Styled(pair[1], shown)) { return false } }
+  for pair in roles { if !becomes(&N.Painted(pair[0], label), &View.Painted(pair[1], shown)) { return false } }
+  for pair in materials { if !becomes(&N.Surfaced(pair[0], label), &View.Surfaced(pair[1], shown)) { return false } }
+  true
+}
+
+/// Whether a picker holding `value` shows it on the device's own clock: its moment reads back as the same text.
+fn keeps(mode: N.DateMode, shown: Control.DateMode, value: Str) -> Bool {
+  match Device.view(&P.datePicker(mode, value, 1u32)) {
+    case View.Control(Control.Date(held, seconds, 1u32)) => held == shown && Device.dated(mode, seconds) == value
+    case _ => false
+  }
+}
+
+/// Dates under each mode, on both sides of a clock change, and text that is no date.
+fn checkDates() -> Bool {
+  keeps(N.Day, Control.Day, "2026-12-06")
+    && keeps(N.Day, Control.Day, "2026-07-06")
+    && keeps(N.Time, Control.Time, "09:30")
+    && keeps(N.DayAndTime, Control.DayAndTime, "2026-12-06T09:30")
+    && keeps(N.DayAndTime, Control.DayAndTime, "2026-07-06T00:15")
+    && becomes(&P.datePicker(N.Day, "soon", 4u32), &View.Control(Control.Date(Control.Day, 0i64, 4u32)))
+}
+
+/// Whether `color` packs to `rgba`.
+fn packs(color: Str, rgba: UInt32) -> Bool { becomes(&P.colorWell(color, 1u32), &View.Control(Control.Well(rgba, 1u32))) }
+
+/// Each color spelling, and spellings that are no color.
+fn checkColors() -> Bool {
+  packs("#4f6ef7", 1332672511u32)
+    && packs("#4F6EF780", 1332672384u32)
+    && packs("#fff", 4294967295u32)
+    && packs("var(--border)", 255u32)
+    && packs("#12345", 255u32)
+    && packs("#gggggg", 255u32)
+}
+
+/// Bundled and remote image sources.
+fn checkImages() -> Bool {
+  becomes(&P.image("logo.png", 1u32), &View.Control(Control.Image(Control.Bundled("logo.png"), Control.Fit, 1u32)))
+    && becomes(&P.image("https://example.org/a.png", 1u32), &View.Control(Control.Image(Control.Remote("https://example.org/a.png"), Control.Fit, 1u32)))
+}
+
+/// A recycling window keeps its keys, range, and tag.
+fn checkWindow() -> Bool {
+  let list = C.flatList(7u32, 100u32, 0u32, 2u32, 1u32, |idx: UInt32| ("row-{idx}", N.Label("Item {idx}")))
+  let rows = [("row-0", View.Label("Item 0")), ("row-1", View.Label("Item 1"))]
+  becomes(&list, &View.Recycled(View.Window{tag: 7u32, total: 100u32, first: 0u32, columns: 1u32, rows: rows}))
+}
+
+/// An open sheet shows its body and dismiss tag; a closed one shows neither.
+fn checkSheet() -> Bool {
+  let body = [P.text("Body")]
+  let closed = C.bottomSheet("Export", N.Medium, false, 9u32, body)
+  let open = Device.view(&C.bottomSheet("Export", N.Medium, true, 9u32, body))
+  let shown = match open {
+    case View.Surfaced(_, View.Column(parts)) => parts.length() == 2
+    case _ => false
+  }
+  becomes(&closed, &View.Column([])) && shown
+}
+
+/// Gaps are listed once each, in tree order, and through every container.
+fn checkGaps() -> Bool {
+  let tree = P.scroll(P.stack([
+        P.card([P.toast("Saved", P.Primary), P.toast("Again", P.Danger)]),
+        P.refreshable(1u32, false, P.opacity(50u32, P.canvas(10u32, 10u32, "Chart"))),
+        P.named("Box", P.animated(P.box("#fff", 4u32, 4u32, P.clipped(1u32, P.text("Long"))))),
+        P.covered(80u32, P.scroll(P.datePicker(N.Day, "soon", 2u32))),
+        P.colorWell("red", 3u32),
+        C.bottomSheet("Export", N.Large, false, 4u32, [])
+      ]))
+  Device.gaps(&tree) == [
+    Device.Overlay, Device.Fading, Device.Drawing, Device.Backdrop, Device.TextFlow, Device.Covering, Device.Moment, Device.Tint, Device.Panel
+  ]
+}
+
+/// A tree of plain controls has no gaps.
+fn checkWhole() -> Bool {
+  let tree = P.stack([
+      C.header("Inbox", "Today"), P.toggle("Focus", true, 1u32), P.opacity(100u32, P.text("Opaque")),
+      P.datePicker(N.Day, "2026-12-06", 2u32), P.colorWell("#fff", 3u32)
+    ])
+  Device.gaps(&tree).isEmpty()
+}
+
+/// Text flow and covered scroll areas in the browser preview.
+fn checkPreview() -> Bool {
+  let tree = P.covered(80u32, P.scroll(P.stack([P.clipped(2u32, P.text("Long")), P.balanced(P.heading("Title"))])))
+  let screen = Emulator.screenDocument(Emulator.Ios, &tree)
+  screen.contains("--lines:2")
+    && screen.contains("data-clamped=\"true\"")
+    && screen.contains("data-wrapping=\"balanced\"")
+    && screen.contains("--cover:80px")
+}
+
+/// Runs the device suite.
+fn main() -> Int {
+  let checks = Test.suite("Native.Device", &[
+      Test.that("text styles, roles, and materials reach their platform counterparts", checkVocabulary()),
+      Test.that("controls keep their tags", becomes(&P.row([N.Button("Go", 41u32), P.toggle("On", true, 42u32)]), &View.Row([View.Button("Go", 41u32), View.Toggle("On", true, 42u32)]))),
+      Test.that("sliders keep their bounds and value", becomes(&P.slider(0i32, 100i32, 5i32, 60i32, 3u32), &View.Control(Control.Slider(Control.Bounds{low: 0i32, high: 100i32, step: 5i32}, 60i32, 3u32)))),
+      Test.that("progress reaches the platform in thousandths", becomes(&P.progress(70u32), &View.Progress(700u32))),
+      Test.that("a date picker shows its text on the device's clock", checkDates()),
+      Test.that("colors pack to RGBA and others show black", checkColors()),
+      Test.that("web addresses load remotely and other sources are bundled", checkImages()),
+      Test.that("a recycling window keeps its range and keys", checkWindow()),
+      Test.that("a sheet shows while it is open", checkSheet()),
+      Test.that("gaps are listed once, in tree order", checkGaps()),
+      Test.that("a tree of plain controls has no gaps", checkWhole()),
+      Test.that("each gap is explained", Device.explain(Device.Panel).contains("bottom sheet") && Device.explain(Device.Tint).contains("black")),
+      Test.that("text flow and covered areas preview in the browser", checkPreview())
+    ])
+  let report = Test.run(&checks)
+
+  for failure in Test.failuresOf(&report) {
+    let _reported = Io.writeErrorLine(failure)
+  }
+
+  Test.report(&report)
+}
