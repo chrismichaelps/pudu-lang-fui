@@ -230,7 +230,9 @@ fn rgbaOf(color: Str) -> Option[UInt32] {
   if opaque.length() != 8 { return None }
   var packed = 0u32
   for digit in opaque.split("") {
-    packed = packed * 16u32 + DIGITS.get(digit)?
+    let value = DIGITS.get(digit)
+    if Option.isNone(&value) { return None }
+    packed = packed * 16u32 + Option.unwrapOr(value, 0u32)
   }
   Some(packed)
 }
