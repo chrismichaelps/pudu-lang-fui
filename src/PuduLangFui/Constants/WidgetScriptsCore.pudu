@@ -1,0 +1,266 @@
+/** @Fui.Constants.WidgetScriptsCore — Std.Web.Script builders for core widget behaviors */
+module PuduLangFui.Constants.WidgetScriptsCore
+
+import Std.Web.Script as Js
+import PuduLangFui.Constants.ScriptHelpers as Sh
+
+/// Keeps a slider's fill on its thumb while it moves.
+export fn slider() -> Str {
+  let pct = Sh.add(Sh.div(Sh.mul(Sh.sub(Js.path("input.value"), Js.ident("low")), Js.num(100)), Js.ident("span")), Js.str("%"))
+  let fillFn = Js.fnDecl("fill", ["input"], [
+      Js.varDecl("low", Js.ternary(Js.eq(Js.path("input.min"), Js.str("")), Js.num(0), Js.unary("+", Js.path("input.min")))),
+      Js.varDecl("high", Js.ternary(Js.eq(Js.path("input.max"), Js.str("")), Js.num(100), Js.unary("+", Js.path("input.max")))),
+      Js.varDecl("span", Js.or(Sh.sub(Js.ident("high"), Js.ident("low")), Js.num(1))),
+      Js.run("input.style.setProperty", [Js.str("--slider-fill"), pct])
+    ])
+  let onInput = Sh.onDoc("input", [
+      Js.when(Js.callAt("event.target.matches", [Js.str("[data-slot=slider]")]), [Js.exprStmt(Js.call(Js.ident("fill"), [Js.path("event.target")]))])
+    ])
+  let onReset = Sh.onDoc("reset", [
+      Js.run("setTimeout", [Js.func([], [Js.exprStmt(Js.method(Js.queryAll(Js.path("event.target"), "[data-slot=slider]"), "forEach", [Js.ident("fill")]))]), Js.num(0)])
+    ])
+
+  Sh.renderGuarded("fuiSlider", [fillFn, onInput, onReset])
+}
+
+/// Moves a carousel by one view and disables an arrow at either end.
+export fn carousel() -> Str {
+  let viewFn = Js.fnDecl("view", ["root"], [Sh.ret(Js.query(Js.ident("root"), "[data-slot=carousel-content]"))])
+  let syncFn = Js.fnDecl("sync", ["root"], [
+      Js.varDecl("content", Js.call(Js.ident("view"), [Js.ident("root")])),
+      Js.varDecl("left", Js.callAt("Math.abs", [Js.path("content.scrollLeft")])),
+      Js.varDecl("end", Sh.sub(Js.path("content.scrollWidth"), Js.path("content.clientWidth"))),
+      Js.assign(Js.prop(Js.query(Js.ident("root"), "[data-part=carousel-previous]"), "disabled"), Sh.le(Js.ident("left"), Js.num(1))),
+      Js.assign(Js.prop(Js.query(Js.ident("root"), "[data-part=carousel-next]"), "disabled"), Sh.ge(Js.ident("left"), Sh.sub(Js.ident("end"), Js.num(1))))
+    ])
+  let onClick = Sh.onDoc("click", [
+      Js.varDecl("button", Js.closest(Js.path("event.target"), "[data-part=carousel-previous],[data-part=carousel-next]")),
+      Js.when(Js.notExpr(Js.ident("button")), [Sh.retNone()]),
+      Js.varDecl("root", Js.closest(Js.ident("button"), "[data-slot=carousel]")),
+      Js.varDecl("content", Js.call(Js.ident("view"), [Js.ident("root")])),
+      Js.varDecl("step", Js.ternary(Js.callAt("button.matches", [Js.str("[data-part=carousel-next]")]), Js.num(1), Js.num(-1))),
+      Js.when(Js.eq(Js.prop(Js.call(Js.ident("getComputedStyle"), [Js.ident("content")]), "direction"), Js.str("rtl")), [Js.assign(Js.ident("step"), Js.unary("-", Js.ident("step")))]),
+      Js.run("content.scrollBy", [Js.objLit([("left", Sh.mul(Js.ident("step"), Js.path("content.clientWidth"))), ("behavior", Js.str("smooth"))])])
+    ])
+  let wireRoot = Js.func(["root"], [
+      Js.exprStmt(Js.method(Js.call(Js.ident("view"), [Js.ident("root")]), "addEventListener", [Js.str("scroll"), Js.func([], [Js.exprStmt(Js.call(Js.ident("sync"), [Js.ident("root")]))]), Js.objLit([("passive", Js.bool(true))])])),
+      Js.exprStmt(Js.method(Js.newExpr("ResizeObserver", [Js.func([], [Js.exprStmt(Js.call(Js.ident("sync"), [Js.ident("root")]))])]), "observe", [Js.call(Js.ident("view"), [Js.ident("root")])])),
+      Js.exprStmt(Js.call(Js.ident("sync"), [Js.ident("root")]))
+    ])
+
+  Sh.renderGuarded("fuiCarousel", [
+      viewFn,
+      syncFn,
+      onClick,
+      Js.exprStmt(Js.method(Js.queryAll(Js.ident("document"), "[data-slot=carousel]"), "forEach", [wireRoot]))
+    ])
+}
+
+/// Opens, filters, and picks from a combobox's list.
+export fn combobox() -> Str {
+  let partsFn = Js.fnDecl("parts", ["root"], [
+      Sh.ret(Js.objLit([
+            ("input", Js.query(Js.ident("root"), "input")),
+            ("list", Js.query(Js.ident("root"), "[data-slot=combobox-content]")),
+            ("empty", Js.query(Js.ident("root"), "[data-slot=combobox-empty]")),
+            ("items", Js.callAt("Array.prototype.slice.call", [Js.queryAll(Js.ident("root"), "[data-slot=combobox-item]")]))
+          ]))
+    ])
+  let isOpenFn = Js.fnDecl("isOpen", ["found"], [Sh.ret(Js.callAt("found.list.matches", [Js.str(":popover-open")]))])
+  let placeFn = Js.fnDecl("place", ["root", "found"], [
+      Js.varDecl("box", Js.callAt("root.getBoundingClientRect", [])),
+      Js.varDecl("below", Sh.sub(Sh.sub(Js.ident("innerHeight"), Js.path("box.bottom")), Js.num(8))),
+      Js.setAt("found.list.style.left", Sh.add(Js.path("box.left"), Js.str("px"))),
+      Js.setAt("found.list.style.top", Sh.add(Sh.add(Js.path("box.bottom"), Js.num(4)), Js.str("px"))),
+      Js.run("found.list.style.setProperty", [Js.str("--anchor-width"), Sh.add(Js.path("box.width"), Js.str("px"))]),
+      Js.run("found.list.style.setProperty", [Js.str("--available-height"), Sh.add(Js.ident("below"), Js.str("px"))])
+    ])
+  let openFn = Js.fnDecl("open", ["root", "found"], [
+      Js.when(Js.call(Js.ident("isOpen"), [Js.ident("found")]), [Sh.retNone()]),
+      Js.run("found.list.showPopover", []),
+      Js.exprStmt(Js.call(Js.ident("place"), [Js.ident("root"), Js.ident("found")])),
+      Js.run("found.input.setAttribute", [Js.str("aria-expanded"), Js.str("true")])
+    ])
+  let closeFn = Js.fnDecl("close", ["found"], [
+      Js.when(Js.call(Js.ident("isOpen"), [Js.ident("found")]), [Js.run("found.list.hidePopover", [])]),
+      Js.run("found.input.setAttribute", [Js.str("aria-expanded"), Js.str("false")])
+    ])
+  let filterItem = Js.func(["item"], [
+      Js.varDecl("match", Js.or(Js.notExpr(Js.ident("query")), Sh.ge(Js.method(Js.callAt("item.textContent.toLowerCase", []), "indexOf", [Js.ident("query")]), Js.num(0)))),
+      Js.setAt("item.hidden", Js.notExpr(Js.ident("match"))),
+      Js.when(Js.ident("match"), [Js.exprStmt(Js.assignOp("+=", Js.ident("shown"), Js.num(1)))])
+    ])
+  let filterFn = Js.fnDecl("filter", ["found"], [
+      Js.varDecl("query", Js.method(Js.callAt("found.input.value.trim", []), "toLowerCase", [])),
+      Js.varDecl("shown", Js.num(0)),
+      Js.run("found.items.forEach", [filterItem]),
+      Js.setAt("found.empty.hidden", Js.gt(Js.ident("shown"), Js.num(0)))
+    ])
+  let chooseFn = Js.fnDecl("choose", ["root", "found", "item"], [
+      Js.setAt("found.input.value", Js.path("item.textContent")),
+      Js.run("found.items.forEach", [Js.func(["other"], [Js.run("other.setAttribute", [Js.str("aria-selected"), Js.call(Js.ident("String"), [Js.eq(Js.ident("other"), Js.ident("item"))])])])]),
+      Js.exprStmt(Js.call(Js.ident("filter"), [Js.ident("found")])),
+      Js.run("found.items.forEach", [Js.func(["other"], [Js.setAt("other.hidden", Js.bool(false))])]),
+      Js.setAt("found.empty.hidden", Js.bool(true)),
+      Js.exprStmt(Js.call(Js.ident("close"), [Js.ident("found")])),
+      Js.run("found.input.focus", []),
+      Js.run("found.input.dispatchEvent", [Js.newExpr("Event", [Js.str("change"), Js.objLit([("bubbles", Js.bool(true))])])])
+    ])
+  let visibleFn = Js.fnDecl("visible", ["found"], [
+      Sh.ret(Js.callAt("found.items.filter", [Js.func(["item"], [Sh.ret(Js.notExpr(Js.path("item.hidden")))])]))
+    ])
+  let onInput = Sh.onDoc("input", [
+      Js.varDecl("root", Js.closest(Js.path("event.target"), "[data-slot=combobox]")),
+      Js.when(Js.notExpr(Js.ident("root")), [Sh.retNone()]),
+      Js.varDecl("found", Js.call(Js.ident("parts"), [Js.ident("root")])),
+      Js.exprStmt(Js.call(Js.ident("open"), [Js.ident("root"), Js.ident("found")])),
+      Js.exprStmt(Js.call(Js.ident("filter"), [Js.ident("found")]))
+    ])
+  let onClick = Sh.onDoc("click", [
+      Js.varDecl("root", Js.closest(Js.path("event.target"), "[data-slot=combobox]")),
+      Js.exprStmt(Js.method(Js.queryAll(Js.ident("document"), "[data-slot=combobox]"), "forEach", [Js.func(["other"], [Js.when(Js.ne(Js.ident("other"), Js.ident("root")), [Js.exprStmt(Js.call(Js.ident("close"), [Js.call(Js.ident("parts"), [Js.ident("other")])]))])])])),
+      Js.when(Js.notExpr(Js.ident("root")), [Sh.retNone()]),
+      Js.varDecl("found", Js.call(Js.ident("parts"), [Js.ident("root")])),
+      Js.varDecl("item", Js.closest(Js.path("event.target"), "[data-slot=combobox-item]")),
+      Js.when(Js.ident("item"), [Sh.ret(Js.call(Js.ident("choose"), [Js.ident("root"), Js.ident("found"), Js.ident("item")]))]),
+      Js.when(Js.closest(Js.path("event.target"), "button"), [
+          Js.ifElse(Js.call(Js.ident("isOpen"), [Js.ident("found")]), [Js.exprStmt(Js.call(Js.ident("close"), [Js.ident("found")]))], [Js.exprStmt(Js.call(Js.ident("open"), [Js.ident("root"), Js.ident("found")])), Js.run("found.input.focus", [])]),
+          Sh.retNone()
+        ]),
+      Js.exprStmt(Js.call(Js.ident("open"), [Js.ident("root"), Js.ident("found")]))
+    ])
+  let nextIdx = Js.ternary(Js.eq(Js.path("event.key"), Js.str("ArrowDown")), Js.binOp("%", Sh.add(Js.ident("at"), Js.num(1)), Js.path("shown.length")), Sh.sub(Js.ternary(Sh.le(Js.ident("at"), Js.num(0)), Js.path("shown.length"), Js.ident("at")), Js.num(1)))
+  let onKeydown = Sh.onDoc("keydown", [
+      Js.varDecl("root", Js.closest(Js.path("event.target"), "[data-slot=combobox]")),
+      Js.when(Js.notExpr(Js.ident("root")), [Sh.retNone()]),
+      Js.varDecl("found", Js.call(Js.ident("parts"), [Js.ident("root")])),
+      Js.varDecl("shown", Js.call(Js.ident("visible"), [Js.ident("found")])),
+      Js.varDecl("at", Js.callAt("shown.indexOf", [Js.path("document.activeElement")])),
+      Js.when(Js.eq(Js.path("event.key"), Js.str("Escape")), [Js.exprStmt(Js.call(Js.ident("close"), [Js.ident("found")])), Js.run("found.input.focus", []), Sh.retNone()]),
+      Js.when(Js.or(Js.eq(Js.path("event.key"), Js.str("ArrowDown")), Js.eq(Js.path("event.key"), Js.str("ArrowUp"))), [
+          Js.preventDefault("event"),
+          Js.exprStmt(Js.call(Js.ident("open"), [Js.ident("root"), Js.ident("found")])),
+          Js.when(Js.path("shown.length"), [Js.exprStmt(Js.method(Js.index(Js.ident("shown"), nextIdx), "focus", []))])
+        ]),
+      Js.when(Js.and(Js.eq(Js.path("event.key"), Js.str("Enter")), Sh.ge(Js.ident("at"), Js.num(0))), [
+          Js.preventDefault("event"),
+          Js.exprStmt(Js.call(Js.ident("choose"), [Js.ident("root"), Js.ident("found"), Js.index(Js.ident("shown"), Js.ident("at"))]))
+        ])
+    ])
+  let onResize = Js.run("addEventListener", [Js.str("resize"), Js.func([], [
+          Js.exprStmt(Js.method(Js.queryAll(Js.ident("document"), "[data-slot=combobox]"), "forEach", [Js.func(["root"], [Js.varDecl("found", Js.call(Js.ident("parts"), [Js.ident("root")])), Js.when(Js.call(Js.ident("isOpen"), [Js.ident("found")]), [Js.exprStmt(Js.call(Js.ident("place"), [Js.ident("root"), Js.ident("found")]))])])]))
+        ])])
+
+  Sh.renderGuarded("fuiCombobox", [partsFn, isOpenFn, placeFn, openFn, closeFn, filterFn, chooseFn, visibleFn, onInput, onClick, onKeydown, onResize])
+}
+
+/// Draws a code field's value into its cells.
+export fn otp() -> Str {
+  let paintSlot = Js.func(["slot", "index"], [
+      Js.setAt("slot.firstChild.textContent", Js.or(Js.index(Js.path("input.value"), Js.ident("index")), Js.str(""))),
+      Js.run("slot.setAttribute", [Js.str("data-active"), Js.call(Js.ident("String"), [Js.and(Js.ident("focused"), Js.eq(Js.ident("index"), Js.ident("at")))])]),
+      Js.run("slot.toggleAttribute", [Js.str("data-caret"), Js.and(Js.ident("focused"), Js.eq(Js.ident("index"), Js.path("input.value.length")))])
+    ])
+  let paintFn = Js.fnDecl("paint", ["root"], [
+      Js.varDecl("input", Js.query(Js.ident("root"), "input")),
+      Js.varDecl("slots", Js.queryAll(Js.ident("root"), "[data-slot=input-otp-slot]")),
+      Js.varDecl("focused", Js.eq(Js.path("document.activeElement"), Js.ident("input"))),
+      Js.varDecl("at", Js.callAt("Math.min", [Js.path("input.value.length"), Sh.sub(Js.path("slots.length"), Js.num(1))])),
+      Js.run("slots.forEach", [paintSlot])
+    ])
+  let rootedFn = Js.fnDecl("rooted", ["event"], [
+      Sh.ret(Js.ternary(Js.and(Js.path("event.target.matches"), Js.callAt("event.target.matches", [Js.str("[data-slot=input-otp-input]")])), Js.closest(Js.path("event.target"), "[data-slot=input-otp]"), Js.nullExpr()))
+    ])
+  let bindEvent = Js.func(["name"], [
+      Js.run("document.addEventListener", [Js.ident("name"), Js.func(["event"], [
+              Js.varDecl("root", Js.call(Js.ident("rooted"), [Js.ident("event")])),
+              Js.when(Js.notExpr(Js.ident("root")), [Sh.retNone()]),
+              Js.when(Js.eq(Js.ident("name"), Js.str("input")), [Js.setAt("event.target.value", Js.callAt("event.target.value.replace", [Js.regex("[^0-9]", "g"), Js.str("")]))]),
+              Js.when(Js.or(Js.eq(Js.ident("name"), Js.str("click")), Js.eq(Js.ident("name"), Js.str("focusin"))), [Js.run("event.target.setSelectionRange", [Js.path("event.target.value.length"), Js.path("event.target.value.length")])]),
+              Js.exprStmt(Js.call(Js.ident("paint"), [Js.ident("root")]))
+            ])])
+    ])
+  let names = Js.arrayExpr([Js.str("input"), Js.str("focusin"), Js.str("focusout"), Js.str("keyup"), Js.str("click")])
+
+  Sh.renderGuarded("fuiOtp", [
+      paintFn,
+      rootedFn,
+      Js.exprStmt(Js.method(names, "forEach", [bindEvent])),
+      Js.exprStmt(Js.method(Js.queryAll(Js.ident("document"), "[data-slot=input-otp]"), "forEach", [Js.ident("paint")]))
+    ])
+}
+
+/// Moves the line between two panels by pointer or arrow key.
+export fn resizable() -> Str {
+  let alongFn = Js.fnDecl("along", ["group"], [
+      Sh.ret(Js.ternary(Js.eq(Js.callAt("group.getAttribute", [Js.str("data-orientation")]), Js.str("vertical")), Js.str("height"), Js.str("width")))
+    ])
+  let shiftFn = Js.fnDecl("shift", ["handle", "moved"], [
+      Js.varDecl("group", Js.path("handle.parentElement")),
+      Js.varDecl("side", Js.call(Js.ident("along"), [Js.ident("group")])),
+      Js.varDecl("before", Js.path("handle.previousElementSibling")),
+      Js.varDecl("after", Js.path("handle.nextElementSibling")),
+      Js.varDecl("first", Js.index(Js.callAt("before.getBoundingClientRect", []), Js.ident("side"))),
+      Js.varDecl("second", Js.index(Js.callAt("after.getBoundingClientRect", []), Js.ident("side"))),
+      Js.varDecl("whole", Sh.add(Js.ident("first"), Js.ident("second"))),
+      Js.varDecl("smallest", Sh.mul(Js.ident("whole"), Js.ident("SMALLEST"))),
+      Js.varDecl("next", Js.callAt("Math.min", [Sh.sub(Js.ident("whole"), Js.ident("smallest")), Js.callAt("Math.max", [Js.ident("smallest"), Sh.add(Js.ident("first"), Js.ident("moved"))])])),
+      Js.setAt("before.style.flexGrow", Js.ident("next")),
+      Js.setAt("after.style.flexGrow", Sh.sub(Js.ident("whole"), Js.ident("next"))),
+      Js.run("handle.setAttribute", [Js.str("aria-valuenow"), Js.call(Js.ident("String"), [Js.callAt("Math.round", [Sh.div(Sh.mul(Js.ident("next"), Js.num(100)), Js.ident("whole"))])])])
+    ])
+  let moveFn = Js.fnDecl("move", ["change"], [
+      Js.varDecl("now", Js.ternary(Js.ident("vertical"), Js.path("change.clientY"), Js.path("change.clientX"))),
+      Js.exprStmt(Js.call(Js.ident("shift"), [Js.ident("handle"), Sh.mul(Sh.sub(Js.ident("now"), Js.ident("last")), Js.ternary(Js.ident("mirrored"), Js.num(-1), Js.num(1)))])),
+      Js.assign(Js.ident("last"), Js.ident("now"))
+    ])
+  let endFn = Js.fnDecl("end", [], [
+      Js.run("handle.removeEventListener", [Js.str("pointermove"), Js.ident("move")]),
+      Js.run("handle.removeEventListener", [Js.str("pointerup"), Js.ident("end")]),
+      Js.run("handle.removeEventListener", [Js.str("pointercancel"), Js.ident("end")])
+    ])
+  let onPointerDown = Sh.onDoc("pointerdown", [
+      Js.varDecl("handle", Js.closest(Js.path("event.target"), "[data-slot=resizable-handle]")),
+      Js.when(Js.notExpr(Js.ident("handle")), [Sh.retNone()]),
+      Js.preventDefault("event"),
+      Js.varDecl("vertical", Js.eq(Js.call(Js.ident("along"), [Js.path("handle.parentElement")]), Js.str("height"))),
+      Js.varDecl("mirrored", Js.and(Js.notExpr(Js.ident("vertical")), Js.eq(Js.prop(Js.call(Js.ident("getComputedStyle"), [Js.ident("handle")]), "direction"), Js.str("rtl")))),
+      Js.varDecl("last", Js.ternary(Js.ident("vertical"), Js.path("event.clientY"), Js.path("event.clientX"))),
+      Js.run("handle.setPointerCapture", [Js.path("event.pointerId")]),
+      moveFn,
+      endFn,
+      Js.run("handle.addEventListener", [Js.str("pointermove"), Js.ident("move")]),
+      Js.run("handle.addEventListener", [Js.str("pointerup"), Js.ident("end")]),
+      Js.run("handle.addEventListener", [Js.str("pointercancel"), Js.ident("end")])
+    ])
+  let onKeydown = Sh.onDoc("keydown", [
+      Js.when(Js.notExpr(Js.callAt("event.target.matches", [Js.str("[data-slot=resizable-handle]")])), [Sh.retNone()]),
+      Js.varDecl("vertical", Js.eq(Js.call(Js.ident("along"), [Js.path("event.target.parentElement")]), Js.str("height"))),
+      Js.varDecl("STEP", Js.num(16)),
+      Js.varDecl("moves", Js.ternary(Js.ident("vertical"), Js.objLit([("ArrowUp", Js.unary("-", Js.ident("STEP"))), ("ArrowDown", Js.ident("STEP"))]), Js.objLit([("ArrowLeft", Js.unary("-", Js.ident("STEP"))), ("ArrowRight", Js.ident("STEP"))]))),
+      Js.when(Js.notExpr(Js.binOp("in", Js.path("event.key"), Js.ident("moves"))), [Sh.retNone()]),
+      Js.preventDefault("event"),
+      Js.exprStmt(Js.call(Js.ident("shift"), [Js.path("event.target"), Js.index(Js.ident("moves"), Js.path("event.key"))]))
+    ])
+
+  Sh.renderGuarded("fuiResizable", [Js.varDecl("SMALLEST", Js.litFloat(0.1)), alongFn, shiftFn, onPointerDown, onKeydown])
+}
+
+/// Moves a calendar's selection and follows its month and year lists.
+export fn calendar() -> Str {
+  let onChange = Sh.onDoc("change", [
+      Js.when(Js.notExpr(Js.callAt("event.target.matches", [Js.str("[data-slot=calendar-dropdown]")])), [Sh.retNone()]),
+      Js.varDecl("picked", Js.index(Js.path("event.target.selectedOptions"), Js.num(0))),
+      Js.when(Js.ne(Js.path("event.target.value"), Js.str("#")), [Js.run("location.assign", [Js.path("event.target.value")]), Sh.retNone()]),
+      Js.setAt("event.target.nextElementSibling.firstChild.textContent", Js.or(Js.callAt("picked.getAttribute", [Js.str("data-short")]), Js.path("picked.textContent")))
+    ])
+  let onClick = Sh.onDoc("click", [
+      Js.varDecl("day", Js.closest(Js.path("event.target"), "[data-slot=calendar-day]")),
+      Js.when(Js.or(Js.notExpr(Js.ident("day")), Js.ne(Js.callAt("day.getAttribute", [Js.str("href")]), Js.str("#"))), [Sh.retNone()]),
+      Js.preventDefault("event"),
+      Js.exprStmt(Js.method(Js.queryAll(Js.closest(Js.ident("day"), "[data-slot=calendar]"), "[data-selected]"), "forEach", [Js.func(["other"], [Js.run("other.removeAttribute", [Js.str("data-selected")])])])),
+      Js.run("day.setAttribute", [Js.str("data-selected"), Js.str("true")])
+    ])
+
+  Sh.renderGuarded("fuiCalendar", [onChange, onClick])
+}

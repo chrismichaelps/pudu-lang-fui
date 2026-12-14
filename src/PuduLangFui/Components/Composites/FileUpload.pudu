@@ -1,0 +1,55 @@
+/** @Fui.FileUpload.Component — an accessible file dropzone and file list */
+module PuduLangFui.Components.Composites.FileUpload
+
+import Std.Html.Build as H
+import PuduLangFui.Core.Styling as Core
+import PuduLangFui.Domain.Css as Css
+
+/** @Fui.FileUpload.Density — vertical spaciousness of the dropzone */
+export type Density = Compact | Comfortable
+
+/// Density tokens by kind.
+const DENSITIES: Map[Str, Str] = mapOf([("compact", "compact"), ("comfortable", "comfortable")])
+
+/// Root container for a file upload control.
+export fn fileUpload(density: Density) -> H.Node {
+  Core.part("file-upload").data("density", Core.picked(&DENSITIES, density, "comfortable"))
+}
+
+/// Interactive dropzone label bound to its native file input by `id`.
+export fn dropzone(id: Str) -> H.Node { H.tag("label").slot("file-upload-dropzone").at("for", id) }
+
+/// Visually hidden native file input preserving full keyboard access.
+export fn input(id: Str, accept: Str, multiple: Bool) -> H.Node {
+  let base = H.tag("input").slot("file-upload-input").at("type", "file").at("id", id)
+  let withAccept = if accept.isEmpty() { base } else { base.at("accept", accept) }
+
+  withAccept.flagIf(multiple, "multiple")
+}
+
+/// Primary call to action inside the dropzone.
+export fn prompt() -> H.Node { Core.part("file-upload-prompt") }
+
+/// Secondary constraints text such as accepted types and size limits.
+export fn hint() -> H.Node { Core.part("file-upload-hint") }
+
+/// Container listing selected or uploaded files.
+export fn list() -> H.Node { H.tag("ul").slot("file-upload-list") }
+
+/// One file entry inside the list.
+export fn fileItem() -> H.Node { H.tag("li").slot("file-upload-item") }
+
+/// The styles of a file upload control.
+export fn style() -> Css.Block {
+  Css.block("file-upload", [
+      Css.base("display: flex; flex-direction: column; gap: $space-3; inline-size: 100%"),
+      Css.slot("file-upload-dropzone", "position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: $space-1; padding: $space-6 $space-4; background: $card; color: $card-foreground; border: $border-width dashed $border; border-radius: $radius-xl; cursor: pointer; text-align: center"),
+      Css.slotWhen("file-upload-dropzone", ":hover", "border-color: $primary"),
+      Css.when("[data-density=\"compact\"] [data-slot=\"file-upload-dropzone\"]", "padding: $space-3 $space-4"),
+      Css.slot("file-upload-input", "position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%)"),
+      Css.slot("file-upload-prompt", "font-size: $text-sm; font-weight: $weight-medium; color: $foreground"),
+      Css.slot("file-upload-hint", "font-size: $text-xs; color: $muted-foreground"),
+      Css.slot("file-upload-list", "display: flex; flex-direction: column; gap: $space-2; margin: 0; padding: 0; list-style: none"),
+      Css.slot("file-upload-item", "display: flex; align-items: center; justify-content: space-between; gap: $space-2; padding: $space-2 $space-3; background: $muted; color: $foreground; border-radius: $radius-lg; font-size: $text-sm")
+    ])
+}

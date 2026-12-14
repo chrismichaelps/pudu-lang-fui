@@ -1,0 +1,107 @@
+/** @Website.Scripts.Helpers — flat, declarative AST builders over Std.Web.Script */
+module Scripts.Helpers
+
+import Std.Web.Script as Js
+import Std.Web.Script.Tree as T
+
+/// Imports named bindings from a relative ES module path.
+export fn namedImport(from: Str, names: Array[Str]) -> Js.Stmt {
+  let pairs = names.map(|name: Str| (name, name))
+
+  Js.importFrom(T.ImportSpec{from: from, defaultName: None, namespace: None, names: pairs})
+}
+
+/// Exports a `const` binding initialized to `value`.
+export fn expConst(name: Str, value: Js.Expr) -> Js.Stmt { Js.exportDecl(Js.constDecl(name, value)) }
+
+/// Exports a plain function declaration.
+export fn expFn(name: Str, params: Array[Str], body: Array[Js.Stmt]) -> Js.Stmt {
+  Js.exportDecl(Js.fnDecl(name, params, body))
+}
+
+/// Exports an async function declaration.
+export fn expAsyncFn(name: Str, params: Array[Str], body: Array[Js.Stmt]) -> Js.Stmt {
+  Js.exportDecl(Js.asyncFnDecl(name, params, body))
+}
+
+/// Concise single-expression arrow function with identifier parameters.
+export fn arrowExpr(params: Array[Str], value: Js.Expr) -> Js.Expr {
+  Js.arrowOf(params.map(|name: Str| T.Bind(name)), value)
+}
+
+/// Returns `value` from a function.
+export fn ret(value: Js.Expr) -> Js.Stmt { Js.returnStmt(Some(value)) }
+
+/// Bare `return;` statement.
+export fn retNone() -> Js.Stmt { Js.returnStmt(None) }
+
+/// An object literal method member.
+export fn methodMember(name: Str, params: Array[Str], body: Array[Js.Stmt]) -> T.Member {
+  T.MethodIn(T.PlainMethod, name, params.map(|p: Str| T.Bind(p)), body)
+}
+
+/// An object literal key-value field.
+export fn field(name: Str, value: Js.Expr) -> T.Member { T.Field(name, value) }
+
+/// An object literal shorthand property.
+export fn short(name: Str) -> T.Member { T.Shorthand(name) }
+
+/// A destructuring object pattern of shorthand identifiers.
+export fn objPat(names: Array[Str]) -> T.Pattern {
+  T.ObjectPattern(names.map(|name: Str| (name, T.Bind(name))), None)
+}
+
+/// A destructuring array pattern of identifier bindings.
+export fn arrPat(names: Array[Str]) -> T.Pattern { T.ArrayPattern(names.map(|name: Str| T.Bind(name))) }
+
+/// Calls `element(tag)` with no attributes or children.
+export fn el0(tag: Str) -> Js.Expr { Js.call(Js.ident("element"), [Js.str(tag)]) }
+
+/// Calls `element(tag, attrs)` with attributes and no children.
+export fn elAttrs(tag: Str, attrs: Array[(Str, Js.Expr)]) -> Js.Expr {
+  Js.call(Js.ident("element"), [Js.str(tag), Js.objLit(attrs)])
+}
+
+/// Calls `element(tag, attrs, children)`.
+export fn el(tag: Str, attrs: Array[(Str, Js.Expr)], children: Array[Js.Expr]) -> Js.Expr {
+  Js.call(Js.ident("element"), [Js.str(tag), Js.objLit(attrs), Js.arrayExpr(children)])
+}
+
+/// Calls `element(tag, { text })`.
+export fn textEl(tag: Str, text: Str) -> Js.Expr { elAttrs(tag, [("text", Js.str(text))]) }
+
+/// Calls `element("button", { type: "button", class, text, on: { click } })`.
+export fn actionBtn(className: Str, text: Str, onClick: Js.Expr) -> Js.Expr {
+  elAttrs("button", [
+      ("type", Js.str("button")),
+      ("class", Js.str(className)),
+      ("text", Js.str(text)),
+      ("on", Js.objLit([("click", onClick)]))
+    ])
+}
+
+/// Observes `data-theme` attribute changes on `document.documentElement`.
+export fn observeTheme(handler: Js.Expr) -> Js.Stmt {
+  let opts = Js.objLit([("attributes", Js.bool(true)), ("attributeFilter", Js.arrayExpr([Js.str("data-theme")]))])
+  let obs = Js.newExpr("MutationObserver", [handler])
+
+  Js.exprStmt(Js.method(obs, "observe", [Js.path("document.documentElement"), opts]))
+}
+
+/// Addition / string concatenation expression.
+export fn add(left: Js.Expr, right: Js.Expr) -> Js.Expr { Js.binOp("+", left, right) }
+
+/// Subtraction expression.
+export fn sub(left: Js.Expr, right: Js.Expr) -> Js.Expr { Js.binOp("-", left, right) }
+
+/// Multiplication expression.
+export fn mul(left: Js.Expr, right: Js.Expr) -> Js.Expr { Js.binOp("*", left, right) }
+
+/// Division expression.
+export fn div(left: Js.Expr, right: Js.Expr) -> Js.Expr { Js.binOp("/", left, right) }
+
+/// Greater-or-equal comparison.
+export fn ge(left: Js.Expr, right: Js.Expr) -> Js.Expr { Js.binOp(">=", left, right) }
+
+/// Less-or-equal comparison.
+export fn le(left: Js.Expr, right: Js.Expr) -> Js.Expr { Js.binOp("<=", left, right) }

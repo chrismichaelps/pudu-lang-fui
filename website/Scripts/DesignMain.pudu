@@ -1,0 +1,175 @@
+/** @Website.Scripts.DesignMain — builds design/main.js via Std.Web.Script */
+module Scripts.DesignMain
+
+import Std.Web.Script as Js
+import Std.Web.Script.Tree as T
+import Scripts.Helpers as H
+
+/// Helper for a triple of string literals `[a, b, c]`.
+fn triple(a: Str, b: Str, c: Str) -> Js.Expr { Js.arrayExpr([Js.str(a), Js.str(b), Js.str(c)]) }
+
+/// Builds the `SECTIONS` configuration table.
+fn sectionsDecl() -> Js.Stmt {
+  let foundation = Js.arrayExpr([Js.str("Foundation"), Js.arrayExpr([triple("look", "Look", "tiles"), triple("radius", "Corners", "segments")])])
+  let color = Js.arrayExpr([Js.str("Color"), Js.arrayExpr([triple("base", "Neutral", "swatches"), triple("theme", "Accent", "swatches"), triple("chart", "Charts", "swatches")])])
+  let typo = Js.arrayExpr([Js.str("Type"), Js.arrayExpr([triple("heading", "Headings", "select"), triple("font", "Body", "select"), triple("icons", "Icons", "select")])])
+  let menus = Js.arrayExpr([Js.str("Menus"), Js.arrayExpr([triple("menu", "Surface", "segments"), triple("accent", "Highlight", "segments")])])
+
+  Js.constDecl("SECTIONS", Js.arrayExpr([foundation, color, typo, menus]))
+}
+
+/// Builds `currentSiteMode()`.
+fn currentSiteModeFn() -> Js.Stmt {
+  let darkQuery = Js.callAt("matchMedia", [Js.str("(prefers-color-scheme: dark)")])
+  let isExplicit = Js.or(Js.eq(Js.ident("chosen"), Js.str("dark")), Js.eq(Js.ident("chosen"), Js.str("light")))
+
+  Js.fnDecl("currentSiteMode", [], [
+      Js.constDecl("chosen", Js.callAt("document.documentElement.getAttribute", [Js.str("data-theme")])),
+      Js.when(isExplicit, [H.ret(Js.ident("chosen"))]),
+      H.ret(Js.ternary(Js.prop(darkQuery, "matches"), Js.str("dark"), Js.str("light")))
+    ])
+}
+
+/// Builds `refresh`, `change`, and `openCode` inside `start`.
+fn stateHandlers() -> Array[Js.Stmt] {
+  let updateField = H.arrowExpr(["field"], Js.method(Js.index(Js.ident("controls"), Js.ident("field")), "update", [Js.index(Js.ident("options"), Js.ident("field")), Js.index(Js.ident("state"), Js.ident("field"))]))
+  let refresh = Js.fnDecl("refresh", [], [
+      Js.constDecl("options", Js.call(Js.ident("optionsFor"), [Js.ident("data"), Js.ident("state")])),
+      Js.run("FIELDS.forEach", [updateField]),
+      Js.setAt("codeButton.textContent", Js.call(Js.ident("encode"), [Js.ident("state")])),
+      Js.exprStmt(Js.call(Js.ident("applyDesign"), [Js.ident("data"), Js.ident("state"), Js.ident("frame"), Js.ident("mode")]))
+    ])
+  let hasTheme = Js.method(Js.prop(Js.call(Js.ident("optionsFor"), [Js.ident("data"), Js.ident("state")]), "theme"), "some", [H.arrowExpr(["option"], Js.eq(Js.path("option.value"), Js.path("state.theme")))])
+  let hasChart = Js.method(Js.prop(Js.call(Js.ident("optionsFor"), [Js.ident("data"), Js.ident("state")]), "chart"), "some", [H.arrowExpr(["option"], Js.eq(Js.path("option.value"), Js.path("state.chart")))])
+  let change = Js.function("change", [T.Bind("next"), T.WithDefault(T.Bind("remember"), Js.bool(true))], [
+      Js.assign(Js.ident("state"), Js.ident("next")),
+      Js.when(Js.notExpr(hasTheme), [Js.setAt("state.theme", Js.path("state.base"))]),
+      Js.when(Js.notExpr(hasChart), [Js.setAt("state.chart", Js.path("state.base"))]),
+      Js.constDecl("url", Js.newExpr("URL", [Js.path("location.href")])),
+      Js.run("url.searchParams.set", [Js.ident("CODE_PARAMETER"), Js.call(Js.ident("encode"), [Js.ident("state")])]),
+      Js.when(Js.ident("remember"), [Js.run("history.pushState", [Js.nullExpr(), Js.str(""), Js.ident("url")])]),
+      Js.exprStmt(Js.call(Js.ident("refresh"), []))
+    ], T.PlainFn)
+  let openCode = Js.fnDecl("openCode", ["code"], [
+      Js.constDecl("parsed", Js.call(Js.ident("decode"), [Js.ident("code")])),
+      Js.when(Js.or(Js.notExpr(Js.ident("parsed")), Js.notExpr(Js.call(Js.ident("isValid"), [Js.ident("data"), Js.ident("parsed")]))), [H.ret(Js.bool(false))]),
+      Js.exprStmt(Js.call(Js.ident("change"), [Js.ident("parsed")])),
+      H.ret(Js.bool(true))
+    ])
+
+  [refresh, change, openCode]
+}
+
+/// Builds the preview toolbar element expression.
+fn toolbarExpr() -> Js.Expr {
+  let prevBtn = H.el("button", [("type", Js.str("button")), ("class", Js.str("fui-design-tool")), ("aria-label", Js.str("Previous item")), ("on", Js.objLit([("click", H.arrowExpr([], Js.call(Js.ident("step"), [Js.num(-1)])))]))], [Js.call(Js.ident("icon"), [Js.path("data.icons.left")])])
+  let nextBtn = H.el("button", [("type", Js.str("button")), ("class", Js.str("fui-design-tool")), ("aria-label", Js.str("Next item")), ("on", Js.objLit([("click", H.arrowExpr([], Js.call(Js.ident("step"), [Js.num(1)])))]))], [Js.call(Js.ident("icon"), [Js.path("data.icons.right")])])
+  let spacer = H.elAttrs("span", [("class", Js.str("fui-design-spacer"))])
+
+  H.el("nav", [("class", Js.str("fui-design-toolbar")), ("aria-label", Js.str("Preview"))], [prevBtn, Js.path("itemPicker.node"), nextBtn, spacer, Js.ident("modeButton")])
+}
+
+/// Builds the design inspector aside element expression.
+fn inspectorExpr() -> Js.Expr {
+  let surpriseBtn = H.actionBtn("fui-design-tool", "Surprise me", H.arrowExpr([], Js.call(Js.ident("change"), [Js.call(Js.ident("shuffled"), [Js.ident("data")])])))
+  let resetBtn = H.actionBtn("fui-design-tool", "Start over", H.arrowExpr([], Js.call(Js.ident("change"), [Js.call(Js.ident("decode"), [Js.path("data.code")])])))
+  let header = H.el("header", [], [
+      H.el("div", [], [H.textEl("h2", "Your design"), H.textEl("p", "Every change shows at once.")]),
+      H.el("div", [("class", Js.str("fui-design-header-actions"))], [surpriseBtn, resetBtn])
+    ])
+  let controlNode = T.Arrow([H.arrPat(["field"])], T.Concise(Js.prop(Js.index(Js.ident("controls"), Js.ident("field")), "node")), false)
+  let buildSection = T.Arrow([H.arrPat(["heading", "fields"])], T.Concise(H.el("section", [], [H.elAttrs("h3", [("text", Js.ident("heading"))]), Js.spread(Js.callAt("fields.map", [controlNode]))])), false)
+  let sections = H.el("div", [("class", Js.str("fui-design-sections"))], [Js.spread(Js.callAt("SECTIONS.map", [buildSection]))])
+  let pasteBtn = H.actionBtn("fui-design-action", "Paste a code", H.arrowExpr([], Js.callAt("openPreset.open", [])))
+  let useBtn = H.actionBtn("fui-design-action fui-design-action-primary", "Use this design", H.arrowExpr([], Js.callAt("getCode.open", [])))
+  let footer = H.el("footer", [], [
+      H.elAttrs("label", [("class", Js.str("fui-design-code-label")), ("text", Js.str("Design code"))]),
+      Js.ident("codeButton"),
+      H.el("div", [("class", Js.str("fui-design-footer-actions"))], [pasteBtn, useBtn])
+    ])
+
+  H.el("aside", [("class", Js.str("fui-design-inspector")), ("aria-label", Js.str("Design choices"))], [header, sections, footer])
+}
+
+/// Builds control wiring, DOM mounting, and event listeners inside `start`.
+fn uiAndListeners() -> Array[Js.Stmt] {
+  let onPickField = H.arrowExpr(["value"], Js.call(Js.ident("change"), [Js.obj([T.SpreadIn(Js.ident("state")), T.Computed(Js.ident("field"), Js.ident("value"))])]))
+  let wireField = T.Arrow([H.arrPat(["field", "label", "kind"])], T.Braced([
+        Js.assign(Js.index(Js.ident("controls"), Js.ident("field")), Js.call(Js.ident("createControl"), [Js.obj([H.short("label"), H.short("kind"), H.field("icons", Js.path("data.icons")), H.field("onPick", onPickField)])]))
+      ]), false)
+  let wireSections = Js.run("SECTIONS.forEach", [T.Arrow([T.ArrayPattern([T.Hole, T.Bind("fields")])], T.Concise(Js.callAt("fields.forEach", [wireField])), false)])
+  let copyCode = H.arrowExpr(["event"], Js.call(Js.ident("copied"), [Js.path("event.currentTarget"), Js.call(Js.ident("encode"), [Js.ident("state")])]))
+  let toggleMode = Js.arrow([], [
+      Js.assign(Js.ident("mode"), Js.ternary(Js.eq(Js.ident("mode"), Js.str("dark")), Js.str("light"), Js.str("dark"))),
+      Js.exprStmt(Js.call(Js.ident("refresh"), []))
+    ])
+  let showItem = Js.arrow(["next"], [
+      Js.assign(Js.ident("item"), Js.ident("next")),
+      Js.run("itemPicker.update", [Js.ident("itemOptions"), Js.ident("item")]),
+      Js.run("stage.classList.add", [Js.str("is-loading")]),
+      Js.run("frame.removeAttribute", [Js.str("srcdoc")]),
+      Js.setAt("frame.src", Js.call(Js.ident("previewUrl"), [Js.ident("item")]))
+    ])
+  let nextIndex = Js.binOp("%", H.add(H.add(Js.callAt("itemOptions.findIndex", [H.arrowExpr(["option"], Js.eq(Js.path("option.value"), Js.ident("item")))]), Js.ident("by")), Js.ident("count")), Js.ident("count"))
+  let stepFn = Js.arrow(["by"], [
+      Js.constDecl("count", Js.path("itemOptions.length")),
+      Js.exprStmt(Js.call(Js.ident("showItem"), [Js.prop(Js.index(Js.ident("itemOptions"), nextIndex), "value")]))
+    ])
+  let ignoreKey = Js.or(Js.or(Js.or(Js.callAt("event.target.matches", [Js.str("input, textarea, [role=listbox]")]), Js.path("event.metaKey")), Js.path("event.ctrlKey")), Js.path("event.altKey"))
+  let onKeydown = Js.arrow(["event"], [
+      Js.when(ignoreKey, [H.retNone()]),
+      Js.when(Js.eq(Js.path("event.key"), Js.str("r")), [Js.exprStmt(Js.call(Js.ident("change"), [Js.call(Js.ident("shuffled"), [Js.ident("data")])]))]),
+      Js.when(Js.eq(Js.path("event.key"), Js.str("d")), [Js.run("modeButton.click", [])])
+    ])
+
+  [
+    wireSections,
+    Js.constDecl("getCode", Js.call(Js.ident("createGetCode"), [H.arrowExpr([], Js.call(Js.ident("encode"), [Js.ident("state")]))])),
+    Js.constDecl("openPreset", Js.call(Js.ident("createOpenPreset"), [Js.ident("openCode")])),
+    Js.constDecl("codeButton", H.elAttrs("button", [("type", Js.str("button")), ("class", Js.str("fui-design-code")), ("title", Js.str("Copy design code")), ("on", Js.objLit([("click", copyCode)]))])),
+    Js.constDecl("modeButton", H.actionBtn("fui-design-tool", "Light / Dark", toggleMode)),
+    Js.constDecl("itemOptions", Js.method(Js.arrayExpr([Js.ident("HOME_ITEM"), Js.spread(Js.path("data.items"))]), "map", [H.arrowExpr(["name"], Js.objLit([("value", Js.ident("name")), ("label", Js.call(Js.ident("titleOf"), [Js.ident("name")]))]))])),
+    Js.constDecl("showItem", showItem),
+    Js.constDecl("itemPicker", Js.call(Js.ident("createPicker"), [Js.obj([H.field("label", Js.str("Previewed item")), H.field("icons", Js.path("data.icons")), H.field("onPick", Js.ident("showItem"))])])),
+    Js.constDecl("step", stepFn),
+    Js.run("itemPicker.update", [Js.ident("itemOptions"), Js.ident("item")]),
+    Js.constDecl("toolbar", toolbarExpr()),
+    Js.constDecl("inspector", inspectorExpr()),
+    Js.exprStmt(Js.method(Js.query(Js.ident("holder"), ".fui-design-toolbar"), "replaceWith", [Js.ident("toolbar")])),
+    Js.exprStmt(Js.method(Js.query(Js.ident("holder"), ".fui-design-inspector"), "replaceWith", [Js.ident("inspector")])),
+    Js.run("holder.append", [Js.path("getCode.node"), Js.path("openPreset.node")]),
+    Js.run("frame.addEventListener", [Js.str("load"), Js.arrow([], [Js.exprStmt(Js.call(Js.ident("applyDesign"), [Js.ident("data"), Js.ident("state"), Js.ident("frame"), Js.ident("mode")])), Js.run("stage.classList.remove", [Js.str("is-loading")])])]),
+    H.observeTheme(Js.arrow([], [Js.assign(Js.ident("mode"), Js.call(Js.ident("currentSiteMode"), [])), Js.exprStmt(Js.call(Js.ident("refresh"), []))])),
+    Js.run("addEventListener", [Js.str("popstate"), Js.arrow([], [Js.assign(Js.ident("state"), Js.call(Js.ident("initialState"), [Js.ident("data")])), Js.exprStmt(Js.call(Js.ident("refresh"), []))])]),
+    Js.run("document.addEventListener", [Js.str("keydown"), onKeydown]),
+    Js.exprStmt(Js.call(Js.ident("refresh"), []))
+  ]
+}
+
+/// Builds the ES module program for `design/main.js`.
+export fn program() -> Js.Program {
+  let imports = [
+    H.namedImport("./constants.js", ["CODE_PARAMETER", "DATA_ELEMENT", "FIELDS", "HOME_ITEM"]),
+    H.namedImport("./dialogs.js", ["createGetCode", "createOpenPreset"]),
+    H.namedImport("./dom.js", ["copied", "element"]),
+    H.namedImport("./model.js", ["decode", "encode", "initialState", "isValid", "optionsFor", "shuffled", "titleOf"]),
+    H.namedImport("./picker.js", ["createControl", "createPicker", "icon"]),
+    H.namedImport("./preview.js", ["applyDesign", "previewUrl"])
+  ]
+  let startInit = [
+    Js.letDecl("state", Js.call(Js.ident("initialState"), [Js.ident("data")])),
+    Js.letDecl("item", Js.ident("HOME_ITEM")),
+    Js.letDecl("mode", Js.call(Js.ident("currentSiteMode"), [])),
+    Js.constDecl("stage", Js.query(Js.ident("holder"), ".fui-design-stage")),
+    Js.constDecl("frame", Js.query(Js.ident("stage"), "iframe")),
+    Js.constDecl("controls", Js.objLit([]))
+  ]
+  let startFn = Js.fnDecl("start", ["holder", "data"], startInit.concat(stateHandlers()).concat(uiAndListeners()))
+  let dataJson = Js.callAt("JSON.parse", [Js.prop(Js.callAt("document.getElementById", [Js.ident("DATA_ELEMENT")]), "textContent")])
+  let boot = [
+    Js.constDecl("holder", Js.query(Js.ident("document"), ".fui-create")),
+    Js.when(Js.ident("holder"), [Js.exprStmt(Js.call(Js.ident("start"), [Js.ident("holder"), dataJson]))])
+  ]
+
+  Js.moduleProgram(imports.concat([sectionsDecl(), currentSiteModeFn(), startFn]).concat(boot))
+}

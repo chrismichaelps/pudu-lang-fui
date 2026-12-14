@@ -1,0 +1,307 @@
+/** @Fui.Constants.EmulatorAssets — stylesheet for the split-pane player shell and device chassis */
+module PuduLangFui.Constants.EmulatorAssets
+
+import Std.Web.Style.Extended as Ex
+import Std.Web.Style.Property as Prop
+import Std.Web.Style as S
+import Std.Web.Style.Select as Sel
+import PuduLangFui.Constants.EmulatorChassisStyles as Chassis
+import PuduLangFui.Constants.StyleHelpers as Sh
+
+/// Shorthand for `[data-fui-emulator]`.
+fn emu() -> S.Selector { Sel.attr("data-fui-emulator") }
+
+/// Base resets and player root color/syntax tokens for light, dark, and Android modes.
+fn rootAndTokens() -> Array[S.Statement] {
+  let dark = Sh.compound([emu(), Sel.attrIs("data-theme", "dark")])
+  let android = Sh.compound([emu(), Sel.attrIs("data-platform", "android")])
+  let androidDark = Sh.compound([android, Sel.attrIs("data-theme", "dark")])
+  let lightColors = Sh.colorTokens([
+      ("bg", S.oklch(1.0, 0.0, 0.0)), ("bg-subtle", S.oklch(0.985, 0.0, 0.0)), ("bg-muted", S.oklch(0.97, 0.0, 0.0)),
+      ("text", S.oklch(0.145, 0.0, 0.0)), ("text-muted", S.oklch(0.556, 0.0, 0.0)), ("border", S.oklch(0.922, 0.0, 0.0)),
+      ("border-strong", S.oklch(0.87, 0.0, 0.0)), ("ring", S.oklch(0.708, 0.0, 0.0)), ("danger", S.oklch(0.577, 0.245, 27.325)),
+      ("screen", S.oklch(0.97, 0.0, 0.0)), ("ink-on-screen", S.oklch(0.145, 0.0, 0.0)),
+      ("tok-kw", S.hex("#7c3aed")), ("tok-ty", S.hex("#0369a1")), ("tok-fn", S.hex("#1d4ed8")), ("tok-str", S.hex("#0f766e")),
+      ("tok-num", S.hex("#b45309")), ("tok-cm", S.hex("#7a8299")), ("tok-op", S.hex("#56607a")), ("tok-lit", S.hex("#b45309")),
+      ("tok-lbl", S.hex("#9d174d"))
+    ])
+  let darkColors = Sh.colorTokens([
+      ("bg", S.oklch(0.145, 0.0, 0.0)), ("bg-subtle", S.oklch(0.178, 0.0, 0.0)), ("bg-muted", S.oklch(0.269, 0.0, 0.0)),
+      ("text", S.oklch(0.985, 0.0, 0.0)), ("text-muted", S.oklch(0.708, 0.0, 0.0)), ("border", S.oklch(0.275, 0.0, 0.0)),
+      ("border-strong", S.oklch(0.34, 0.0, 0.0)), ("ring", S.oklch(0.556, 0.0, 0.0)), ("danger", S.oklch(0.704, 0.191, 22.216)),
+      ("screen", S.oklch(0.145, 0.0, 0.0)), ("ink-on-screen", S.oklch(0.985, 0.0, 0.0)),
+      ("tok-kw", S.hex("#c4b5fd")), ("tok-ty", S.hex("#7dd3fc")), ("tok-fn", S.hex("#93c5fd")), ("tok-str", S.hex("#5eead4")),
+      ("tok-num", S.hex("#fbbf24")), ("tok-cm", S.hex("#8b93a7")), ("tok-op", S.hex("#a3acc0")), ("tok-lit", S.hex("#fbbf24")),
+      ("tok-lbl", S.hex("#f9a8d4"))
+    ])
+  let fonts = Sh.customProps([
+      ("font", "ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif"),
+      ("mono", "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace")
+    ])
+
+  Sh.rules([
+      (Sh.selList([Sel.sel("*"), Sel.sel("*::before"), Sel.sel("*::after")]), [Ex.boxSizingBorderBox()]),
+      (Sh.selList([Sel.el("html"), Sel.el("body")]), [
+          Prop.length(Prop.Margin, S.zero()), S.padding(S.zero()), Prop.length(Prop.Height, S.pct(100.0)),
+          S.background(S.transparent())
+        ]),
+      (emu(), lightColors.concat(fonts).concat([
+            Prop.length(Prop.Height, S.pct(100.0)), Prop.token(Prop.FontFamily, "font"), S.color(S.tokenRef("text")),
+            S.decl("-webkit-font-smoothing", "antialiased"), S.colorScheme(S.SchemeLight)
+          ])),
+      (dark, darkColors.concat([S.colorScheme(S.SchemeDark)])),
+      (android, [S.token("screen", S.oklch(1.0, 0.0, 0.0))]),
+      (androidDark, [S.token("screen", S.oklch(0.145, 0.0, 0.0))]),
+      (Sel.descendant(emu(), Sel.el("button")), [S.fontFamily("inherit"), Prop.set(Prop.Color, "inherit")]),
+      (Sel.descendant(emu(), Sel.el("svg")), [S.displayMode(S.Block), Prop.set(Prop.Flex, "none")])
+    ])
+}
+
+/// Player header, split pane, code editor, syntax tokens, error banner, and console drawer.
+fn editorAndConsole() -> Array[S.Statement] {
+  let desc = Sel.attr("data-fui-player-desc")
+  let tab = Sel.attr("data-fui-file-tab")
+  let highlight = Sel.attr("data-fui-code-highlight")
+  let editor = Sel.attr("data-fui-editor")
+  let errBanner = Sel.attr("data-fui-error-banner")
+  let console = Sel.attr("data-fui-console")
+  let consoleHead = Sel.attr("data-fui-console-head")
+  let logRow = Sel.attr("data-fui-log-row")
+
+  Sh.rules([
+      (Sel.attr("data-fui-player"), [
+          S.displayMode(S.Flex), S.flexDirection(S.Column), Prop.length(Prop.Height, S.pct(100.0)),
+          Prop.length(Prop.MinHeight, S.px(560)), S.background(S.tokenRef("bg")), S.border(S.px(1), S.tokenRef("border")),
+          S.borderRadius(S.px(14)), S.overflow(S.OverflowHidden)
+        ]),
+      (Sel.attr("data-fui-player-header"), [
+          S.displayMode(S.Flex), S.alignItems(S.AlignCenter), S.justifyContent(S.SpaceBetween), S.gap(S.px(16)),
+          Prop.length(Prop.Height, S.px(52)), Prop.set(Prop.Flex, "none"), S.paddingInline(S.px(16)),
+          S.borderBlockEnd(S.px(1), S.tokenRef("border"))
+        ]),
+      (Sel.attr("data-fui-player-meta"), [
+          S.displayMode(S.Flex), S.alignItems(S.AlignCenter), S.gap(S.px(10)), Prop.length(Prop.MinWidth, S.zero())
+        ]),
+      (Sel.attr("data-fui-player-title"), [
+          S.fontSize(S.px(14)), S.fontWeight(600), Ex.letterSpacing(S.em(-0.01)), Ex.whiteSpace(Ex.WsNoWrap)
+        ]),
+      (desc, [
+          S.fontSize(S.px(13)), S.color(S.tokenRef("text-muted")), Ex.whiteSpace(Ex.WsNoWrap),
+          S.overflow(S.OverflowHidden), Prop.set(Prop.TextOverflow, "ellipsis"), Prop.length(Prop.MinWidth, S.zero())
+        ]),
+      (Sel.pseudo(desc, "::before"), [
+          Prop.set(Prop.Content, "''"), S.displayMode(S.InlineBlock), S.inlineSize(S.px(1)), S.blockSize(S.px(12)),
+          Prop.set(Prop.MarginInline, "2px 10px"), Prop.length(Prop.VerticalAlign, S.px(-1)), S.background(S.tokenRef("border-strong"))
+        ]),
+      (Sel.attr("data-fui-player-split"), [
+          S.displayMode(S.Grid), S.gridTemplateColumns("minmax(0,1fr) minmax(300px,380px)"),
+          Prop.set(Prop.Flex, "1"), Prop.length(Prop.MinHeight, S.zero())
+        ]),
+      (Sel.attr("data-fui-code-pane"), [
+          S.displayMode(S.Flex), S.flexDirection(S.Column), Prop.length(Prop.MinWidth, S.zero()),
+          Prop.length(Prop.MinHeight, S.zero()), S.background(S.tokenRef("bg"))
+        ]),
+      (Sel.attr("data-fui-file-tabs"), [
+          S.displayMode(S.Flex), Prop.set(Prop.AlignItems, "flex-end"), S.gap(S.px(2)), Prop.length(Prop.Height, S.px(36)),
+          Prop.set(Prop.Flex, "none"), S.paddingInline(S.px(12)), S.borderBlockEnd(S.px(1), S.tokenRef("border")),
+          S.background(S.tokenRef("bg-subtle"))
+        ]),
+      (tab, [
+          S.displayMode(S.InlineFlex), S.alignItems(S.AlignCenter), S.gap(S.px(7)), Prop.length(Prop.Height, S.px(30)),
+          S.paddingInline(S.px(12)), S.border(S.px(1), S.tokenRef("border")), Prop.set(Prop.BorderBlockEnd, "none"),
+          Prop.set(Prop.BorderRadius, "8px 8px 0 0"), S.background(S.tokenRef("bg")), Prop.token(Prop.FontFamily, "mono"),
+          S.fontSize(S.px(12)), S.color(S.tokenRef("text")), Prop.length(Prop.MarginBlockEnd, S.px(-1))
+        ]),
+      (Sel.pseudo(tab, "::before"), [
+          Prop.set(Prop.Content, "''"), S.inlineSize(S.px(7)), S.blockSize(S.px(7)), S.borderRadius(S.px(2)),
+          S.background(S.tokenRef("text")), Ex.opacity(0.75)
+        ]),
+      (Sel.attr("data-fui-editor-wrap"), [
+          Ex.position(Ex.PosRelative), Prop.set(Prop.Flex, "1"), S.displayMode(S.Flex),
+          Prop.length(Prop.MinHeight, S.zero()), S.overflow(S.OverflowHidden)
+        ]),
+      (Sel.attr("data-fui-gutter"), [
+          Prop.length(Prop.Width, S.px(44)), Prop.set(Prop.Flex, "none"), S.paddingBlock(S.px(16)),
+          Prop.length(Prop.PaddingInlineEnd, S.px(12)), Ex.textAlign(Ex.TextEnd), Prop.token(Prop.FontFamily, "mono"),
+          S.fontSize(Sh.pxF(12.5)), S.lineHeight(1.75), S.color(S.tokenRef("text-muted")), Ex.opacity(0.5),
+          Ex.userSelect("none"), S.overflow(S.OverflowHidden), Ex.whiteSpace(Ex.WsPre)
+        ]),
+      (Sel.attr("data-fui-editor-stack"), [
+          Ex.position(Ex.PosRelative), Prop.set(Prop.Flex, "1"), Prop.length(Prop.MinWidth, S.zero()), S.overflow(S.OverflowHidden)
+        ]),
+      (Sh.selList([highlight, editor]), [
+          Ex.position(Ex.PosAbsolute), Ex.inset(S.zero()), Prop.length(Prop.Margin, S.zero()), S.paddingBlock(S.px(16)),
+          Prop.set(Prop.PaddingInline, "6px 20px"), Prop.token(Prop.FontFamily, "mono"), S.fontSize(Sh.pxF(12.5)),
+          S.lineHeight(1.75), Prop.set(Prop.TabSize, "2"), Ex.whiteSpace(Ex.WsPre), S.overflow(S.OverflowAuto),
+          Prop.set(Prop.Border, "none"), Prop.set(Prop.Outline, "none"), Prop.length(Prop.Width, S.pct(100.0)),
+          Prop.length(Prop.Height, S.pct(100.0)), Prop.set(Prop.FontVariantLigatures, "none")
+        ]),
+      (highlight, [Ex.pointerEvents("none"), S.color(S.tokenRef("text")), S.background(S.transparent())]),
+      (editor, [
+          S.background(S.transparent()), S.color(S.transparent()), Prop.token(Prop.CaretColor, "text"),
+          Prop.set(Prop.Resize, "none"), Ex.zIndex(1)
+        ]),
+      (Sel.pseudo(editor, "::selection"), [S.background(Ex.colorMixOklab(S.tokenRef("text"), 14, S.transparent()))]),
+      (Sel.cls("tok-keyword"), [S.color(S.tokenRef("tok-kw")), S.fontWeight(600)]),
+      (Sel.cls("tok-type"), [S.color(S.tokenRef("tok-ty"))]),
+      (Sel.cls("tok-function"), [S.color(S.tokenRef("tok-fn"))]),
+      (Sh.selList([Sel.cls("tok-string"), Sel.cls("tok-escape")]), [S.color(S.tokenRef("tok-str"))]),
+      (Sel.cls("tok-number"), [S.color(S.tokenRef("tok-num"))]),
+      (Sh.selList([Sel.cls("tok-comment"), Sel.cls("tok-doc")]), [S.color(S.tokenRef("tok-cm")), Prop.set(Prop.FontStyle, "italic")]),
+      (Sel.cls("tok-operator"), [S.color(S.tokenRef("tok-op"))]),
+      (Sh.selList([Sel.cls("tok-literal"), Sel.cls("tok-constant")]), [S.color(S.tokenRef("tok-lit"))]),
+      (Sh.selList([Sel.cls("tok-label"), Sel.cls("tok-interpolation")]), [S.color(S.tokenRef("tok-lbl"))]),
+      (errBanner, [
+          S.displayMode(S.DisplayNone), S.alignItems(S.AlignCenter), S.gap(S.px(8)), Prop.set(Prop.Padding, "9px 16px"),
+          Prop.set(Prop.Flex, "none"), Prop.set(Prop.BorderBlockStart, "1px solid color-mix(in oklab,var(--danger) 30%,var(--border))"),
+          S.background(Ex.colorMixOklab(S.tokenRef("danger"), 7, S.tokenRef("bg"))), S.color(S.tokenRef("danger")),
+          Prop.token(Prop.FontFamily, "mono"), S.fontSize(Sh.pxF(11.5))
+        ]),
+      (Sh.compound([errBanner, Sel.attrIs("data-visible", "true")]), [S.displayMode(S.Flex)]),
+      (console, [
+          Prop.set(Prop.Flex, "none"), S.displayMode(S.Flex), S.flexDirection(S.Column), S.blockSize(S.px(176)),
+          Prop.set(Prop.BorderBlockStart, "1px solid var(--border)"), S.background(S.tokenRef("bg-subtle")),
+          S.transition("block-size .2s")
+        ]),
+      (Sh.compound([console, Sel.attrIs("data-collapsed", "true")]), [
+          S.blockSize(S.zero()), Prop.length(Prop.BorderBlockStartWidth, S.zero()), S.overflow(S.OverflowHidden)
+        ]),
+      (consoleHead, [
+          S.displayMode(S.Flex), S.alignItems(S.AlignCenter), S.justifyContent(S.SpaceBetween), Prop.length(Prop.Height, S.px(32)),
+          Prop.set(Prop.Flex, "none"), S.paddingInline(S.px(16)), S.fontSize(S.px(11)), S.fontWeight(600),
+          Ex.letterSpacing(S.em(0.06)), Prop.set(Prop.TextTransform, "uppercase"), S.color(S.tokenRef("text-muted"))
+        ]),
+      (Sel.descendant(consoleHead, Sel.el("button")), [
+          Prop.set(Prop.Appearance, "none"), Prop.set(Prop.Border, "0"), S.background(S.transparent()),
+          Prop.set(Prop.Padding, "2px 6px"), S.borderRadius(S.px(5)), S.fontSize(Sh.pxF(11.5)), S.fontWeight(500),
+          Ex.letterSpacing(S.zero()), Prop.set(Prop.TextTransform, "none"), S.color(S.tokenRef("text-muted")), S.cursor("pointer")
+        ]),
+      (Sel.pseudo(Sel.descendant(consoleHead, Sel.el("button")), ":hover"), [
+          S.background(S.tokenRef("bg-muted")), S.color(S.tokenRef("text"))
+        ]),
+      (Sel.attr("data-fui-console-list"), [
+          Prop.set(Prop.Flex, "1"), S.overflow(S.OverflowAuto), Prop.length(Prop.PaddingBlockEnd, S.px(8)),
+          Prop.token(Prop.FontFamily, "mono"), S.fontSize(Sh.pxF(11.5))
+        ]),
+      (logRow, [
+          S.displayMode(S.Grid), S.gridTemplateColumns("auto auto 1fr"), S.gap(S.px(12)),
+          Prop.set(Prop.Padding, "3px 16px"), S.color(S.tokenRef("text-muted"))
+        ]),
+      (Sel.pseudo(logRow, ":hover"), [S.background(S.tokenRef("bg-muted"))]),
+      (Sel.attr("data-fui-log-kind"), [S.color(S.tokenRef("text")), S.fontWeight(600)]),
+      (Sel.attr("data-fui-log-msg"), [Ex.overflowWrap(Ex.Anywhere)])
+    ])
+}
+
+/// Stage backdrop, footer controls, platform switcher, standalone wrapper, and responsive rules.
+fn stageAndFooter() -> Array[S.Statement] {
+  let toolBtn = Sel.attr("data-fui-tool-btn")
+  let themeBtn = Sel.attr("data-fui-theme-btn")
+  let emuBar = Sel.attr("data-fui-emu-bar")
+  let emuBarBtn = Sel.descendant(emuBar, Sel.el("button"))
+  let dark = Sh.compound([emu(), Sel.attrIs("data-theme", "dark")])
+  let dotBg = "radial-gradient(circle at 1px 1px,color-mix(in oklab,var(--text) 9%,transparent) 1px,transparent 0) 0 0/18px 18px,var(--bg-subtle)"
+
+  Sh.rules([
+      (Sel.attr("data-fui-stage"), [
+          Ex.position(Ex.PosRelative), S.displayMode(S.Grid), Prop.set(Prop.GridTemplate, "minmax(0,1fr)/minmax(0,1fr)"),
+          S.placeItems(S.AlignCenter), Prop.length(Prop.MinWidth, S.zero()), Prop.length(Prop.MinHeight, S.zero()),
+          S.overflow(S.OverflowHidden), S.padding(S.px(20)), Prop.set(Prop.BorderInlineStart, "1px solid var(--border)"),
+          Prop.set(Prop.Background, dotBg)
+        ]),
+      (Sel.attr("data-fui-player-footer"), [
+          S.displayMode(S.Flex), S.alignItems(S.AlignCenter), S.justifyContent(S.SpaceBetween), S.gap(S.px(12)),
+          Prop.length(Prop.Height, S.px(48)), Prop.set(Prop.Flex, "none"), S.paddingInline(S.px(12)),
+          Prop.set(Prop.BorderBlockStart, "1px solid var(--border)")
+        ]),
+      (Sel.attr("data-fui-footer-left"), [
+          S.displayMode(S.Flex), S.alignItems(S.AlignCenter), S.gap(S.px(8)),
+          Prop.length(Prop.MinWidth, S.zero()), Prop.set(Prop.Flex, "1")
+        ]),
+      (Sel.attr("data-fui-footer-right"), [
+          S.displayMode(S.Flex), S.alignItems(S.AlignCenter), S.gap(S.px(8)), Prop.set(Prop.Flex, "none")
+        ]),
+      (toolBtn, [
+          Prop.set(Prop.Appearance, "none"), S.displayMode(S.InlineFlex), S.alignItems(S.AlignCenter), S.gap(S.px(6)),
+          S.blockSize(S.px(26)), S.paddingInline(S.px(9)), S.border(S.px(1), S.tokenRef("border")), S.borderRadius(S.px(7)),
+          S.background(S.tokenRef("bg")), S.fontSize(S.px(12)), S.fontWeight(500), S.cursor("pointer"),
+          Ex.whiteSpace(Ex.WsNoWrap), S.transition("background-color .15s,border-color .15s")
+        ]),
+      (Sel.pseudo(toolBtn, ":hover"), [S.background(S.tokenRef("bg-muted"))]),
+      (Sh.compound([toolBtn, Sel.attrIs("aria-expanded", "true")]), [
+          S.background(S.tokenRef("bg-muted")), Prop.color(Prop.BorderColor, S.tokenRef("border-strong"))
+        ]),
+      (Sel.attr("data-fui-console-count"), [
+          S.minInlineSize(S.px(18)), S.paddingInline(S.px(5)), S.borderRadius(S.px(999)), S.background(S.tokenRef("bg-muted")),
+          Prop.token(Prop.FontFamily, "mono"), S.fontSize(Sh.pxF(10.5)), Prop.length(Prop.LineHeight, S.px(16)),
+          Ex.textAlign(Ex.TextCenter)
+        ]),
+      (Sel.attr("data-fui-emu-log"), [
+          Prop.length(Prop.MinWidth, S.zero()), Prop.token(Prop.FontFamily, "mono"), S.fontSize(Sh.pxF(11.5)),
+          S.color(S.tokenRef("text-muted")), S.overflow(S.OverflowHidden), Prop.set(Prop.TextOverflow, "ellipsis"),
+          Ex.whiteSpace(Ex.WsNoWrap)
+        ]),
+      (themeBtn, [
+          Prop.set(Prop.Appearance, "none"), S.displayMode(S.Grid), S.placeItems(S.AlignCenter), S.inlineSize(S.px(30)),
+          S.blockSize(S.px(30)), S.border(S.px(1), S.tokenRef("border")), S.borderRadius(S.px(8)),
+          S.background(S.tokenRef("bg")), S.cursor("pointer"), S.color(S.tokenRef("text-muted")),
+          S.transition("color .15s,background-color .15s")
+        ]),
+      (Sel.pseudo(themeBtn, ":hover"), [S.color(S.tokenRef("text")), S.background(S.tokenRef("bg-muted"))]),
+      (Sel.descendant(themeBtn, Sel.attrIs("data-icon", "moon")), [S.displayMode(S.DisplayNone)]),
+      (Sel.descendant(Sel.descendant(dark, themeBtn), Sel.attrIs("data-icon", "sun")), [S.displayMode(S.DisplayNone)]),
+      (Sel.descendant(Sel.descendant(dark, themeBtn), Sel.attrIs("data-icon", "moon")), [S.displayMode(S.Block)]),
+      (emuBar, [
+          Sh.customProp("i", "0"), Ex.position(Ex.PosRelative), S.displayMode(S.Grid),
+          S.gridTemplateColumns("repeat(3,minmax(0,1fr))"), S.padding(S.px(3)), S.borderRadius(S.px(10)),
+          S.background(S.tokenRef("bg-muted")), Ex.boxShadow("inset 0 0 0 1px var(--border)")
+        ]),
+      (Sel.attr("data-fui-emu-thumb"), [
+          Ex.position(Ex.PosAbsolute), Prop.length(Prop.InsetBlock, S.px(3)), Ex.insetInlineStart(S.px(3)),
+          S.inlineSize(S.rawLen("calc((100% - 6px) / 3)")), S.borderRadius(S.px(7)), S.background(S.tokenRef("bg")),
+          Ex.boxShadow("0 1px 2px oklch(0 0 0 / .08),0 0 0 1px var(--border)"),
+          Ex.transform("translateX(calc(var(--i) * 100%))"), S.transition("transform .28s cubic-bezier(.3,1.2,.5,1)")
+        ]),
+      (emuBarBtn, [
+          Prop.set(Prop.Appearance, "none"), Ex.position(Ex.PosRelative), Ex.zIndex(1), S.displayMode(S.InlineFlex),
+          S.alignItems(S.AlignCenter), S.justifyContent(S.JustifyCenter), S.gap(S.px(6)), S.blockSize(S.px(26)),
+          S.paddingInline(S.px(11)), Prop.set(Prop.Border, "0"), S.background(S.transparent()), S.fontSize(S.px(12)),
+          S.fontWeight(500), S.color(S.tokenRef("text-muted")), S.cursor("pointer"), S.transition("color .15s")
+        ]),
+      (Sh.selList([Sel.pseudo(emuBarBtn, ":hover"), Sh.compound([emuBarBtn, Sel.attrIs("data-active", "true")])]), [
+          S.color(S.tokenRef("text"))
+        ]),
+      (Sh.selList([Sel.focusVisible(emuBarBtn), Sel.focusVisible(themeBtn), Sel.focusVisible(toolBtn)]), [
+          Ex.outline(S.px(2), S.tokenRef("ring")), Ex.outlineOffset(S.px(2))
+        ]),
+      (Sel.attr("data-fui-standalone"), [
+          S.displayMode(S.Flex), S.flexDirection(S.Column), Prop.length(Prop.Height, S.pct(100.0)),
+          Prop.length(Prop.MinHeight, S.px(680)), S.background(S.tokenRef("bg"))
+        ]),
+      (Sel.descendant(Sel.attr("data-fui-standalone"), Sel.attr("data-fui-stage")), [
+          Prop.set(Prop.Flex, "1"), Prop.set(Prop.BorderInlineStart, "0")
+        ])
+    ]).concat([
+      S.media("max-width:640px", [
+          S.rule(Sel.attr("data-fui-player-split"), [
+              S.gridTemplateColumns("1fr"), S.gridTemplateRows("minmax(180px,38%) 1fr")
+            ]),
+          S.rule(Sel.attr("data-fui-stage"), [
+              Prop.set(Prop.BorderInlineStart, "0"), Prop.set(Prop.BorderBlockStart, "1px solid var(--border)")
+            ]),
+          S.rule(Sh.selList([Sel.attr("data-fui-player-desc"), Sel.attr("data-fui-emu-log")]), [S.displayMode(S.DisplayNone)]),
+          S.rule(Sel.descendant(emuBarBtn, Sel.el("span")), [S.displayMode(S.DisplayNone)])
+        ]),
+      S.rule(Sel.descendant(Sh.compound([emu(), Sel.attrIs("data-embedded", "true")]), Sel.attr("data-fui-player")), [
+          Prop.set(Prop.Border, "0"), S.borderRadius(S.zero())
+        ])
+    ])
+}
+
+/// Builds the full player stylesheet.
+fn playerSheet() -> S.Sheet {
+  S.sheet(rootAndTokens().concat(editorAndConsole()).concat(stageAndFooter()).concat(Chassis.statements()))
+}
+
+/// Player chrome, editor, console, and iOS, Android, and Web device frames, drawn in the documentation site's neutral tokens.
+export const PLAYER_STYLES: Str = S.render(&playerSheet())

@@ -1,0 +1,197 @@
+/** @Website.Scripts.Site — builds website/template/public/main.js via Std.Web.Script */
+module Scripts.Site
+
+import Std.Web.Script as Js
+import Scripts.Helpers as H
+
+/// Builds `currentMode`, `fitCanvas`, and `fit` preview-sizing functions.
+fn previewFns() -> Array[Js.Stmt] {
+  let darkQuery = Js.callAt("matchMedia", [Js.str("(prefers-color-scheme: dark)")])
+  let currentMode = Js.fnDecl("currentMode", [], [
+      Js.varDecl("chosen", Js.callAt("document.documentElement.getAttribute", [Js.str("data-theme")])),
+      Js.when(Js.or(Js.eq(Js.ident("chosen"), Js.str("dark")), Js.eq(Js.ident("chosen"), Js.str("light"))), [H.ret(Js.ident("chosen"))]),
+      H.ret(Js.ternary(Js.prop(darkQuery, "matches"), Js.str("dark"), Js.str("light")))
+    ])
+  let fitCanvas = Js.fnDecl("fitCanvas", ["frame", "holder"], [
+      Js.varDecl("width", Js.call(Js.ident("Number"), [Js.callAt("holder.getAttribute", [Js.str("data-canvas")])])),
+      Js.varDecl("scale", Js.callAt("Math.min", [Js.num(1), H.div(Js.path("holder.clientWidth"), Js.ident("width"))])),
+      Js.run("holder.classList.add", [Js.str("is-canvas")]),
+      Js.setAt("frame.style.width", H.add(Js.ident("width"), Js.str("px"))),
+      Js.setAt("frame.style.height", H.add(Js.ident("CANVAS_HEIGHT"), Js.str("px"))),
+      Js.setAt("frame.style.transform", H.add(H.add(Js.str("scale("), Js.ident("scale")), Js.str(")"))),
+      Js.setAt("holder.style.height", H.add(Js.callAt("Math.round", [H.mul(Js.ident("CANVAS_HEIGHT"), Js.ident("scale"))]), Js.str("px")))
+    ])
+  let fitHome = Js.when(Js.callAt("holder.classList.contains", [Js.str("fui-home")]), [
+      Js.setAt("frame.style.height", Js.str("0")),
+      Js.varDecl("full", Js.path("page.documentElement.scrollHeight")),
+      Js.varDecl("shown", Js.callAt("Math.round", [H.mul(Js.ident("full"), Js.ident("HOME_SHOWN"))])),
+      Js.setAt("frame.style.height", H.add(Js.ident("full"), Js.str("px"))),
+      Js.setAt("holder.style.height", H.add(Js.ternary(Js.lt(Js.ident("innerWidth"), Js.ident("PHONE_WIDTH")), Js.callAt("Math.min", [Js.ident("shown"), Js.ident("HOME_PHONE_LIMIT")]), Js.ident("shown")), Js.str("px"))),
+      H.retNone()
+    ])
+  let fit = Js.fnDecl("fit", ["frame"], [
+      Js.varDecl("page", Js.path("frame.contentDocument")),
+      Js.when(Js.notExpr(Js.ident("page")), [H.retNone()]),
+      Js.varDecl("holder", Js.path("frame.parentElement")),
+      Js.run("page.documentElement.setAttribute", [Js.str("data-mode"), Js.call(Js.ident("currentMode"), [])]),
+      Js.when(Js.and(Js.callAt("holder.hasAttribute", [Js.str("data-canvas")]), H.ge(Js.path("holder.clientWidth"), Js.ident("CANVAS_SMALLEST"))), [
+          Js.exprStmt(Js.call(Js.ident("fitCanvas"), [Js.ident("frame"), Js.ident("holder")])),
+          H.retNone()
+        ]),
+      Js.run("holder.classList.remove", [Js.str("is-canvas")]),
+      Js.setAt("frame.style.width", Js.str("")),
+      Js.setAt("frame.style.transform", Js.str("")),
+      fitHome,
+      Js.setAt("frame.style.height", Js.str("")),
+      Js.setAt("holder.style.height", H.add(Js.path("page.documentElement.scrollHeight"), Js.str("px")))
+    ])
+
+  [
+    Js.varDecl("HOME_SHOWN", Js.litFloat(0.9)),
+    Js.varDecl("HOME_PHONE_LIMIT", Js.num(1800)),
+    Js.varDecl("PHONE_WIDTH", Js.num(768)),
+    currentMode,
+    Js.varDecl("CANVAS_SMALLEST", Js.num(560)),
+    Js.varDecl("CANVAS_HEIGHT", Js.num(640)),
+    fitCanvas,
+    fit
+  ]
+}
+
+/// Builds frame observers, TOC accordion toggles, phone menus, and create-page loader.
+fn wiringStmts() -> Array[Js.Stmt] {
+  let frameSelector = ".fui-preview iframe:not([data-player]), .fui-home iframe"
+  let onFrame = Js.func(["frame"], [
+      Js.run("frame.addEventListener", [
+          Js.str("load"),
+          Js.func([], [
+              Js.exprStmt(Js.call(Js.ident("fit"), [Js.ident("frame")])),
+              Js.run("setTimeout", [Js.func([], [Js.exprStmt(Js.call(Js.ident("fit"), [Js.ident("frame")]))]), Js.num(300)])
+            ])
+        ]),
+      Js.when(Js.and(Js.path("frame.contentDocument"), Js.eq(Js.path("frame.contentDocument.readyState"), Js.str("complete"))), [
+          Js.exprStmt(Js.call(Js.ident("fit"), [Js.ident("frame")]))
+        ])
+    ])
+  let onToc = Js.func(["link"], [
+      Js.run("link.setAttribute", [Js.str("aria-expanded"), Js.call(Js.ident("String"), [Js.callAt("link.parentElement.classList.contains", [Js.str("expanded")])])]),
+      Js.run("link.addEventListener", [
+          Js.str("click"),
+          Js.func(["event"], [
+              Js.preventDefault("event"),
+              Js.run("link.setAttribute", [Js.str("aria-expanded"), Js.call(Js.ident("String"), [Js.callAt("link.parentElement.classList.toggle", [Js.str("expanded")])])])
+            ])
+        ])
+    ])
+  let observer = H.observeTheme(Js.func([], [Js.exprStmt(Js.method(Js.queryAll(Js.ident("document"), frameSelector), "forEach", [Js.ident("fit")]))]))
+  let onResize = Js.run("addEventListener", [
+      Js.str("resize"),
+      Js.func([], [Js.exprStmt(Js.method(Js.queryAll(Js.ident("document"), ".fui-home iframe, .fui-preview[data-canvas] iframe"), "forEach", [Js.ident("fit")]))])
+    ])
+  let panels = Js.varDecl("PANELS", Js.arrayExpr([
+        Js.arrayExpr([Js.str(".menu-toggle"), Js.str("#sidebar")]),
+        Js.arrayExpr([Js.str(".nav-toggle"), Js.str("#navbar")])
+      ]))
+  let closePanel = Js.fnDecl("closePanel", ["pair"], [
+      Js.varDecl("toggle", Js.callAt("document.querySelector", [Js.index(Js.ident("pair"), Js.num(0))])),
+      Js.varDecl("panel", Js.callAt("document.querySelector", [Js.index(Js.ident("pair"), Js.num(1))])),
+      Js.when(Js.or(Js.or(Js.notExpr(Js.ident("toggle")), Js.notExpr(Js.ident("panel"))), Js.notExpr(Js.callAt("panel.classList.contains", [Js.str("open")]))), [H.retNone()]),
+      Js.run("panel.classList.remove", [Js.str("open")]),
+      Js.run("toggle.setAttribute", [Js.str("aria-expanded"), Js.str("false")])
+    ])
+  let outsidePanel = Js.run("document.addEventListener", [
+      Js.str("click"),
+      Js.func(["event"], [
+          Js.run("PANELS.forEach", [Js.func(["pair"], [
+                  Js.varDecl("toggle", Js.callAt("document.querySelector", [Js.index(Js.ident("pair"), Js.num(0))])),
+                  Js.varDecl("panel", Js.callAt("document.querySelector", [Js.index(Js.ident("pair"), Js.num(1))])),
+                  Js.when(Js.or(Js.notExpr(Js.ident("toggle")), Js.notExpr(Js.ident("panel"))), [H.retNone()]),
+                  Js.when(Js.or(Js.callAt("panel.contains", [Js.path("event.target")]), Js.callAt("toggle.contains", [Js.path("event.target")])), [H.retNone()]),
+                  Js.exprStmt(Js.call(Js.ident("closePanel"), [Js.ident("pair")]))
+                ])])
+        ])
+    ])
+  let loadCreate = Js.when(Js.query(Js.ident("document"), ".fui-create"), [
+      Js.exprStmt(Js.call(Js.ident("import"), [Js.prop(Js.newExpr("URL", [Js.str("design/main.js"), Js.path("document.currentScript.src")]), "href")]))
+    ])
+
+  [
+    Js.exprStmt(Js.method(Js.queryAll(Js.ident("document"), frameSelector), "forEach", [onFrame])),
+    Js.exprStmt(Js.method(Js.queryAll(Js.ident("document"), ".toc .has-children > a"), "forEach", [onToc])),
+    observer,
+    onResize,
+    panels,
+    closePanel,
+    outsidePanel,
+    loadCreate
+  ]
+}
+
+/// Builds clipboard fallback (`window.fuiCopyText`) and code-block copy handler.
+fn clipboardStmts() -> Array[Js.Stmt] {
+  let copyBySelection = Js.fnDecl("copyBySelection", ["text"], [
+      Js.varDecl("field", Js.createEl("textarea")),
+      Js.setAt("field.value", Js.ident("text")),
+      Js.setAt("field.readOnly", Js.bool(true)),
+      Js.setAt("field.style.position", Js.str("fixed")),
+      Js.setAt("field.style.opacity", Js.str("0")),
+      Js.run("document.body.appendChild", [Js.ident("field")]),
+      Js.run("field.select", []),
+      Js.varDecl("copied", Js.callAt("document.execCommand", [Js.str("copy")])),
+      Js.run("field.remove", []),
+      H.ret(Js.ternary(Js.ident("copied"), Js.callAt("Promise.resolve", []), Js.callAt("Promise.reject", [Js.newExpr("Error", [Js.str("copy refused")])])))
+    ])
+  let fuiCopy = Js.setAt("window.fuiCopyText", Js.func(["text"], [
+        Js.when(Js.notExpr(Js.path("navigator.clipboard")), [H.ret(Js.call(Js.ident("copyBySelection"), [Js.ident("text")]))]),
+        H.ret(Js.method(Js.callAt("navigator.clipboard.writeText", [Js.ident("text")]), "catch", [Js.func([], [H.ret(Js.call(Js.ident("copyBySelection"), [Js.ident("text")]))])]))
+      ]))
+  let checkSvg = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>"
+  let showCopy = Js.fnDecl("showCopyResult", ["button", "worked"], [
+      Js.run("clearTimeout", [Js.path("button.fuiCopyTimer")]),
+      Js.run("button.classList.toggle", [Js.str("is-copied"), Js.ident("worked")]),
+      Js.run("button.classList.toggle", [Js.str("is-refused"), Js.notExpr(Js.ident("worked"))]),
+      Js.setAt("button.innerHTML", Js.ternary(Js.ident("worked"), H.add(Js.ident("COPY_CHECK"), Js.str("Copied")), Js.str("Copy failed"))),
+      Js.run("button.setAttribute", [Js.str("aria-label"), Js.ternary(Js.ident("worked"), Js.str("Copied"), Js.str("Copy failed"))]),
+      Js.setAt("button.fuiCopyTimer", Js.call(Js.ident("setTimeout"), [
+            Js.func([], [
+                Js.run("button.classList.remove", [Js.str("is-copied"), Js.str("is-refused")]),
+                Js.setAt("button.textContent", Js.ident("COPY_LABEL")),
+                Js.run("button.setAttribute", [Js.str("aria-label"), Js.str("Copy code")])
+              ]),
+            Js.ident("COPY_SHOWN_FOR")
+          ]))
+    ])
+  let onCopyClick = Js.run("document.addEventListener", [
+      Js.str("click"),
+      Js.func(["event"], [
+          Js.varDecl("button", Js.closest(Js.path("event.target"), ".code-block .copy")),
+          Js.when(Js.notExpr(Js.ident("button")), [H.retNone()]),
+          Js.run("event.stopImmediatePropagation", []),
+          Js.varDecl("code", Js.query(Js.closest(Js.ident("button"), ".code-block"), "code")),
+          Js.exprStmt(Js.method(
+              Js.callAt("window.fuiCopyText", [Js.ternary(Js.ident("code"), Js.path("code.textContent"), Js.str(""))]),
+              "then",
+              [
+                Js.func([], [Js.exprStmt(Js.call(Js.ident("showCopyResult"), [Js.ident("button"), Js.bool(true)]))]),
+                Js.func([], [Js.exprStmt(Js.call(Js.ident("showCopyResult"), [Js.ident("button"), Js.bool(false)]))])
+              ]
+            ))
+        ]),
+      Js.bool(true)
+    ])
+
+  [
+    copyBySelection,
+    fuiCopy,
+    Js.varDecl("COPY_LABEL", Js.str("Copy")),
+    Js.varDecl("COPY_SHOWN_FOR", Js.num(1600)),
+    Js.varDecl("COPY_CHECK", Js.str(checkSvg)),
+    showCopy,
+    onCopyClick
+  ]
+}
+
+/// Builds the classic script program for `website/template/public/main.js`.
+export fn program() -> Js.Program {
+  Js.program(previewFns().concat(wiringStmts()).concat(clipboardStmts()))
+}

@@ -6,6 +6,8 @@
   href: avatar.md
 - name: Badge
   href: badge.md
+- name: Banner
+  href: banner.md
 - name: Bubble
   href: bubble.md
 - name: Button
@@ -28,6 +30,8 @@
   href: hover-card.md
 - name: Icon
   href: icon.md
+- name: Image
+  href: image.md
 - name: Input
   href: input.md
 - name: Item
@@ -40,22 +44,32 @@
   href: marker.md
 - name: Native Select
   href: native-select.md
+- name: Page Control
+  href: page-control.md
 - name: Popover
   href: popover.md
 - name: Progress
   href: progress.md
 - name: Radio Group
   href: radio-group.md
+- name: Rating
+  href: rating.md
 - name: Resizable
   href: resizable.md
 - name: Scroll Area
   href: scroll-area.md
+- name: Section Header
+  href: section-header.md
+- name: Segmented Control
+  href: segmented-control.md
 - name: Separator
   href: separator.md
 - name: Skeleton
   href: skeleton.md
 - name: Slider
   href: slider.md
+- name: Stat
+  href: stat.md
 - name: Switch
   href: switch.md
 - name: Table
@@ -66,6 +80,8 @@
   href: textarea.md
 - name: Toggle
   href: toggle.md
+- name: Toolbar
+  href: toolbar.md
 - name: Tooltip
   href: tooltip.md
 - name: Typeset
@@ -74,6 +90,8 @@
   href: typography.md
 - name: Accordion
   href: accordion.md
+- name: Action Sheet
+  href: action-sheet.md
 - name: Alert Dialog
   href: alert-dialog.md
 - name: Attachment
@@ -84,6 +102,8 @@
   href: calendar.md
 - name: Carousel
   href: carousel.md
+- name: Chip
+  href: chip.md
 - name: Code Block
   href: code-block.md
 - name: Combobox
@@ -98,6 +118,8 @@
   href: dropdown-menu.md
 - name: Field
   href: field.md
+- name: File Upload
+  href: file-upload.md
 - name: Input Group
   href: input-group.md
 - name: Input Otp
@@ -110,12 +132,18 @@
   href: navigation-menu.md
 - name: Pagination
   href: pagination.md
+- name: Search Field
+  href: search-field.md
 - name: Select
   href: select.md
 - name: Sheet
   href: sheet.md
 - name: Spinner
   href: spinner.md
+- name: Stepper
+  href: stepper.md
+- name: Timeline
+  href: timeline.md
 - name: Toast
   href: toast.md
 - name: Toggle Group

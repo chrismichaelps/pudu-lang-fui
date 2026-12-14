@@ -29,6 +29,7 @@ export const RANKS: Map[Str, Int] = mapOf([
     ("Components/Patterns", 9),
     ("Elements", 10),
     ("Blocks", 11),
+    ("Native", 11),
     ("Catalog", 12),
     ("Cli/Workspace", 7),
     ("Cli/Commands", 13),
@@ -54,6 +55,7 @@ export const ALLOWED: Map[Str, Set[Str]] = mapOf([
     ("Components/Patterns", #{"Constants", "Utils", "Domain", "Core", "Components/Primitives", "Components/Composites"}),
     ("Elements", #{"Constants", "Utils", "Domain", "Core", "Components/Primitives", "Components/Composites", "Components/Patterns"}),
     ("Blocks", #{"Constants", "Utils", "Domain", "Core", "Components/Primitives", "Components/Composites", "Components/Patterns", "Elements"}),
+    ("Native", #{"Constants", "Utils", "Domain", "Native"}),
     ("Catalog", #{"Domain", "Components/Primitives", "Components/Composites", "Components/Patterns", "Elements", "Blocks"}),
     ("Cli/Workspace", #{"Constants", "Utils", "Domain", "Cli/Model", "Cli/Workspace"}),
     ("Cli/Commands", #{"Constants", "Utils", "Domain", "Theme/Aspects", "Theme/Audit", "Theme/Build", "Theme/Presets", "Catalog", "Cli/Model", "Cli/Workspace", "Cli/Commands"}),
@@ -63,7 +65,7 @@ export const ALLOWED: Map[Str, Set[Str]] = mapOf([
 /// Folders that may not import effectful standard modules.
 export const PURE: Set[Str] = #{
   "Constants", "Utils", "Domain", "Core", "Cli/Model", "Theme/Base", "Theme/Looks", "Theme/Aspects", "Theme/Audit", "Theme/Build",
-  "Theme/Presets", "Root", "Components/Primitives", "Components/Composites", "Components/Patterns", "Elements", "Blocks", "Catalog"
+  "Theme/Presets", "Root", "Components/Primitives", "Components/Composites", "Components/Patterns", "Elements", "Blocks", "Native", "Catalog"
 }
 
 /// Standard module prefixes that reach outside the program.

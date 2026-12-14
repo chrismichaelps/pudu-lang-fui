@@ -1,4 +1,20 @@
 {
+  "metadata": [
+    {
+      "src": [
+        {
+          "files": [
+            "**/*.pudu"
+          ],
+          "src": "../src"
+        }
+      ],
+      "dest": "api",
+      "namespaceLayout": "nested",
+      "categoryLayout": "nested",
+      "sourceUrl": "https://github.com/chrismichaelps/pudu-lang-fui/blob/dev/src/{path}#L{line}"
+    }
+  ],
   "build": {
     "content": [
       {

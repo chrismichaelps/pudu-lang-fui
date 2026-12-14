@@ -1,0 +1,108 @@
+/** @Website.Scripts.DesignModel — builds design/model.js via Std.Web.Script */
+module Scripts.DesignModel
+
+import Std.Web.Script as Js
+import Std.Web.Script.Tree as T
+import Scripts.Helpers as H
+
+/// Builds `export function titleOf(value)` and helpers `plain`, `colored`, `fontChoices`.
+fn choiceHelpers() -> Array[Js.Stmt] {
+  let capWord = H.arrowExpr(["word"], H.add(Js.method(Js.index(Js.ident("word"), Js.num(0)), "toUpperCase", []), Js.callAt("word.slice", [Js.num(1)])))
+  let titleOf = H.expFn("titleOf", ["value"], [
+      H.ret(Js.method(Js.method(Js.callAt("value.split", [Js.str("-")]), "map", [capWord]), "join", [Js.str(" ")]))
+    ])
+  let plain = Js.fnDecl("plain", ["values"], [
+      H.ret(Js.callAt("values.map", [H.arrowExpr(["value"], Js.obj([H.short("value"), H.field("label", Js.call(Js.ident("titleOf"), [Js.ident("value")]))]))]))
+    ])
+  let findRow = Js.method(Js.index(Js.path("data.swatches"), Js.ident("value")), "find", [H.arrowExpr(["entry"], Js.eq(Js.index(Js.ident("entry"), Js.num(0)), Js.ident("token")))])
+  let fallback = Js.arrayExpr([Js.str(""), Js.str("transparent"), Js.str("transparent")])
+  let colored = Js.fnDecl("colored", ["data", "values", "token"], [
+      H.ret(Js.callAt("values.map", [Js.arrow(["value"], [
+                Js.constDecl("row", Js.or(findRow, fallback)),
+                H.ret(Js.obj([
+                      H.short("value"),
+                      H.field("label", Js.call(Js.ident("titleOf"), [Js.ident("value")])),
+                      H.field("swatch", Js.index(Js.ident("row"), Js.num(1))),
+                      H.field("swatchDark", Js.index(Js.ident("row"), Js.num(2)))
+                    ]))
+              ])]))
+    ])
+  let fontItem = T.Arrow([H.arrPat(["value", "label"])], T.Concise(Js.obj([H.short("value"), H.short("label"), H.field("family", Js.ident("label"))])), false)
+  let fontChoices = Js.fnDecl("fontChoices", ["data"], [H.ret(Js.callAt("data.fonts.map", [fontItem]))])
+
+  [titleOf, plain, colored, fontChoices]
+}
+
+/// Builds `optionsFor`, `decode`, `encode`, `isValid`, `initialState`, `pick`, `shuffled`, `tokensOf`.
+fn modelFunctions() -> Array[Js.Stmt] {
+  let lookItem = H.arrowExpr(["value"], Js.obj([H.short("value"), H.field("label", Js.call(Js.ident("titleOf"), [Js.ident("value")])), H.field("mark", Js.or(Js.index(Js.path("data.lookMarks"), Js.ident("value")), Js.str("")))]))
+  let libItem = T.Arrow([H.arrPat(["value", "label"])], T.Concise(Js.obj([H.short("value"), H.short("label")])), false)
+  let optionsFor = H.expFn("optionsFor", ["data", "state"], [
+      Js.constDecl("hues", Js.call(Js.ident("colored"), [Js.ident("data"), Js.arrayExpr([Js.path("state.base"), Js.spread(Js.path("data.accents"))]), Js.str("primary")])),
+      H.ret(Js.obj([
+            H.field("look", Js.callAt("data.looks.map", [lookItem])),
+            H.field("base", Js.call(Js.ident("colored"), [Js.ident("data"), Js.path("data.bases"), Js.str("muted-foreground")])),
+            H.field("theme", Js.ident("hues")),
+            H.field("chart", Js.ident("hues")),
+            H.field("heading", Js.arrayExpr([Js.objLit([("value", Js.ident("INHERIT")), ("label", Js.str("Inherit"))]), Js.spread(Js.call(Js.ident("fontChoices"), [Js.ident("data")]))])),
+            H.field("font", Js.call(Js.ident("fontChoices"), [Js.ident("data")])),
+            H.field("icons", Js.callAt("data.libraries.map", [libItem])),
+            H.field("radius", Js.call(Js.ident("plain"), [Js.callAt("data.radii.map", [H.arrowExpr(["entry"], Js.index(Js.ident("entry"), Js.num(0)))])])),
+            H.field("menu", Js.call(Js.ident("plain"), [Js.callAt("Object.keys", [Js.path("data.menus")])])),
+            H.field("accent", Js.call(Js.ident("plain"), [Js.callAt("Object.keys", [Js.path("data.menuAccents")])]))
+          ]))
+    ])
+  let decode = H.expFn("decode", ["code"], [
+      Js.constDecl("words", Js.callAt("code.split", [Js.ident("CODE_SEPARATOR")])),
+      Js.when(Js.ne(Js.path("words.length"), Js.path("FIELDS.length")), [H.ret(Js.nullExpr())]),
+      H.ret(Js.callAt("Object.fromEntries", [Js.callAt("FIELDS.map", [H.arrowExpr(["field", "index"], Js.arrayExpr([Js.ident("field"), Js.index(Js.ident("words"), Js.ident("index"))]))])]))
+    ])
+  let encode = H.expFn("encode", ["state"], [
+      H.ret(Js.method(Js.callAt("FIELDS.map", [H.arrowExpr(["field"], Js.index(Js.ident("state"), Js.ident("field")))]), "join", [Js.ident("CODE_SEPARATOR")]))
+    ])
+  let isValid = H.expFn("isValid", ["data", "state"], [
+      Js.constDecl("options", Js.call(Js.ident("optionsFor"), [Js.ident("data"), Js.ident("state")])),
+      H.ret(Js.callAt("FIELDS.every", [H.arrowExpr(["field"], Js.method(Js.index(Js.ident("options"), Js.ident("field")), "some", [H.arrowExpr(["option"], Js.eq(Js.path("option.value"), Js.index(Js.ident("state"), Js.ident("field"))))]))]))
+    ])
+  let initialState = H.expFn("initialState", ["data"], [
+      Js.constDecl("asked", Js.method(Js.urlSearchParams(Js.path("location.search")), "get", [Js.ident("CODE_PARAMETER")])),
+      Js.constDecl("parsed", Js.ternary(Js.ident("asked"), Js.call(Js.ident("decode"), [Js.ident("asked")]), Js.nullExpr())),
+      H.ret(Js.ternary(Js.and(Js.ident("parsed"), Js.call(Js.ident("isValid"), [Js.ident("data"), Js.ident("parsed")])), Js.ident("parsed"), Js.call(Js.ident("decode"), [Js.path("data.code")])))
+    ])
+  let pick = Js.fnDecl("pick", ["values"], [
+      H.ret(Js.index(Js.ident("values"), Js.callAt("Math.floor", [H.mul(Js.callAt("Math.random", []), Js.path("values.length"))])))
+    ])
+  let shuffled = H.expFn("shuffled", ["data"], [
+      Js.constDecl("base", Js.call(Js.ident("pick"), [Js.path("data.bases")])),
+      Js.constDecl("color", Js.ternary(Js.lt(Js.callAt("Math.random", []), Js.litFloat(0.5)), Js.ident("base"), Js.call(Js.ident("pick"), [Js.path("data.accents")]))),
+      H.ret(Js.obj([
+            T.SpreadIn(Js.call(Js.ident("decode"), [Js.path("data.code")])),
+            H.field("look", Js.call(Js.ident("pick"), [Js.path("data.looks")])),
+            H.short("base"),
+            H.field("theme", Js.ident("color")),
+            H.field("chart", Js.ident("color")),
+            H.field("font", Js.index(Js.call(Js.ident("pick"), [Js.path("data.fonts")]), Js.num(0))),
+            H.field("radius", Js.index(Js.call(Js.ident("pick"), [Js.path("data.radii")]), Js.num(0))),
+            H.field("icons", Js.index(Js.call(Js.ident("pick"), [Js.path("data.libraries")]), Js.num(0)))
+          ]))
+    ])
+  let addEntry = T.Arrow([H.arrPat(["name", "light", "dark"])], T.Concise(Js.callAt("merged.set", [Js.ident("name"), Js.template(["light-dark(", ", ", ")"], [Js.ident("light"), Js.ident("dark")])])), false)
+  let tokensOf = H.expFn("tokensOf", ["data", "state"], [
+      Js.constDecl("merged", Js.newExpr("Map", [])),
+      Js.constDecl("add", H.arrowExpr(["rows"], Js.callAt("rows.forEach", [addEntry]))),
+      Js.constDecl("isChart", H.arrowExpr(["row"], Js.method(Js.index(Js.ident("row"), Js.num(0)), "startsWith", [Js.str("chart-")]))),
+      Js.exprStmt(Js.call(Js.ident("add"), [Js.index(Js.path("data.swatches"), Js.path("state.base"))])),
+      Js.exprStmt(Js.call(Js.ident("add"), [Js.method(Js.index(Js.path("data.swatches"), Js.path("state.theme")), "filter", [H.arrowExpr(["row"], Js.notExpr(Js.call(Js.ident("isChart"), [Js.ident("row")])))])])),
+      Js.exprStmt(Js.call(Js.ident("add"), [Js.method(Js.index(Js.path("data.swatches"), Js.path("state.chart")), "filter", [Js.ident("isChart")])])),
+      H.ret(Js.ident("merged"))
+    ])
+
+  [optionsFor, decode, encode, isValid, initialState, pick, shuffled, tokensOf]
+}
+
+/// Builds the ES module program for `design/model.js`.
+export fn program() -> Js.Program {
+  let imports = [H.namedImport("./constants.js", ["CODE_PARAMETER", "CODE_SEPARATOR", "FIELDS", "INHERIT"])]
+
+  Js.moduleProgram(imports.concat(choiceHelpers()).concat(modelFunctions()))
+}

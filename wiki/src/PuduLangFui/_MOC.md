@@ -13,6 +13,7 @@ tags: [moc]
 - [[src/PuduLangFui/Core/_MOC]] — Core.
 - [[src/PuduLangFui/Domain/_MOC]] — Domain.
 - [[src/PuduLangFui/Elements/_MOC]] — Elements.
+- [[src/PuduLangFui/Native/_MOC]] — Native mobile components and interactive device emulator.
 - [[src/PuduLangFui/Theme/_MOC]] — Theme.
 - [[src/PuduLangFui/Utils/_MOC]] — Utils.
 

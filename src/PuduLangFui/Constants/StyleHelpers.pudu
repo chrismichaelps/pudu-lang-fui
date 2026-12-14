@@ -1,0 +1,40 @@
+/** @Fui.Constants.StyleHelpers — flat, reusable Std.Web.Style builders for Constants stylesheets */
+module PuduLangFui.Constants.StyleHelpers
+
+import Std.Web.Style as S
+
+/// Comma-separated selector list (`a, b, c`).
+export fn selList(items: Array[S.Selector]) -> S.Selector {
+  S.Selector{raw: items.map(|item: S.Selector| item.raw).join(",")}
+}
+
+/// Concatenated compound selector (`a[b]:hover`).
+export fn compound(parts: Array[S.Selector]) -> S.Selector {
+  S.Selector{raw: parts.map(|part: S.Selector| part.raw).join("")}
+}
+
+/// One custom property declaration (`--name: value`).
+export fn customProp(name: Str, value: Str) -> S.Decl { S.decl("--" + name, value) }
+
+/// A batch of custom property declarations (`--name: value`).
+export fn customProps(entries: Array[(Str, Str)]) -> Array[S.Decl] {
+  entries.map(|entry: (Str, Str)| S.decl("--" + entry[0], entry[1]))
+}
+
+/// A batch of typed color custom property declarations (`--name: color`).
+export fn colorTokens(entries: Array[(Str, S.Color)]) -> Array[S.Decl] {
+  entries.map(|entry: (Str, S.Color)| S.token(entry[0], entry[1]))
+}
+
+/// Fractional pixel length (`12.5px`).
+export fn pxF(value: Float64) -> S.Length { S.rawLen("{value}px") }
+
+/// Perceptually uniform `oklch(l c h / alpha)` color with alpha channel.
+export fn oklchA(lightness: Float64, chroma: Float64, hue: Float64, alpha: Str) -> S.Color {
+  S.Color{raw: "oklch({lightness} {chroma} {hue} / {alpha})"}
+}
+
+/// Maps a flat `(selector, declarations)` table into stylesheet rules.
+export fn rules(entries: Array[(S.Selector, Array[S.Decl])]) -> Array[S.Statement] {
+  entries.map(|entry: (S.Selector, Array[S.Decl])| S.rule(entry[0], entry[1]))
+}

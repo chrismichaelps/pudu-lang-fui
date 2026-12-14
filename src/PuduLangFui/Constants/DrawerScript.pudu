@@ -1,229 +1,334 @@
 /** @Fui.Constants.DrawerScript.Module — what a drawer does in a page */
 module PuduLangFui.Constants.DrawerScript
 
-/// The script, one line per entry.
-export const LINES: Array[Str] = [
-  "(function () \{",
-  "  var DURATION = 500, EASE = 'cubic-bezier(0.32, 0.72, 0, 1)', VELOCITY = 0.4, CLOSE_THRESHOLD = 0.25, SCROLL_LOCK = 100, RADIUS = 8, WINDOW_OFFSET = 26, NESTED = 16, DOUBLE_TAP = 120, LONG_PRESS = 250;",
-  "  var states = new WeakMap(), press = null, lastScroll = 0;",
-  "  function panelOf(drawer) \{ return drawer.querySelector(':scope > [data-slot=drawer-panel]'); \}",
-  "  function overlayOf(drawer) \{ return drawer.querySelector(':scope > [data-slot=drawer-overlay]'); \}",
-  "  function wrapper() \{ return document.querySelector('[data-slot=drawer-wrapper]'); \}",
-  "  function isVertical(drawer) \{ var d = drawer.dataset.direction; return d === 'bottom' || d === 'top'; \}",
-  "  function outward(drawer) \{",
-  "    var d = drawer.dataset.direction;",
-  "    if (d === 'bottom') return 1;",
-  "    if (d === 'top') return -1;",
-  "    return (d === 'end') !== (getComputedStyle(drawer).direction === 'rtl') ? 1 : -1;",
-  "  \}",
-  "  function viewport(drawer) \{ return isVertical(drawer) ? innerHeight : innerWidth; \}",
-  "  function extent(drawer) \{ var box = panelOf(drawer).getBoundingClientRect(); return isVertical(drawer) ? box.height : box.width; \}",
-  "  function points(drawer) \{",
-  "    var raw = drawer.dataset.snapPoints;",
-  "    if (!raw) return [];",
-  "    var size = extent(drawer), view = viewport(drawer);",
-  "    return raw.split(',').map(function (point) \{",
-  "      var visible = point.slice(-2) === 'px' ? parseInt(point, 10) : parseFloat(point) * view;",
-  "      return Math.max(0, size - visible);",
-  "    \});",
-  "  \}",
-  "  function stateOf(drawer) \{",
-  "    var state = states.get(drawer);",
-  "    if (!state) \{ state = \{ offset: 0, index: 0, opened: 0 \}; states.set(drawer, state); \}",
-  "    return state;",
-  "  \}",
-  "  function emit(drawer, name, detail) \{ drawer.dispatchEvent(new CustomEvent('fui-drawer-' + name, \{ bubbles: true, detail: detail \})); \}",
-  "  function transition(node, property, on) \{ node.style.transition = on ? property + ' ' + DURATION + 'ms ' + EASE : 'none'; \}",
-  "  function place(drawer, offset, animated) \{",
-  "    var panel = panelOf(drawer), amount = offset * outward(drawer);",
-  "    transition(panel, 'translate', animated);",
-  "    panel.style.translate = isVertical(drawer) ? '0 ' + amount + 'px' : amount + 'px 0';",
-  "    stateOf(drawer).offset = offset;",
-  "  \}",
-  "  function fade(drawer, offset, animated) \{",
-  "    var overlay = overlayOf(drawer), snaps = points(drawer), value = 1;",
-  "    if (!overlay) return;",
-  "    if (snaps.length) \{",
-  "      var from = fadeIndex(drawer, snaps), start = snaps[from], end = snaps[Math.max(from - 1, 0)];",
-  "      value = offset <= start ? 1 : from === 0 ? Math.max(0, 1 - (offset - start) / Math.max(extent(drawer) - start, 1)) : Math.max(0, 1 - (offset - start) / Math.max(end - start, 1));",
-  "    \} else value = Math.max(0, 1 - offset / Math.max(extent(drawer), 1));",
-  "    transition(overlay, 'opacity', animated);",
-  "    overlay.style.opacity = String(value);",
-  "  \}",
-  "  function fadeIndex(drawer, snaps) \{ var given = parseInt(drawer.dataset.fadeFrom, 10); return isNaN(given) ? snaps.length - 1 : Math.min(given, snaps.length - 1); \}",
-  "  function scale(progress, animated, drawer) \{",
-  "    var host = wrapper();",
-  "    if (!host || drawer.dataset.scales !== 'true') return;",
-  "    var low = (innerWidth - WINDOW_OFFSET) / innerWidth, vertical = isVertical(drawer), shift = 'calc(env(safe-area-inset-top) + 14px)';",
-  "    host.style.transformOrigin = vertical ? 'top' : 'left';",
-  "    host.style.transition = animated ? 'scale ' + DURATION + 'ms ' + EASE + ', translate ' + DURATION + 'ms ' + EASE + ', border-radius ' + DURATION + 'ms ' + EASE : 'none';",
-  "    host.style.overflow = 'hidden';",
-  "    if (progress <= 0) \{ host.style.scale = ''; host.style.translate = ''; host.style.borderRadius = ''; return; \}",
-  "    host.style.scale = String(1 - (1 - low) * progress);",
-  "    host.style.translate = vertical ? '0 calc(' + shift + ' * ' + progress + ')' : 'calc(' + shift + ' * ' + progress + ') 0';",
-  "    host.style.borderRadius = (RADIUS * progress) + 'px';",
-  "    if (drawer.dataset.scaleBody !== 'false') document.body.style.background = 'black';",
-  "  \}",
-  "  function parentDrawer(drawer) \{ return drawer.parentElement && drawer.parentElement.closest('[data-slot=drawer]'); \}",
-  "  function nest(drawer, progress, animated) \{",
-  "    var parent = parentDrawer(drawer);",
-  "    if (!parent || drawer.dataset.nested !== 'true') return;",
-  "    var panel = panelOf(parent), view = viewport(parent), low = (view - NESTED) / view, out = outward(parent) * -1;",
-  "    panel.style.transition = animated ? 'scale ' + DURATION + 'ms ' + EASE + ', translate ' + DURATION + 'ms ' + EASE : 'none';",
-  "    panel.style.scale = progress > 0 ? String(1 - (1 - low) * progress) : '';",
-  "    var base = stateOf(parent).offset * outward(parent) + out * NESTED * progress;",
-  "    panel.style.translate = isVertical(parent) ? '0 ' + base + 'px' : base + 'px 0';",
-  "  \}",
-  "  function snapTo(drawer, index) \{",
-  "    var snaps = points(drawer), state = stateOf(drawer), bounded = Math.max(0, Math.min(index, snaps.length - 1));",
-  "    state.index = bounded;",
-  "    place(drawer, snaps[bounded], true);",
-  "    fade(drawer, snaps[bounded], true);",
-  "    drawer.dataset.activeSnap = String(bounded);",
-  "    emit(drawer, 'snap', \{ index: bounded \});",
-  "  \}",
-  "  function opened(drawer) \{",
-  "    var snaps = points(drawer), state = stateOf(drawer), hidden = extent(drawer);",
-  "    state.opened = Date.now();",
-  "    state.index = Math.min(parseInt(drawer.dataset.activeSnap || '0', 10) || 0, Math.max(snaps.length - 1, 0));",
-  "    place(drawer, hidden, false);",
-  "    fade(drawer, hidden, false);",
-  "    drawer.getBoundingClientRect();",
-  "    var rest = snaps.length ? snaps[state.index] : 0;",
-  "    place(drawer, rest, true);",
-  "    fade(drawer, rest, true);",
-  "    scale(1, true, drawer);",
-  "    nest(drawer, 1, true);",
-  "    emit(drawer, 'open-change', \{ open: true \});",
-  "    setTimeout(function () \{ emit(drawer, 'animation-end', \{ open: true \}); \}, DURATION);",
-  "  \}",
-  "  function closing(drawer) \{",
-  "    var hidden = extent(drawer);",
-  "    if (drawer.dataset.closing) return;",
-  "    drawer.dataset.closing = 'true';",
-  "    place(drawer, hidden, true);",
-  "    fade(drawer, hidden, true);",
-  "    scale(0, true, drawer);",
-  "    nest(drawer, 0, true);",
-  "    setTimeout(function () \{",
-  "      delete drawer.dataset.closing;",
-  "      if (drawer.open) drawer.close();",
-  "      var panel = panelOf(drawer);",
-  "      panel.style.translate = '';",
-  "      panel.style.transition = '';",
-  "      if (drawer.dataset.scaleBody !== 'false') document.body.style.removeProperty('background');",
-  "      emit(drawer, 'close', \{\});",
-  "      emit(drawer, 'open-change', \{ open: false \});",
-  "      emit(drawer, 'animation-end', \{ open: false \});",
-  "    \}, DURATION);",
-  "  \}",
-  "  function dampen(value) \{ return 8 * (Math.log(value + 1) - 2); \}",
-  "  function scrolled(target, panel, closingDirection) \{",
-  "    var node = target;",
-  "    while (node && node !== panel) \{",
-  "      if (node.scrollHeight > node.clientHeight && getComputedStyle(node).overflowY !== 'hidden') \{",
-  "        if (node.scrollTop !== 0 && closingDirection) return true;",
-  "        if (node.getAttribute('role') === 'dialog') return false;",
-  "      \}",
-  "      node = node.parentElement;",
-  "    \}",
-  "    return false;",
-  "  \}",
-  "  document.addEventListener('scroll', function () \{ lastScroll = Date.now(); \}, true);",
-  "  document.addEventListener('pointerdown', function (event) \{",
-  "    var panel = event.target.closest && event.target.closest('[data-slot=drawer-panel]');",
-  "    if (!panel || event.button === 2) return;",
-  "    var drawer = panel.parentElement, handle = event.target.closest('[data-slot=drawer-handle]');",
-  "    if (drawer.dataset.handleOnly === 'true' && !handle) return;",
-  "    if (event.target.closest('[data-no-drag],button,a,input,textarea,select,label')) return;",
-  "    if (drawer.dataset.dismissible === 'false' && !drawer.dataset.snapPoints) return;",
-  "    press = \{ drawer: drawer, panel: panel, handle: handle, target: event.target, id: event.pointerId, x: event.clientX, y: event.clientY, time: Date.now(), start: stateOf(drawer).offset, active: false, ignored: false, long: false \};",
-  "    if (handle) setTimeout(function () \{ if (press) press.long = true; \}, LONG_PRESS);",
-  "  \});",
-  "  document.addEventListener('pointermove', function (event) \{",
-  "    if (!press || press.ignored) return;",
-  "    var drawer = press.drawer, vertical = isVertical(drawer), along = (vertical ? event.clientY - press.y : event.clientX - press.x) * outward(drawer), across = vertical ? event.clientX - press.x : event.clientY - press.y;",
-  "    if (!press.active) \{",
-  "      if (Math.abs(along) < 3 && Math.abs(across) < 3) return;",
-  "      if (Math.abs(across) > Math.abs(along) || scrolled(press.target, press.panel, along > 0) || Date.now() - lastScroll < parseInt(drawer.dataset.scrollLock || SCROLL_LOCK, 10) || (window.getSelection() && window.getSelection().toString().length > 0)) \{ press.ignored = true; return; \}",
-  "      press.active = true;",
-  "      press.panel.setPointerCapture(press.id);",
-  "      drawer.dataset.dragging = 'true';",
-  "    \}",
-  "    var snaps = points(drawer), floor = snaps.length ? Math.min.apply(null, snaps) : 0, value = press.start + along;",
-  "    if (value < floor) value = snaps.length ? floor - Math.max(0, dampen(floor - value)) : -Math.max(0, dampen(-value));",
-  "    if (drawer.dataset.dismissible === 'false' && snaps.length && value > Math.max.apply(null, snaps)) value = Math.max.apply(null, snaps) + Math.max(0, dampen(value - Math.max.apply(null, snaps)));",
-  "    if (drawer.dataset.dismissible === 'false' && !snaps.length && value > 0) value = Math.max(0, dampen(value));",
-  "    place(drawer, value, false);",
-  "    fade(drawer, value, false);",
-  "    var progress = 1 - Math.min(Math.max(value / Math.max(extent(drawer), 1), 0), 1);",
-  "    scale(progress, false, drawer);",
-  "    nest(drawer, progress, false);",
-  "    emit(drawer, 'drag', \{ percentage: 1 - progress \});",
-  "  \});",
-  "  function cycle(drawer) \{",
-  "    var snaps = points(drawer), state = stateOf(drawer), dismissible = drawer.dataset.dismissible !== 'false';",
-  "    if (!snaps.length) \{ if (!dismissible) closing(drawer); return; \}",
-  "    if (state.index === snaps.length - 1 && dismissible) \{ closing(drawer); return; \}",
-  "    snapTo(drawer, state.index + 1);",
-  "  \}",
-  "  document.addEventListener('pointerup', function () \{",
-  "    if (!press) return;",
-  "    var current = press;",
-  "    press = null;",
-  "    var drawer = current.drawer;",
-  "    delete drawer.dataset.dragging;",
-  "    if (!current.active) \{",
-  "      if (current.handle && !current.long && !current.handle.hasAttribute('data-prevent-cycle')) setTimeout(function () \{ cycle(drawer); \}, DOUBLE_TAP);",
-  "      return;",
-  "    \}",
-  "    var state = stateOf(drawer), snaps = points(drawer), dragged = state.offset - current.start, velocity = Math.abs(dragged) / Math.max(Date.now() - current.time, 1), dismissible = drawer.dataset.dismissible !== 'false', size = extent(drawer), threshold = parseFloat(drawer.dataset.closeThreshold || CLOSE_THRESHOLD);",
-  "    emit(drawer, 'release', \{ open: dragged <= 0 \});",
-  "    if (!snaps.length) \{",
-  "      if (dismissible && dragged > 0 && (velocity > VELOCITY || dragged >= size * threshold)) \{ closing(drawer); return; \}",
-  "      place(drawer, 0, true);",
-  "      fade(drawer, 0, true);",
-  "      scale(1, true, drawer);",
-  "      nest(drawer, 1, true);",
-  "      return;",
-  "    \}",
-  "    scale(1, true, drawer);",
-  "    var sequential = drawer.dataset.sequential === 'true', last = snaps.length - 1;",
-  "    if (!sequential && velocity > 2 && dragged > 0) \{ if (dismissible) closing(drawer); else snapTo(drawer, 0); return; \}",
-  "    if (!sequential && velocity > 2 && dragged < 0) \{ snapTo(drawer, last); return; \}",
-  "    if (velocity > VELOCITY && Math.abs(dragged) < viewport(drawer) * 0.4) \{",
-  "      if (dragged < 0 && state.index === last) \{ snapTo(drawer, last); return; \}",
-  "      if (dragged > 0 && state.index === 0) \{ if (dismissible) closing(drawer); else snapTo(drawer, 0); return; \}",
-  "      snapTo(drawer, state.index + (dragged < 0 ? 1 : -1));",
-  "      return;",
-  "    \}",
-  "    if (dismissible && state.index === 0 && state.offset > snaps[0] + (size - snaps[0]) * threshold) \{ closing(drawer); return; \}",
-  "    var nearest = 0;",
-  "    snaps.forEach(function (offset, index) \{ if (Math.abs(offset - state.offset) < Math.abs(snaps[nearest] - state.offset)) nearest = index; \});",
-  "    snapTo(drawer, nearest);",
-  "  \});",
-  "  document.addEventListener('click', function (event) \{",
-  "    var control = event.target.closest && event.target.closest('[command=close],[command=\"--fui-show\"]');",
-  "    if (!control) return;",
-  "    var drawer = document.getElementById(control.getAttribute('commandfor'));",
-  "    if (!drawer || !drawer.matches('[data-slot=drawer]')) return;",
-  "    event.preventDefault();",
-  "    if (control.getAttribute('command') === 'close') closing(drawer); else drawer.show();",
-  "  \}, true);",
-  "  document.addEventListener('cancel', function (event) \{",
-  "    if (!event.target.matches('[data-slot=drawer]')) return;",
-  "    event.preventDefault();",
-  "    if (event.target.dataset.dismissible !== 'false') closing(event.target);",
-  "  \}, true);",
-  "  function watch(drawer) \{",
-  "    new MutationObserver(function () \{ if (drawer.open && !drawer.dataset.closing) opened(drawer); \}).observe(drawer, \{ attributes: true, attributeFilter: ['open'] \});",
-  "    if (drawer.dataset.defaultOpen === 'true') drawer.dataset.modal === 'false' ? drawer.show() : drawer.showModal();",
-  "  \}",
-  "  if (window.visualViewport) visualViewport.addEventListener('resize', function () \{",
-  "    document.querySelectorAll('[data-slot=drawer][open]').forEach(function (drawer) \{ if (drawer.dataset.reposition !== 'false') drawer.style.blockSize = visualViewport.height + 'px'; \});",
-  "  \});",
-  "  window.fuiDrawer = \{ snapTo: function (id, index) \{ snapTo(document.getElementById(id), index); \}, close: function (id) \{ closing(document.getElementById(id)); \} \};",
-  "  function start() \{ document.querySelectorAll('[data-slot=drawer]').forEach(watch); \}",
-  "  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();",
-  "\})();"
-]
+import Std.Web.Script as Js
+import PuduLangFui.Constants.ScriptHelpers as Sh
+
+/// Builds drawer geometry, animation, scaling, nesting, and snap helpers.
+fn drawerHelpers() -> Array[Js.Stmt] {
+  let panelOf = Js.fnDecl("panelOf", ["drawer"], [Sh.ret(Js.query(Js.ident("drawer"), ":scope > [data-slot=drawer-panel]"))])
+  let overlayOf = Js.fnDecl("overlayOf", ["drawer"], [Sh.ret(Js.query(Js.ident("drawer"), ":scope > [data-slot=drawer-overlay]"))])
+  let wrapper = Js.fnDecl("wrapper", [], [Sh.ret(Js.query(Js.ident("document"), "[data-slot=drawer-wrapper]"))])
+  let isVertical = Js.fnDecl("isVertical", ["drawer"], [
+      Js.varDecl("d", Js.path("drawer.dataset.direction")),
+      Sh.ret(Js.or(Js.eq(Js.ident("d"), Js.str("bottom")), Js.eq(Js.ident("d"), Js.str("top"))))
+    ])
+  let outward = Js.fnDecl("outward", ["drawer"], [
+      Js.varDecl("d", Js.path("drawer.dataset.direction")),
+      Js.when(Js.eq(Js.ident("d"), Js.str("bottom")), [Sh.ret(Js.num(1))]),
+      Js.when(Js.eq(Js.ident("d"), Js.str("top")), [Sh.ret(Js.num(-1))]),
+      Sh.ret(Js.ternary(Js.ne(Js.eq(Js.ident("d"), Js.str("end")), Js.eq(Js.prop(Js.call(Js.ident("getComputedStyle"), [Js.ident("drawer")]), "direction"), Js.str("rtl"))), Js.num(1), Js.num(-1)))
+    ])
+  let viewport = Js.fnDecl("viewport", ["drawer"], [Sh.ret(Js.ternary(Js.call(Js.ident("isVertical"), [Js.ident("drawer")]), Js.ident("innerHeight"), Js.ident("innerWidth")))])
+  let extent = Js.fnDecl("extent", ["drawer"], [
+      Js.varDecl("box", Js.method(Js.call(Js.ident("panelOf"), [Js.ident("drawer")]), "getBoundingClientRect", [])),
+      Sh.ret(Js.ternary(Js.call(Js.ident("isVertical"), [Js.ident("drawer")]), Js.path("box.height"), Js.path("box.width")))
+    ])
+  let mapPoint = Js.func(["point"], [
+      Js.varDecl("visible", Js.ternary(Js.eq(Js.callAt("point.slice", [Js.num(-2)]), Js.str("px")), Js.call(Js.ident("parseInt"), [Js.ident("point"), Js.num(10)]), Sh.mul(Js.call(Js.ident("parseFloat"), [Js.ident("point")]), Js.ident("view")))),
+      Sh.ret(Js.callAt("Math.max", [Js.num(0), Sh.sub(Js.ident("size"), Js.ident("visible"))]))
+    ])
+  let points = Js.fnDecl("points", ["drawer"], [
+      Js.varDecl("raw", Js.path("drawer.dataset.snapPoints")),
+      Js.when(Js.notExpr(Js.ident("raw")), [Sh.ret(Js.arrayExpr([]))]),
+      Js.varDecl("size", Js.call(Js.ident("extent"), [Js.ident("drawer")])),
+      Js.varDecl("view", Js.call(Js.ident("viewport"), [Js.ident("drawer")])),
+      Sh.ret(Js.method(Js.callAt("raw.split", [Js.str(",")]), "map", [mapPoint]))
+    ])
+  let stateOf = Js.fnDecl("stateOf", ["drawer"], [
+      Js.varDecl("state", Js.callAt("states.get", [Js.ident("drawer")])),
+      Js.when(Js.notExpr(Js.ident("state")), [
+          Js.assign(Js.ident("state"), Js.objLit([("offset", Js.num(0)), ("index", Js.num(0)), ("opened", Js.num(0))])),
+          Js.run("states.set", [Js.ident("drawer"), Js.ident("state")])
+        ]),
+      Sh.ret(Js.ident("state"))
+    ])
+  let emit = Js.fnDecl("emit", ["drawer", "name", "detail"], [
+      Js.run("drawer.dispatchEvent", [Js.newExpr("CustomEvent", [Sh.add(Js.str("fui-drawer-"), Js.ident("name")), Js.objLit([("bubbles", Js.bool(true)), ("detail", Js.ident("detail"))])])])
+    ])
+  let transition = Js.fnDecl("transition", ["node", "property", "on"], [
+      Js.setAt("node.style.transition", Js.ternary(Js.ident("on"), Sh.add(Sh.add(Sh.add(Sh.add(Js.ident("property"), Js.str(" ")), Js.ident("DURATION")), Js.str("ms ")), Js.ident("EASE")), Js.str("none")))
+    ])
+  let place = Js.fnDecl("place", ["drawer", "offset", "animated"], [
+      Js.varDecl("panel", Js.call(Js.ident("panelOf"), [Js.ident("drawer")])),
+      Js.varDecl("amount", Sh.mul(Js.ident("offset"), Js.call(Js.ident("outward"), [Js.ident("drawer")]))),
+      Js.exprStmt(Js.call(Js.ident("transition"), [Js.ident("panel"), Js.str("translate"), Js.ident("animated")])),
+      Js.setAt("panel.style.translate", Js.ternary(Js.call(Js.ident("isVertical"), [Js.ident("drawer")]), Sh.add(Sh.add(Js.str("0 "), Js.ident("amount")), Js.str("px")), Sh.add(Js.ident("amount"), Js.str("px 0")))),
+      Js.assign(Js.prop(Js.call(Js.ident("stateOf"), [Js.ident("drawer")]), "offset"), Js.ident("offset"))
+    ])
+  let fadeIndex = Js.fnDecl("fadeIndex", ["drawer", "snaps"], [
+      Js.varDecl("given", Js.call(Js.ident("parseInt"), [Js.path("drawer.dataset.fadeFrom"), Js.num(10)])),
+      Sh.ret(Js.ternary(Js.call(Js.ident("isNaN"), [Js.ident("given")]), Sh.sub(Js.path("snaps.length"), Js.num(1)), Js.callAt("Math.min", [Js.ident("given"), Sh.sub(Js.path("snaps.length"), Js.num(1))])))
+    ])
+  let fade = Js.fnDecl("fade", ["drawer", "offset", "animated"], [
+      Js.varDecl("overlay", Js.call(Js.ident("overlayOf"), [Js.ident("drawer")])),
+      Js.varDecl("snaps", Js.call(Js.ident("points"), [Js.ident("drawer")])),
+      Js.varDecl("value", Js.num(1)),
+      Js.when(Js.notExpr(Js.ident("overlay")), [Sh.retNone()]),
+      Js.ifElse(
+        Js.path("snaps.length"),
+        [
+          Js.varDecl("from", Js.call(Js.ident("fadeIndex"), [Js.ident("drawer"), Js.ident("snaps")])),
+          Js.varDecl("start", Js.index(Js.ident("snaps"), Js.ident("from"))),
+          Js.varDecl("end", Js.index(Js.ident("snaps"), Js.callAt("Math.max", [Sh.sub(Js.ident("from"), Js.num(1)), Js.num(0)]))),
+          Js.assign(Js.ident("value"), Js.ternary(Sh.le(Js.ident("offset"), Js.ident("start")), Js.num(1), Js.ternary(Js.eq(Js.ident("from"), Js.num(0)), Js.callAt("Math.max", [Js.num(0), Sh.sub(Js.num(1), Sh.div(Sh.sub(Js.ident("offset"), Js.ident("start")), Js.callAt("Math.max", [Sh.sub(Js.call(Js.ident("extent"), [Js.ident("drawer")]), Js.ident("start")), Js.num(1)])))]), Js.callAt("Math.max", [Js.num(0), Sh.sub(Js.num(1), Sh.div(Sh.sub(Js.ident("offset"), Js.ident("start")), Js.callAt("Math.max", [Sh.sub(Js.ident("end"), Js.ident("start")), Js.num(1)])))]))))
+        ],
+        [Js.assign(Js.ident("value"), Js.callAt("Math.max", [Js.num(0), Sh.sub(Js.num(1), Sh.div(Js.ident("offset"), Js.callAt("Math.max", [Js.call(Js.ident("extent"), [Js.ident("drawer")]), Js.num(1)])))]))]
+      ),
+      Js.exprStmt(Js.call(Js.ident("transition"), [Js.ident("overlay"), Js.str("opacity"), Js.ident("animated")])),
+      Js.setAt("overlay.style.opacity", Js.call(Js.ident("String"), [Js.ident("value")]))
+    ])
+  let scaleTrans = Sh.add(Sh.add(Sh.add(Sh.add(Sh.add(Sh.add(Sh.add(Sh.add(Sh.add(Js.str("scale "), Js.ident("DURATION")), Js.str("ms ")), Js.ident("EASE")), Js.str(", translate ")), Js.ident("DURATION")), Js.str("ms ")), Js.ident("EASE")), Sh.add(Sh.add(Sh.add(Js.str(", border-radius "), Js.ident("DURATION")), Js.str("ms ")), Js.ident("EASE"))), Js.str(""))
+  let scale = Js.fnDecl("scale", ["progress", "animated", "drawer"], [
+      Js.varDecl("host", Js.call(Js.ident("wrapper"), [])),
+      Js.when(Js.or(Js.notExpr(Js.ident("host")), Js.ne(Js.path("drawer.dataset.scales"), Js.str("true"))), [Sh.retNone()]),
+      Js.varDecl("low", Sh.div(Sh.sub(Js.ident("innerWidth"), Js.ident("WINDOW_OFFSET")), Js.ident("innerWidth"))),
+      Js.varDecl("vertical", Js.call(Js.ident("isVertical"), [Js.ident("drawer")])),
+      Js.varDecl("shift", Js.str("calc(env(safe-area-inset-top) + 14px)")),
+      Js.setAt("host.style.transformOrigin", Js.ternary(Js.ident("vertical"), Js.str("top"), Js.str("left"))),
+      Js.setAt("host.style.transition", Js.ternary(Js.ident("animated"), scaleTrans, Js.str("none"))),
+      Js.setAt("host.style.overflow", Js.str("hidden")),
+      Js.when(Sh.le(Js.ident("progress"), Js.num(0)), [Js.setAt("host.style.scale", Js.str("")), Js.setAt("host.style.translate", Js.str("")), Js.setAt("host.style.borderRadius", Js.str("")), Sh.retNone()]),
+      Js.setAt("host.style.scale", Js.call(Js.ident("String"), [Sh.sub(Js.num(1), Sh.mul(Sh.sub(Js.num(1), Js.ident("low")), Js.ident("progress")))])),
+      Js.setAt("host.style.translate", Js.ternary(Js.ident("vertical"), Sh.add(Sh.add(Sh.add(Sh.add(Js.str("0 calc("), Js.ident("shift")), Js.str(" * ")), Js.ident("progress")), Js.str(")")), Sh.add(Sh.add(Sh.add(Sh.add(Js.str("calc("), Js.ident("shift")), Js.str(" * ")), Js.ident("progress")), Js.str(") 0")))),
+      Js.setAt("host.style.borderRadius", Sh.add(Sh.mul(Js.ident("RADIUS"), Js.ident("progress")), Js.str("px"))),
+      Js.when(Js.ne(Js.path("drawer.dataset.scaleBody"), Js.str("false")), [Js.setAt("document.body.style.background", Js.str("black"))])
+    ])
+  let parentDrawer = Js.fnDecl("parentDrawer", ["drawer"], [Sh.ret(Js.and(Js.path("drawer.parentElement"), Js.closest(Js.path("drawer.parentElement"), "[data-slot=drawer]")))])
+  let nest = Js.fnDecl("nest", ["drawer", "progress", "animated"], [
+      Js.varDecl("parent", Js.call(Js.ident("parentDrawer"), [Js.ident("drawer")])),
+      Js.when(Js.or(Js.notExpr(Js.ident("parent")), Js.ne(Js.path("drawer.dataset.nested"), Js.str("true"))), [Sh.retNone()]),
+      Js.varDecl("panel", Js.call(Js.ident("panelOf"), [Js.ident("parent")])),
+      Js.varDecl("view", Js.call(Js.ident("viewport"), [Js.ident("parent")])),
+      Js.varDecl("low", Sh.div(Sh.sub(Js.ident("view"), Js.ident("NESTED")), Js.ident("view"))),
+      Js.varDecl("out", Sh.mul(Js.call(Js.ident("outward"), [Js.ident("parent")]), Js.num(-1))),
+      Js.setAt("panel.style.transition", Js.ternary(Js.ident("animated"), Sh.add(Sh.add(Sh.add(Sh.add(Sh.add(Sh.add(Sh.add(Js.str("scale "), Js.ident("DURATION")), Js.str("ms ")), Js.ident("EASE")), Js.str(", translate ")), Js.ident("DURATION")), Js.str("ms ")), Js.ident("EASE")), Js.str("none"))),
+      Js.setAt("panel.style.scale", Js.ternary(Js.gt(Js.ident("progress"), Js.num(0)), Js.call(Js.ident("String"), [Sh.sub(Js.num(1), Sh.mul(Sh.sub(Js.num(1), Js.ident("low")), Js.ident("progress")))]), Js.str(""))),
+      Js.varDecl("base", Sh.add(Sh.mul(Js.prop(Js.call(Js.ident("stateOf"), [Js.ident("parent")]), "offset"), Js.call(Js.ident("outward"), [Js.ident("parent")])), Sh.mul(Sh.mul(Js.ident("out"), Js.ident("NESTED")), Js.ident("progress")))),
+      Js.setAt("panel.style.translate", Js.ternary(Js.call(Js.ident("isVertical"), [Js.ident("parent")]), Sh.add(Sh.add(Js.str("0 "), Js.ident("base")), Js.str("px")), Sh.add(Js.ident("base"), Js.str("px 0"))))
+    ])
+
+  [panelOf, overlayOf, wrapper, isVertical, outward, viewport, extent, points, stateOf, emit, transition, place, fadeIndex, fade, scale, parentDrawer, nest]
+}
+
+/// Builds lifecycle (`snapTo`, `opened`, `closing`, `dampen`, `scrolled`, `cycle`) and DOM listeners.
+fn drawerEvents() -> Array[Js.Stmt] {
+  let snapTo = Js.fnDecl("snapTo", ["drawer", "index"], [
+      Js.varDecl("snaps", Js.call(Js.ident("points"), [Js.ident("drawer")])),
+      Js.varDecl("state", Js.call(Js.ident("stateOf"), [Js.ident("drawer")])),
+      Js.varDecl("bounded", Js.callAt("Math.max", [Js.num(0), Js.callAt("Math.min", [Js.ident("index"), Sh.sub(Js.path("snaps.length"), Js.num(1))])])),
+      Js.setAt("state.index", Js.ident("bounded")),
+      Js.exprStmt(Js.call(Js.ident("place"), [Js.ident("drawer"), Js.index(Js.ident("snaps"), Js.ident("bounded")), Js.bool(true)])),
+      Js.exprStmt(Js.call(Js.ident("fade"), [Js.ident("drawer"), Js.index(Js.ident("snaps"), Js.ident("bounded")), Js.bool(true)])),
+      Js.setAt("drawer.dataset.activeSnap", Js.call(Js.ident("String"), [Js.ident("bounded")])),
+      Js.exprStmt(Js.call(Js.ident("emit"), [Js.ident("drawer"), Js.str("snap"), Js.objLit([("index", Js.ident("bounded"))])]))
+    ])
+  let opened = Js.fnDecl("opened", ["drawer"], [
+      Js.varDecl("snaps", Js.call(Js.ident("points"), [Js.ident("drawer")])),
+      Js.varDecl("state", Js.call(Js.ident("stateOf"), [Js.ident("drawer")])),
+      Js.varDecl("hidden", Js.call(Js.ident("extent"), [Js.ident("drawer")])),
+      Js.setAt("state.opened", Js.callAt("Date.now", [])),
+      Js.setAt("state.index", Js.callAt("Math.min", [Js.or(Js.call(Js.ident("parseInt"), [Js.or(Js.path("drawer.dataset.activeSnap"), Js.str("0")), Js.num(10)]), Js.num(0)), Js.callAt("Math.max", [Sh.sub(Js.path("snaps.length"), Js.num(1)), Js.num(0)])])),
+      Js.exprStmt(Js.call(Js.ident("place"), [Js.ident("drawer"), Js.ident("hidden"), Js.bool(false)])),
+      Js.exprStmt(Js.call(Js.ident("fade"), [Js.ident("drawer"), Js.ident("hidden"), Js.bool(false)])),
+      Js.run("drawer.getBoundingClientRect", []),
+      Js.varDecl("rest", Js.ternary(Js.path("snaps.length"), Js.index(Js.ident("snaps"), Js.path("state.index")), Js.num(0))),
+      Js.exprStmt(Js.call(Js.ident("place"), [Js.ident("drawer"), Js.ident("rest"), Js.bool(true)])),
+      Js.exprStmt(Js.call(Js.ident("fade"), [Js.ident("drawer"), Js.ident("rest"), Js.bool(true)])),
+      Js.exprStmt(Js.call(Js.ident("scale"), [Js.num(1), Js.bool(true), Js.ident("drawer")])),
+      Js.exprStmt(Js.call(Js.ident("nest"), [Js.ident("drawer"), Js.num(1), Js.bool(true)])),
+      Js.exprStmt(Js.call(Js.ident("emit"), [Js.ident("drawer"), Js.str("open-change"), Js.objLit([("open", Js.bool(true))])])),
+      Js.run("setTimeout", [Js.func([], [Js.exprStmt(Js.call(Js.ident("emit"), [Js.ident("drawer"), Js.str("animation-end"), Js.objLit([("open", Js.bool(true))])]))]), Js.ident("DURATION")])
+    ])
+  let closing = Js.fnDecl("closing", ["drawer"], [
+      Js.varDecl("hidden", Js.call(Js.ident("extent"), [Js.ident("drawer")])),
+      Js.when(Js.path("drawer.dataset.closing"), [Sh.retNone()]),
+      Js.setAt("drawer.dataset.closing", Js.str("true")),
+      Js.exprStmt(Js.call(Js.ident("place"), [Js.ident("drawer"), Js.ident("hidden"), Js.bool(true)])),
+      Js.exprStmt(Js.call(Js.ident("fade"), [Js.ident("drawer"), Js.ident("hidden"), Js.bool(true)])),
+      Js.exprStmt(Js.call(Js.ident("scale"), [Js.num(0), Js.bool(true), Js.ident("drawer")])),
+      Js.exprStmt(Js.call(Js.ident("nest"), [Js.ident("drawer"), Js.num(0), Js.bool(true)])),
+      Js.run("setTimeout", [Js.func([], [
+              Js.exprStmt(Js.unary("delete", Js.path("drawer.dataset.closing"))),
+              Js.when(Js.path("drawer.open"), [Js.run("drawer.close", [])]),
+              Js.varDecl("panel", Js.call(Js.ident("panelOf"), [Js.ident("drawer")])),
+              Js.setAt("panel.style.translate", Js.str("")),
+              Js.setAt("panel.style.transition", Js.str("")),
+              Js.when(Js.ne(Js.path("drawer.dataset.scaleBody"), Js.str("false")), [Js.run("document.body.style.removeProperty", [Js.str("background")])]),
+              Js.exprStmt(Js.call(Js.ident("emit"), [Js.ident("drawer"), Js.str("close"), Js.objLit([])])),
+              Js.exprStmt(Js.call(Js.ident("emit"), [Js.ident("drawer"), Js.str("open-change"), Js.objLit([("open", Js.bool(false))])])),
+              Js.exprStmt(Js.call(Js.ident("emit"), [Js.ident("drawer"), Js.str("animation-end"), Js.objLit([("open", Js.bool(false))])]))
+            ]), Js.ident("DURATION")])
+    ])
+  let dampen = Js.fnDecl("dampen", ["value"], [Sh.ret(Sh.mul(Js.num(8), Sh.sub(Js.callAt("Math.log", [Sh.add(Js.ident("value"), Js.num(1))]), Js.num(2))))])
+  let scrolled = Js.fnDecl("scrolled", ["target", "panel", "closingDirection"], [
+      Js.varDecl("node", Js.ident("target")),
+      Js.whileLoop(Js.and(Js.ident("node"), Js.ne(Js.ident("node"), Js.ident("panel"))), [
+          Js.when(Js.and(Js.gt(Js.path("node.scrollHeight"), Js.path("node.clientHeight")), Js.ne(Js.prop(Js.call(Js.ident("getComputedStyle"), [Js.ident("node")]), "overflowY"), Js.str("hidden"))), [
+              Js.when(Js.and(Js.ne(Js.path("node.scrollTop"), Js.num(0)), Js.ident("closingDirection")), [Sh.ret(Js.bool(true))]),
+              Js.when(Js.eq(Js.callAt("node.getAttribute", [Js.str("role")]), Js.str("dialog")), [Sh.ret(Js.bool(false))])
+            ]),
+          Js.assign(Js.ident("node"), Js.path("node.parentElement"))
+        ]),
+      Sh.ret(Js.bool(false))
+    ])
+  let cycle = Js.fnDecl("cycle", ["drawer"], [
+      Js.varDecl("snaps", Js.call(Js.ident("points"), [Js.ident("drawer")])),
+      Js.varDecl("state", Js.call(Js.ident("stateOf"), [Js.ident("drawer")])),
+      Js.varDecl("dismissible", Js.ne(Js.path("drawer.dataset.dismissible"), Js.str("false"))),
+      Js.when(Js.notExpr(Js.path("snaps.length")), [Js.when(Js.notExpr(Js.ident("dismissible")), [Js.exprStmt(Js.call(Js.ident("closing"), [Js.ident("drawer")]))]), Sh.retNone()]),
+      Js.when(Js.and(Js.eq(Js.path("state.index"), Sh.sub(Js.path("snaps.length"), Js.num(1))), Js.ident("dismissible")), [Js.exprStmt(Js.call(Js.ident("closing"), [Js.ident("drawer")])), Sh.retNone()]),
+      Js.exprStmt(Js.call(Js.ident("snapTo"), [Js.ident("drawer"), Sh.add(Js.path("state.index"), Js.num(1))]))
+    ])
+  let onPointerDown = Sh.onDoc("pointerdown", [
+      Js.varDecl("panel", Js.and(Js.path("event.target.closest"), Js.closest(Js.path("event.target"), "[data-slot=drawer-panel]"))),
+      Js.when(Js.or(Js.notExpr(Js.ident("panel")), Js.eq(Js.path("event.button"), Js.num(2))), [Sh.retNone()]),
+      Js.varDecl("drawer", Js.path("panel.parentElement")),
+      Js.varDecl("handle", Js.closest(Js.path("event.target"), "[data-slot=drawer-handle]")),
+      Js.when(Js.and(Js.eq(Js.path("drawer.dataset.handleOnly"), Js.str("true")), Js.notExpr(Js.ident("handle"))), [Sh.retNone()]),
+      Js.when(Js.closest(Js.path("event.target"), "[data-no-drag],button,a,input,textarea,select,label"), [Sh.retNone()]),
+      Js.when(Js.and(Js.eq(Js.path("drawer.dataset.dismissible"), Js.str("false")), Js.notExpr(Js.path("drawer.dataset.snapPoints"))), [Sh.retNone()]),
+      Js.assign(Js.ident("press"), Js.objLit([("drawer", Js.ident("drawer")), ("panel", Js.ident("panel")), ("handle", Js.ident("handle")), ("target", Js.path("event.target")), ("id", Js.path("event.pointerId")), ("x", Js.path("event.clientX")), ("y", Js.path("event.clientY")), ("time", Js.callAt("Date.now", [])), ("start", Js.prop(Js.call(Js.ident("stateOf"), [Js.ident("drawer")]), "offset")), ("active", Js.bool(false)), ("ignored", Js.bool(false)), ("long", Js.bool(false))])),
+      Js.when(Js.ident("handle"), [Js.run("setTimeout", [Js.func([], [Js.when(Js.ident("press"), [Js.setAt("press.long", Js.bool(true))])]), Js.ident("LONG_PRESS")])])
+    ])
+  let onPointerMove = Sh.onDoc("pointermove", [
+      Js.when(Js.or(Js.notExpr(Js.ident("press")), Js.path("press.ignored")), [Sh.retNone()]),
+      Js.varDecl("drawer", Js.path("press.drawer")),
+      Js.varDecl("vertical", Js.call(Js.ident("isVertical"), [Js.ident("drawer")])),
+      Js.varDecl("along", Sh.mul(Js.ternary(Js.ident("vertical"), Sh.sub(Js.path("event.clientY"), Js.path("press.y")), Sh.sub(Js.path("event.clientX"), Js.path("press.x"))), Js.call(Js.ident("outward"), [Js.ident("drawer")]))),
+      Js.varDecl("across", Js.ternary(Js.ident("vertical"), Sh.sub(Js.path("event.clientX"), Js.path("press.x")), Sh.sub(Js.path("event.clientY"), Js.path("press.y")))),
+      Js.when(Js.notExpr(Js.path("press.active")), [
+          Js.when(Js.and(Js.lt(Js.callAt("Math.abs", [Js.ident("along")]), Js.num(3)), Js.lt(Js.callAt("Math.abs", [Js.ident("across")]), Js.num(3))), [Sh.retNone()]),
+          Js.when(Js.or(Js.or(Js.or(Js.gt(Js.callAt("Math.abs", [Js.ident("across")]), Js.callAt("Math.abs", [Js.ident("along")])), Js.call(Js.ident("scrolled"), [Js.path("press.target"), Js.path("press.panel"), Js.gt(Js.ident("along"), Js.num(0))])), Js.lt(Sh.sub(Js.callAt("Date.now", []), Js.ident("lastScroll")), Js.call(Js.ident("parseInt"), [Js.or(Js.path("drawer.dataset.scrollLock"), Js.ident("SCROLL_LOCK")), Js.num(10)]))), Js.and(Js.callAt("window.getSelection", []), Js.gt(Js.prop(Js.method(Js.callAt("window.getSelection", []), "toString", []), "length"), Js.num(0)))), [Js.setAt("press.ignored", Js.bool(true)), Sh.retNone()]),
+          Js.setAt("press.active", Js.bool(true)),
+          Js.run("press.panel.setPointerCapture", [Js.path("press.id")]),
+          Js.setAt("drawer.dataset.dragging", Js.str("true"))
+        ]),
+      Js.varDecl("snaps", Js.call(Js.ident("points"), [Js.ident("drawer")])),
+      Js.varDecl("floor", Js.ternary(Js.path("snaps.length"), Js.callAt("Math.min.apply", [Js.nullExpr(), Js.ident("snaps")]), Js.num(0))),
+      Js.varDecl("value", Sh.add(Js.path("press.start"), Js.ident("along"))),
+      Js.when(Js.lt(Js.ident("value"), Js.ident("floor")), [Js.assign(Js.ident("value"), Js.ternary(Js.path("snaps.length"), Sh.sub(Js.ident("floor"), Js.callAt("Math.max", [Js.num(0), Js.call(Js.ident("dampen"), [Sh.sub(Js.ident("floor"), Js.ident("value"))])])), Js.unary("-", Js.callAt("Math.max", [Js.num(0), Js.call(Js.ident("dampen"), [Js.unary("-", Js.ident("value"))])]))))]),
+      Js.when(Js.and(Js.and(Js.eq(Js.path("drawer.dataset.dismissible"), Js.str("false")), Js.path("snaps.length")), Js.gt(Js.ident("value"), Js.callAt("Math.max.apply", [Js.nullExpr(), Js.ident("snaps")]))), [
+          Js.varDecl("ceil", Js.callAt("Math.max.apply", [Js.nullExpr(), Js.ident("snaps")])),
+          Js.assign(Js.ident("value"), Sh.add(Js.ident("ceil"), Js.callAt("Math.max", [Js.num(0), Js.call(Js.ident("dampen"), [Sh.sub(Js.ident("value"), Js.ident("ceil"))])])))
+        ]),
+      Js.when(Js.and(Js.and(Js.eq(Js.path("drawer.dataset.dismissible"), Js.str("false")), Js.notExpr(Js.path("snaps.length"))), Js.gt(Js.ident("value"), Js.num(0))), [Js.assign(Js.ident("value"), Js.callAt("Math.max", [Js.num(0), Js.call(Js.ident("dampen"), [Js.ident("value")])]))]),
+      Js.exprStmt(Js.call(Js.ident("place"), [Js.ident("drawer"), Js.ident("value"), Js.bool(false)])),
+      Js.exprStmt(Js.call(Js.ident("fade"), [Js.ident("drawer"), Js.ident("value"), Js.bool(false)])),
+      Js.varDecl("progress", Sh.sub(Js.num(1), Js.callAt("Math.min", [Js.callAt("Math.max", [Sh.div(Js.ident("value"), Js.callAt("Math.max", [Js.call(Js.ident("extent"), [Js.ident("drawer")]), Js.num(1)])), Js.num(0)]), Js.num(1)]))),
+      Js.exprStmt(Js.call(Js.ident("scale"), [Js.ident("progress"), Js.bool(false), Js.ident("drawer")])),
+      Js.exprStmt(Js.call(Js.ident("nest"), [Js.ident("drawer"), Js.ident("progress"), Js.bool(false)])),
+      Js.exprStmt(Js.call(Js.ident("emit"), [Js.ident("drawer"), Js.str("drag"), Js.objLit([("percentage", Sh.sub(Js.num(1), Js.ident("progress")))])]))
+    ])
+  let onPointerUp = Sh.onDoc("pointerup", [
+      Js.when(Js.notExpr(Js.ident("press")), [Sh.retNone()]),
+      Js.varDecl("current", Js.ident("press")),
+      Js.assign(Js.ident("press"), Js.nullExpr()),
+      Js.varDecl("drawer", Js.path("current.drawer")),
+      Js.exprStmt(Js.unary("delete", Js.path("drawer.dataset.dragging"))),
+      Js.when(Js.notExpr(Js.path("current.active")), [
+          Js.when(Js.and(Js.and(Js.path("current.handle"), Js.notExpr(Js.path("current.long"))), Js.notExpr(Js.callAt("current.handle.hasAttribute", [Js.str("data-prevent-cycle")]))), [Js.run("setTimeout", [Js.func([], [Js.exprStmt(Js.call(Js.ident("cycle"), [Js.ident("drawer")]))]), Js.ident("DOUBLE_TAP")])]),
+          Sh.retNone()
+        ]),
+      Js.varDecl("state", Js.call(Js.ident("stateOf"), [Js.ident("drawer")])),
+      Js.varDecl("snaps", Js.call(Js.ident("points"), [Js.ident("drawer")])),
+      Js.varDecl("dragged", Sh.sub(Js.path("state.offset"), Js.path("current.start"))),
+      Js.varDecl("velocity", Sh.div(Js.callAt("Math.abs", [Js.ident("dragged")]), Js.callAt("Math.max", [Sh.sub(Js.callAt("Date.now", []), Js.path("current.time")), Js.num(1)]))),
+      Js.varDecl("dismissible", Js.ne(Js.path("drawer.dataset.dismissible"), Js.str("false"))),
+      Js.varDecl("size", Js.call(Js.ident("extent"), [Js.ident("drawer")])),
+      Js.varDecl("threshold", Js.call(Js.ident("parseFloat"), [Js.or(Js.path("drawer.dataset.closeThreshold"), Js.ident("CLOSE_THRESHOLD"))])),
+      Js.exprStmt(Js.call(Js.ident("emit"), [Js.ident("drawer"), Js.str("release"), Js.objLit([("open", Sh.le(Js.ident("dragged"), Js.num(0)))])])),
+      Js.when(Js.notExpr(Js.path("snaps.length")), [
+          Js.when(Js.and(Js.and(Js.ident("dismissible"), Js.gt(Js.ident("dragged"), Js.num(0))), Js.or(Js.gt(Js.ident("velocity"), Js.ident("VELOCITY")), Sh.ge(Js.ident("dragged"), Sh.mul(Js.ident("size"), Js.ident("threshold"))))), [Js.exprStmt(Js.call(Js.ident("closing"), [Js.ident("drawer")])), Sh.retNone()]),
+          Js.exprStmt(Js.call(Js.ident("place"), [Js.ident("drawer"), Js.num(0), Js.bool(true)])),
+          Js.exprStmt(Js.call(Js.ident("fade"), [Js.ident("drawer"), Js.num(0), Js.bool(true)])),
+          Js.exprStmt(Js.call(Js.ident("scale"), [Js.num(1), Js.bool(true), Js.ident("drawer")])),
+          Js.exprStmt(Js.call(Js.ident("nest"), [Js.ident("drawer"), Js.num(1), Js.bool(true)])),
+          Sh.retNone()
+        ]),
+      Js.exprStmt(Js.call(Js.ident("scale"), [Js.num(1), Js.bool(true), Js.ident("drawer")])),
+      Js.varDecl("sequential", Js.eq(Js.path("drawer.dataset.sequential"), Js.str("true"))),
+      Js.varDecl("last", Sh.sub(Js.path("snaps.length"), Js.num(1))),
+      Js.when(Js.and(Js.and(Js.notExpr(Js.ident("sequential")), Js.gt(Js.ident("velocity"), Js.num(2))), Js.gt(Js.ident("dragged"), Js.num(0))), [Js.ifElse(Js.ident("dismissible"), [Js.exprStmt(Js.call(Js.ident("closing"), [Js.ident("drawer")]))], [Js.exprStmt(Js.call(Js.ident("snapTo"), [Js.ident("drawer"), Js.num(0)]))]), Sh.retNone()]),
+      Js.when(Js.and(Js.and(Js.notExpr(Js.ident("sequential")), Js.gt(Js.ident("velocity"), Js.num(2))), Js.lt(Js.ident("dragged"), Js.num(0))), [Js.exprStmt(Js.call(Js.ident("snapTo"), [Js.ident("drawer"), Js.ident("last")])), Sh.retNone()]),
+      Js.when(Js.and(Js.gt(Js.ident("velocity"), Js.ident("VELOCITY")), Js.lt(Js.callAt("Math.abs", [Js.ident("dragged")]), Sh.mul(Js.call(Js.ident("viewport"), [Js.ident("drawer")]), Js.litFloat(0.4)))), [
+          Js.when(Js.and(Js.lt(Js.ident("dragged"), Js.num(0)), Js.eq(Js.path("state.index"), Js.ident("last"))), [Js.exprStmt(Js.call(Js.ident("snapTo"), [Js.ident("drawer"), Js.ident("last")])), Sh.retNone()]),
+          Js.when(Js.and(Js.gt(Js.ident("dragged"), Js.num(0)), Js.eq(Js.path("state.index"), Js.num(0))), [Js.ifElse(Js.ident("dismissible"), [Js.exprStmt(Js.call(Js.ident("closing"), [Js.ident("drawer")]))], [Js.exprStmt(Js.call(Js.ident("snapTo"), [Js.ident("drawer"), Js.num(0)]))]), Sh.retNone()]),
+          Js.exprStmt(Js.call(Js.ident("snapTo"), [Js.ident("drawer"), Sh.add(Js.path("state.index"), Js.ternary(Js.lt(Js.ident("dragged"), Js.num(0)), Js.num(1), Js.num(-1)))])),
+          Sh.retNone()
+        ]),
+      Js.when(Js.and(Js.and(Js.ident("dismissible"), Js.eq(Js.path("state.index"), Js.num(0))), Js.gt(Js.path("state.offset"), Sh.add(Js.index(Js.ident("snaps"), Js.num(0)), Sh.mul(Sh.sub(Js.ident("size"), Js.index(Js.ident("snaps"), Js.num(0))), Js.ident("threshold"))))), [Js.exprStmt(Js.call(Js.ident("closing"), [Js.ident("drawer")])), Sh.retNone()]),
+      Js.varDecl("nearest", Js.num(0)),
+      Js.run("snaps.forEach", [Js.func(["offset", "index"], [Js.when(Js.lt(Js.callAt("Math.abs", [Sh.sub(Js.ident("offset"), Js.path("state.offset"))]), Js.callAt("Math.abs", [Sh.sub(Js.index(Js.ident("snaps"), Js.ident("nearest")), Js.path("state.offset"))])), [Js.assign(Js.ident("nearest"), Js.ident("index"))])])]),
+      Js.exprStmt(Js.call(Js.ident("snapTo"), [Js.ident("drawer"), Js.ident("nearest")]))
+    ])
+  let onClick = Sh.onDocCapture("click", [
+      Js.varDecl("control", Js.and(Js.path("event.target.closest"), Js.closest(Js.path("event.target"), "[command=close],[command=\"--fui-show\"]"))),
+      Js.when(Js.notExpr(Js.ident("control")), [Sh.retNone()]),
+      Js.varDecl("drawer", Js.callAt("document.getElementById", [Js.callAt("control.getAttribute", [Js.str("commandfor")])])),
+      Js.when(Js.or(Js.notExpr(Js.ident("drawer")), Js.notExpr(Js.callAt("drawer.matches", [Js.str("[data-slot=drawer]")]))), [Sh.retNone()]),
+      Js.preventDefault("event"),
+      Js.ifElse(Js.eq(Js.callAt("control.getAttribute", [Js.str("command")]), Js.str("close")), [Js.exprStmt(Js.call(Js.ident("closing"), [Js.ident("drawer")]))], [Js.run("drawer.show", [])])
+    ])
+  let onCancel = Sh.onDocCapture("cancel", [
+      Js.when(Js.notExpr(Js.callAt("event.target.matches", [Js.str("[data-slot=drawer]")])), [Sh.retNone()]),
+      Js.preventDefault("event"),
+      Js.when(Js.ne(Js.path("event.target.dataset.dismissible"), Js.str("false")), [Js.exprStmt(Js.call(Js.ident("closing"), [Js.path("event.target")]))])
+    ])
+  let watchFn = Js.fnDecl("watch", ["drawer"], [
+      Js.exprStmt(Js.method(Js.newExpr("MutationObserver", [Js.func([], [Js.when(Js.and(Js.path("drawer.open"), Js.notExpr(Js.path("drawer.dataset.closing"))), [Js.exprStmt(Js.call(Js.ident("opened"), [Js.ident("drawer")]))])])]), "observe", [Js.ident("drawer"), Js.objLit([("attributes", Js.bool(true)), ("attributeFilter", Js.arrayExpr([Js.str("open")]))])])),
+      Js.when(Js.eq(Js.path("drawer.dataset.defaultOpen"), Js.str("true")), [Js.ifElse(Js.eq(Js.path("drawer.dataset.modal"), Js.str("false")), [Js.run("drawer.show", [])], [Js.run("drawer.showModal", [])])])
+    ])
+  let vpResize = Js.when(Js.path("window.visualViewport"), [
+      Js.run("visualViewport.addEventListener", [Js.str("resize"), Js.func([], [Js.exprStmt(Js.method(Js.queryAll(Js.ident("document"), "[data-slot=drawer][open]"), "forEach", [Js.func(["drawer"], [Js.when(Js.ne(Js.path("drawer.dataset.reposition"), Js.str("false")), [Js.setAt("drawer.style.blockSize", Sh.add(Js.path("visualViewport.height"), Js.str("px")))])])]))])])
+    ])
+  let api = Js.setAt("window.fuiDrawer", Js.objLit([
+        ("snapTo", Js.func(["id", "index"], [Js.exprStmt(Js.call(Js.ident("snapTo"), [Js.callAt("document.getElementById", [Js.ident("id")]), Js.ident("index")]))])),
+        ("close", Js.func(["id"], [Js.exprStmt(Js.call(Js.ident("closing"), [Js.callAt("document.getElementById", [Js.ident("id")])]))]))
+      ]))
+  let startFn = Js.fnDecl("start", [], [Js.exprStmt(Js.method(Js.queryAll(Js.ident("document"), "[data-slot=drawer]"), "forEach", [Js.ident("watch")]))])
+
+  [
+    snapTo,
+    opened,
+    closing,
+    dampen,
+    scrolled,
+    Sh.onDocCapture("scroll", [Js.assign(Js.ident("lastScroll"), Js.callAt("Date.now", []))]),
+    onPointerDown,
+    onPointerMove,
+    cycle,
+    onPointerUp,
+    onClick,
+    onCancel,
+    watchFn,
+    vpResize,
+    api,
+    startFn,
+    Js.ifElse(Js.eq(Js.path("document.readyState"), Js.str("loading")), [Js.run("document.addEventListener", [Js.str("DOMContentLoaded"), Js.ident("start")])], [Js.exprStmt(Js.call(Js.ident("start"), []))])
+  ]
+}
+
+/// Builds the complete drawer behavior script via Std.Web.Script.
+fn buildDrawer() -> Str {
+  let init = [
+    Js.varDecl("DURATION", Js.num(500)),
+    Js.varDecl("EASE", Js.str("cubic-bezier(0.32, 0.72, 0, 1)")),
+    Js.varDecl("VELOCITY", Js.litFloat(0.4)),
+    Js.varDecl("CLOSE_THRESHOLD", Js.litFloat(0.25)),
+    Js.varDecl("SCROLL_LOCK", Js.num(100)),
+    Js.varDecl("RADIUS", Js.num(8)),
+    Js.varDecl("WINDOW_OFFSET", Js.num(26)),
+    Js.varDecl("NESTED", Js.num(16)),
+    Js.varDecl("DOUBLE_TAP", Js.num(120)),
+    Js.varDecl("LONG_PRESS", Js.num(250)),
+    Js.varDecl("states", Js.newExpr("WeakMap", [])),
+    Js.varDecl("press", Js.nullExpr()),
+    Js.varDecl("lastScroll", Js.num(0))
+  ]
+
+  Sh.renderIife(init.concat(drawerHelpers()).concat(drawerEvents()))
+}
+
+/// The script, rendered from Std.Web.Script.
+export const LINES: Array[Str] = [buildDrawer()]

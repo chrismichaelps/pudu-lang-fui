@@ -1,27 +1,55 @@
 /** @Fui.Constants.SidebarScript.Module — keyboard and persistence of a sidebar */
 module PuduLangFui.Constants.SidebarScript
 
-/// The script, one line per entry.
-export const LINES: Array[Str] = [
-  "(function () \{",
-  "  var COOKIE = 'sidebar_state', MAX_AGE = 604800, MOBILE = 768;",
-  "  function states() \{ return Array.prototype.slice.call(document.querySelectorAll('[data-slot=sidebar-state]')); \}",
-  "  function isMobile() \{ return innerWidth < MOBILE; \}",
-  "  function remember(state) \{ document.cookie = COOKIE + '=' + !state.checked + '; path=/; max-age=' + MAX_AGE; \}",
-  "  if (!isMobile()) \{",
-  "    var saved = document.cookie.split('; ').filter(function (entry) \{ return entry.indexOf(COOKIE + '=') === 0; \})[0];",
-  "    if (saved) states().forEach(function (state) \{ state.checked = saved.split('=')[1] === 'false'; \});",
-  "  \}",
-  "  document.addEventListener('change', function (event) \{",
-  "    if (event.target.matches('[data-slot=sidebar-state]') && !isMobile()) remember(event.target);",
-  "  \});",
-  "  document.addEventListener('keydown', function (event) \{",
-  "    var list = states();",
-  "    if (event.key === 'b' && (event.metaKey || event.ctrlKey)) \{",
-  "      event.preventDefault();",
-  "      list.forEach(function (state) \{ state.checked = !state.checked; if (!isMobile()) remember(state); \});",
-  "    \}",
-  "    if (event.key === 'Escape' && isMobile()) list.forEach(function (state) \{ state.checked = false; \});",
-  "  \});",
-  "\})();"
-]
+import Std.Web.Script as Js
+import PuduLangFui.Constants.ScriptHelpers as Sh
+
+/// Builds the sidebar keyboard-shortcut and cookie persistence script.
+fn buildScript() -> Str {
+  let statesFn = Js.fnDecl("states", [], [
+      Sh.ret(Js.callAt("Array.prototype.slice.call", [Js.queryAll(Js.ident("document"), "[data-slot=sidebar-state]")]))
+    ])
+  let isMobileFn = Js.fnDecl("isMobile", [], [Sh.ret(Js.lt(Js.ident("innerWidth"), Js.ident("MOBILE")))])
+  let cookieVal = Sh.add(Sh.add(Sh.add(Sh.add(Js.ident("COOKIE"), Js.str("=")), Js.notExpr(Js.path("state.checked"))), Js.str("; path=/; max-age=")), Js.ident("MAX_AGE"))
+  let rememberFn = Js.fnDecl("remember", ["state"], [Js.setAt("document.cookie", cookieVal)])
+  let matchCookie = Js.func(["entry"], [Sh.ret(Js.eq(Js.callAt("entry.indexOf", [Sh.add(Js.ident("COOKIE"), Js.str("="))]), Js.num(0)))])
+  let restoreState = Js.func(["state"], [Js.setAt("state.checked", Js.eq(Js.index(Js.callAt("saved.split", [Js.str("=")]), Js.num(1)), Js.str("false")))])
+  let restore = Js.when(Js.notExpr(Js.call(Js.ident("isMobile"), [])), [
+      Js.varDecl("saved", Js.index(Js.method(Js.callAt("document.cookie.split", [Js.str("; ")]), "filter", [matchCookie]), Js.num(0))),
+      Js.when(Js.ident("saved"), [Js.exprStmt(Js.method(Js.call(Js.ident("states"), []), "forEach", [restoreState]))])
+    ])
+  let onChange = Sh.onDoc("change", [
+      Js.when(Js.and(Js.callAt("event.target.matches", [Js.str("[data-slot=sidebar-state]")]), Js.notExpr(Js.call(Js.ident("isMobile"), []))), [
+          Js.exprStmt(Js.call(Js.ident("remember"), [Js.path("event.target")]))
+        ])
+    ])
+  let toggleOne = Js.func(["state"], [
+      Js.setAt("state.checked", Js.notExpr(Js.path("state.checked"))),
+      Js.when(Js.notExpr(Js.call(Js.ident("isMobile"), [])), [Js.exprStmt(Js.call(Js.ident("remember"), [Js.ident("state")]))])
+    ])
+  let onKeydown = Sh.onDoc("keydown", [
+      Js.varDecl("list", Js.call(Js.ident("states"), [])),
+      Js.when(Js.and(Js.eq(Js.path("event.key"), Js.str("b")), Js.or(Js.path("event.metaKey"), Js.path("event.ctrlKey"))), [
+          Js.preventDefault("event"),
+          Js.run("list.forEach", [toggleOne])
+        ]),
+      Js.when(Js.and(Js.eq(Js.path("event.key"), Js.str("Escape")), Js.call(Js.ident("isMobile"), [])), [
+          Js.run("list.forEach", [Js.func(["state"], [Js.setAt("state.checked", Js.bool(false))])])
+        ])
+    ])
+
+  Sh.renderIife([
+      Js.varDecl("COOKIE", Js.str("sidebar_state")),
+      Js.varDecl("MAX_AGE", Js.num(604800)),
+      Js.varDecl("MOBILE", Js.num(768)),
+      statesFn,
+      isMobileFn,
+      rememberFn,
+      restore,
+      onChange,
+      onKeydown
+    ])
+}
+
+/// The script, one entry rendered from Std.Web.Script.
+export const LINES: Array[Str] = [buildScript()]

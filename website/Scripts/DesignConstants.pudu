@@ -1,0 +1,22 @@
+/** @Website.Scripts.DesignConstants — builds design/constants.js via Std.Web.Script */
+module Scripts.DesignConstants
+
+import Std.Web.Script as Js
+import Scripts.Helpers as H
+
+/// Builds the ES module program for `design/constants.js`.
+export fn program() -> Js.Program {
+  let fields = ["look", "base", "theme", "chart", "icons", "font", "heading", "radius", "menu", "accent"].map(|f: Str| Js.str(f))
+
+  Js.moduleProgram([
+      H.expConst("PREVIEW_ROOT", Js.newExpr("URL", [Js.str("../../previews/"), Js.rawExpr("import.meta.url")])),
+      H.expConst("FONT_SERVICE", Js.str("https://fonts.googleapis.com/css2")),
+      H.expConst("FONT_WEIGHTS", Js.str("wght@400;500;600;700")),
+      H.expConst("CODE_SEPARATOR", Js.str(".")),
+      H.expConst("CODE_PARAMETER", Js.str("design")),
+      H.expConst("HOME_ITEM", Js.str("home")),
+      H.expConst("INHERIT", Js.str("inherit")),
+      H.expConst("DATA_ELEMENT", Js.str("fui-create-data")),
+      H.expConst("FIELDS", Js.arrayExpr(fields))
+    ])
+}

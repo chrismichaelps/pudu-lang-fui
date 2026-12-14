@@ -1,0 +1,443 @@
+/** @Fui.Constants.EmulatorEngineEval — Std.Web.Script AST for the live Pudu lexer, parser, and evaluator */
+module PuduLangFui.Constants.EmulatorEngineEval
+
+import Std.Web.Script as Js
+import PuduLangFui.Constants.ScriptHelpers as Sh
+
+/// Calls `nd(kind, props)` inside the evaluator.
+fn ndCall(kind: Str, props: Array[(Str, Js.Expr)]) -> Js.Expr {
+  Js.call(Js.ident("nd"), [Js.str(kind), Js.objLit(props)])
+}
+
+/// Calls `callFn(ns, name, args)` inside the evaluator.
+fn callNs(ns: Str, name: Str, args: Array[Js.Expr]) -> Js.Expr {
+  Js.call(Js.ident("callFn"), [Js.str(ns), Js.str(name), Js.arrayExpr(args)])
+}
+
+/// Reads argument `i` from `a`.
+fn arg(i: Int) -> Js.Expr { Js.index(Js.ident("a"), Js.num(i)) }
+
+/// Builds HTML escaping and syntax-highlighting (`esc`, `paintLine`).
+fn highlightPart() -> Array[Js.Stmt] {
+  let kw = Js.varDecl("KW", Js.objLit([("module", Js.num(1)), ("import", Js.num(1)), ("export", Js.num(1)), ("as", Js.num(1)), ("let", Js.num(1)), ("var", Js.num(1)), ("const", Js.num(1)), ("fn", Js.num(1)), ("return", Js.num(1)), ("if", Js.num(1)), ("else", Js.num(1)), ("match", Js.num(1)), ("case", Js.num(1)), ("for", Js.num(1)), ("in", Js.num(1)), ("while", Js.num(1)), ("type", Js.num(1))]))
+  let lit = Js.varDecl("LIT", Js.objLit([("true", Js.num(1)), ("false", Js.num(1)), ("null", Js.num(1))]))
+  let escFn = Js.fnDecl("esc", ["s"], [
+      Sh.ret(Js.method(Js.method(Js.method(Js.call(Js.ident("String"), [Js.ident("s")]), "replace", [Js.regex("&", "g"), Js.str("&amp;")]), "replace", [Js.regex("<", "g"), Js.str("&lt;")]), "replace", [Js.regex(">", "g"), Js.str("&gt;")]))
+    ])
+  let paintLine = Js.fnDecl("paintLine", ["src"], [
+      Js.varDecl("out", Js.str("")),
+      Js.varDecl("i", Js.num(0)),
+      Js.varDecl("n", Js.path("src.length")),
+      Js.whileLoop(Js.lt(Js.ident("i"), Js.ident("n")), [
+          Js.varDecl("c", Js.index(Js.ident("src"), Js.ident("i"))),
+          Js.when(Js.and(Js.eq(Js.ident("c"), Js.str("/")), Js.eq(Js.index(Js.ident("src"), Sh.add(Js.ident("i"), Js.num(1))), Js.str("/"))), [
+              Js.exprStmt(Js.assignOp("+=", Js.ident("out"), Sh.add(Sh.add(Js.str("<span class=\"tok-comment\">"), Js.call(Js.ident("esc"), [Js.callAt("src.slice", [Js.ident("i")])])), Js.str("</span>")))),
+              Js.breakStmt(None)
+            ]),
+          Js.when(Js.eq(Js.ident("c"), Js.str("\"")), [
+              Js.varDecl("j", Sh.add(Js.ident("i"), Js.num(1))),
+              Js.whileLoop(Js.and(Js.lt(Js.ident("j"), Js.ident("n")), Js.ne(Js.index(Js.ident("src"), Js.ident("j")), Js.str("\""))), [
+                  Js.exprStmt(Js.assignOp("+=", Js.ident("j"), Js.ternary(Js.eq(Js.index(Js.ident("src"), Js.ident("j")), Js.str("\\")), Js.num(2), Js.num(1))))
+                ]),
+              Js.when(Js.lt(Js.ident("j"), Js.ident("n")), [Js.exprStmt(Js.update("++", Js.ident("j"), false))]),
+              Js.exprStmt(Js.assignOp("+=", Js.ident("out"), Sh.add(Sh.add(Js.str("<span class=\"tok-string\">"), Js.call(Js.ident("esc"), [Js.callAt("src.slice", [Js.ident("i"), Js.ident("j")])])), Js.str("</span>")))),
+              Js.assign(Js.ident("i"), Js.ident("j")),
+              Js.continueStmt(None)
+            ]),
+          Js.when(Js.method(Js.regex("[0-9]", ""), "test", [Js.ident("c")]), [
+              Js.varDecl("j", Sh.add(Js.ident("i"), Js.num(1))),
+              Js.whileLoop(Js.and(Js.lt(Js.ident("j"), Js.ident("n")), Js.method(Js.regex("[0-9a-zA-Z_.]", ""), "test", [Js.index(Js.ident("src"), Js.ident("j"))])), [Js.exprStmt(Js.update("++", Js.ident("j"), false))]),
+              Js.exprStmt(Js.assignOp("+=", Js.ident("out"), Sh.add(Sh.add(Js.str("<span class=\"tok-number\">"), Js.call(Js.ident("esc"), [Js.callAt("src.slice", [Js.ident("i"), Js.ident("j")])])), Js.str("</span>")))),
+              Js.assign(Js.ident("i"), Js.ident("j")),
+              Js.continueStmt(None)
+            ]),
+          Js.when(Js.method(Js.regex("[A-Za-z_]", ""), "test", [Js.ident("c")]), [
+              Js.varDecl("j", Sh.add(Js.ident("i"), Js.num(1))),
+              Js.whileLoop(Js.and(Js.lt(Js.ident("j"), Js.ident("n")), Js.method(Js.regex("[A-Za-z0-9_]", ""), "test", [Js.index(Js.ident("src"), Js.ident("j"))])), [Js.exprStmt(Js.update("++", Js.ident("j"), false))]),
+              Js.varDecl("w", Js.callAt("src.slice", [Js.ident("i"), Js.ident("j")])),
+              Js.varDecl("cl", Js.ternary(Js.index(Js.ident("KW"), Js.ident("w")), Js.str("keyword"), Js.ternary(Js.index(Js.ident("LIT"), Js.ident("w")), Js.str("literal"), Js.ternary(Js.method(Js.regex("[A-Z]", ""), "test", [Js.index(Js.ident("w"), Js.num(0))]), Js.str("type"), Js.ternary(Js.eq(Js.index(Js.ident("src"), Js.ident("j")), Js.str("(")), Js.str("function"), Js.str("")))))),
+              Js.exprStmt(Js.assignOp("+=", Js.ident("out"), Js.ternary(Js.ident("cl"), Sh.add(Sh.add(Sh.add(Sh.add(Js.str("<span class=\"tok-"), Js.ident("cl")), Js.str("\">")), Js.call(Js.ident("esc"), [Js.ident("w")])), Js.str("</span>")), Js.call(Js.ident("esc"), [Js.ident("w")])))),
+              Js.assign(Js.ident("i"), Js.ident("j")),
+              Js.continueStmt(None)
+            ]),
+          Js.exprStmt(Js.assignOp("+=", Js.ident("out"), Js.call(Js.ident("esc"), [Js.ident("c")]))),
+          Js.exprStmt(Js.update("++", Js.ident("i"), false))
+        ]),
+      Sh.ret(Js.or(Js.ident("out"), Js.str(" ")))
+    ])
+
+  [kw, lit, escFn, paintLine]
+}
+
+/// Builds the Pudu expression lexer (`lex`) and string interpolation (`interp`).
+fn lexPart() -> Array[Js.Stmt] {
+  let lexFn = Js.fnDecl("lex", ["src"], [
+      Js.varDecl("ts", Js.arrayExpr([])),
+      Js.varDecl("i", Js.num(0)),
+      Js.varDecl("n", Js.path("src.length")),
+      Js.varDecl("line", Js.num(1)),
+      Js.whileLoop(Js.lt(Js.ident("i"), Js.ident("n")), [
+          Js.varDecl("c", Js.index(Js.ident("src"), Js.ident("i"))),
+          Js.when(Js.eq(Js.ident("c"), Js.str("\n")), [Js.exprStmt(Js.update("++", Js.ident("line"), false)), Js.exprStmt(Js.update("++", Js.ident("i"), false)), Js.continueStmt(None)]),
+          Js.when(Js.or(Js.or(Js.eq(Js.ident("c"), Js.str(" ")), Js.eq(Js.ident("c"), Js.str("\t"))), Js.eq(Js.ident("c"), Js.str("\r"))), [Js.exprStmt(Js.update("++", Js.ident("i"), false)), Js.continueStmt(None)]),
+          Js.when(Js.and(Js.eq(Js.ident("c"), Js.str("/")), Js.eq(Js.index(Js.ident("src"), Sh.add(Js.ident("i"), Js.num(1))), Js.str("/"))), [
+              Js.whileLoop(Js.and(Js.lt(Js.ident("i"), Js.ident("n")), Js.ne(Js.index(Js.ident("src"), Js.ident("i")), Js.str("\n"))), [Js.exprStmt(Js.update("++", Js.ident("i"), false))]),
+              Js.continueStmt(None)
+            ]),
+          Js.when(Js.and(Js.eq(Js.ident("c"), Js.str("/")), Js.eq(Js.index(Js.ident("src"), Sh.add(Js.ident("i"), Js.num(1))), Js.str("*"))), [
+              Js.exprStmt(Js.assignOp("+=", Js.ident("i"), Js.num(2))),
+              Js.whileLoop(Js.and(Js.lt(Js.ident("i"), Js.ident("n")), Js.notExpr(Js.and(Js.eq(Js.index(Js.ident("src"), Js.ident("i")), Js.str("*")), Js.eq(Js.index(Js.ident("src"), Sh.add(Js.ident("i"), Js.num(1))), Js.str("/"))))), [
+                  Js.when(Js.eq(Js.index(Js.ident("src"), Js.ident("i")), Js.str("\n")), [Js.exprStmt(Js.update("++", Js.ident("line"), false))]),
+                  Js.exprStmt(Js.update("++", Js.ident("i"), false))
+                ]),
+              Js.exprStmt(Js.assignOp("+=", Js.ident("i"), Js.num(2))),
+              Js.continueStmt(None)
+            ]),
+          Js.when(Js.eq(Js.ident("c"), Js.str("\"")), [
+              Js.varDecl("s", Js.str("")),
+              Js.varDecl("sl", Js.ident("line")),
+              Js.exprStmt(Js.update("++", Js.ident("i"), false)),
+              Js.whileLoop(Js.and(Js.lt(Js.ident("i"), Js.ident("n")), Js.ne(Js.index(Js.ident("src"), Js.ident("i")), Js.str("\""))), [
+                  Js.when(Js.eq(Js.index(Js.ident("src"), Js.ident("i")), Js.str("\n")), [Js.throwStmt(Js.objLit([("line", Js.ident("sl")), ("msg", Js.str("Unterminated string literal"))]))]),
+                  Js.ifElse(
+                    Js.and(Js.eq(Js.index(Js.ident("src"), Js.ident("i")), Js.str("\\")), Js.lt(Sh.add(Js.ident("i"), Js.num(1)), Js.ident("n"))),
+                    [
+                      Js.varDecl("nx", Js.index(Js.ident("src"), Sh.add(Js.ident("i"), Js.num(1)))),
+                      Js.exprStmt(Js.assignOp("+=", Js.ident("s"), Js.ternary(Js.eq(Js.ident("nx"), Js.str("n")), Js.str("\n"), Js.ternary(Js.eq(Js.ident("nx"), Js.str("t")), Js.str("\t"), Js.ident("nx"))))),
+                      Js.exprStmt(Js.assignOp("+=", Js.ident("i"), Js.num(2)))
+                    ],
+                    [Js.exprStmt(Js.assignOp("+=", Js.ident("s"), Js.index(Js.ident("src"), Js.update("++", Js.ident("i"), false))))]
+                  )
+                ]),
+              Js.when(Sh.ge(Js.ident("i"), Js.ident("n")), [Js.throwStmt(Js.objLit([("line", Js.ident("sl")), ("msg", Js.str("Unterminated string literal"))]))]),
+              Js.exprStmt(Js.update("++", Js.ident("i"), false)),
+              Js.run("ts.push", [Js.objLit([("t", Js.str("str")), ("v", Js.ident("s")), ("line", Js.ident("sl"))])]),
+              Js.continueStmt(None)
+            ]),
+          Js.when(Js.and(Js.eq(Js.ident("c"), Js.str("-")), Js.eq(Js.index(Js.ident("src"), Sh.add(Js.ident("i"), Js.num(1))), Js.str(">"))), [
+              Js.run("ts.push", [Js.objLit([("t", Js.str("arrow")), ("v", Js.str("->")), ("line", Js.ident("line"))])]),
+              Js.exprStmt(Js.assignOp("+=", Js.ident("i"), Js.num(2))),
+              Js.continueStmt(None)
+            ]),
+          Js.when(Js.or(Js.method(Js.regex("[0-9]", ""), "test", [Js.ident("c")]), Js.and(Js.eq(Js.ident("c"), Js.str("-")), Js.method(Js.regex("[0-9]", ""), "test", [Js.or(Js.index(Js.ident("src"), Sh.add(Js.ident("i"), Js.num(1))), Js.str(""))]))), [
+              Js.varDecl("j", Sh.add(Js.ident("i"), Js.num(1))),
+              Js.whileLoop(Js.and(Js.lt(Js.ident("j"), Js.ident("n")), Js.method(Js.regex("[0-9.]", ""), "test", [Js.index(Js.ident("src"), Js.ident("j"))])), [Js.exprStmt(Js.update("++", Js.ident("j"), false))]),
+              Js.varDecl("num", Js.call(Js.ident("Number"), [Js.callAt("src.slice", [Js.ident("i"), Js.ident("j")])])),
+              Js.whileLoop(Js.and(Js.lt(Js.ident("j"), Js.ident("n")), Js.method(Js.regex("[a-zA-Z0-9_]", ""), "test", [Js.index(Js.ident("src"), Js.ident("j"))])), [Js.exprStmt(Js.update("++", Js.ident("j"), false))]),
+              Js.run("ts.push", [Js.objLit([("t", Js.str("num")), ("v", Js.ident("num")), ("line", Js.ident("line"))])]),
+              Js.assign(Js.ident("i"), Js.ident("j")),
+              Js.continueStmt(None)
+            ]),
+          Js.when(Js.method(Js.regex("[A-Za-z_]", ""), "test", [Js.ident("c")]), [
+              Js.varDecl("j", Sh.add(Js.ident("i"), Js.num(1))),
+              Js.whileLoop(Js.and(Js.lt(Js.ident("j"), Js.ident("n")), Js.method(Js.regex("[A-Za-z0-9_]", ""), "test", [Js.index(Js.ident("src"), Js.ident("j"))])), [Js.exprStmt(Js.update("++", Js.ident("j"), false))]),
+              Js.run("ts.push", [Js.objLit([("t", Js.str("id")), ("v", Js.callAt("src.slice", [Js.ident("i"), Js.ident("j")])), ("line", Js.ident("line"))])]),
+              Js.assign(Js.ident("i"), Js.ident("j")),
+              Js.continueStmt(None)
+            ]),
+          Js.when(Sh.ge(Js.method(Js.str("()[]\{\},.:=|+-&"), "indexOf", [Js.ident("c")]), Js.num(0)), [
+              Js.run("ts.push", [Js.objLit([("t", Js.ident("c")), ("v", Js.ident("c")), ("line", Js.ident("line"))])]),
+              Js.exprStmt(Js.update("++", Js.ident("i"), false)),
+              Js.continueStmt(None)
+            ]),
+          Js.throwStmt(Js.objLit([("line", Js.ident("line")), ("msg", Sh.add(Js.str("Unexpected character: "), Js.ident("c")))]))
+        ]),
+      Js.run("ts.push", [Js.objLit([("t", Js.str("eof")), ("v", Js.str("")), ("line", Js.ident("line"))])]),
+      Sh.ret(Js.ident("ts"))
+    ])
+  let interpFn = Js.fnDecl("interp", ["s", "env"], [
+      Sh.ret(Js.callAt("s.replace", [Js.regex("\\\\\{([A-Za-z_][A-Za-z0-9_]*)\\\\\}", "g"), Js.func(["_", "k"], [Sh.ret(Js.ternary(Js.callAt("Object.prototype.hasOwnProperty.call", [Js.ident("env"), Js.ident("k")]), Js.call(Js.ident("String"), [Js.index(Js.ident("env"), Js.ident("k"))]), Sh.add(Sh.add(Js.str("\{"), Js.ident("k")), Js.str("\}"))))])]))
+    ])
+
+  [lexFn, interpFn]
+}
+
+/// Builds the factory tables (`P_FNS`, `C_FNS`, `N_FNS`) and `callFn(ns, fn, a)`.
+fn dispatchPart() -> Array[Js.Stmt] {
+  let roles = Js.varDecl("ROLES", Js.objLit([("Primary", Js.str("accent")), ("Secondary", Js.str("ink")), ("Muted", Js.str("muted")), ("Danger", Js.str("danger")), ("Accent", Js.str("accent")), ("Ink", Js.str("ink"))]))
+  let tstyle = Js.varDecl("TSTYLE", Js.objLit([("LargeTitle", Js.str("large-title")), ("Title", Js.str("title")), ("Headline", Js.str("headline")), ("Body", Js.str("body")), ("Subheadline", Js.str("subheadline")), ("Footnote", Js.str("footnote")), ("Caption", Js.str("caption"))]))
+  let mat = Js.varDecl("MAT", Js.objLit([("Thin", Js.str("thin")), ("Regular", Js.str("regular")), ("Thick", Js.str("thick"))]))
+  let ndFn = Js.fnDecl("nd", ["k", "p"], [Sh.ret(Js.callAt("Object.assign", [Js.objLit([("k", Js.ident("k"))]), Js.or(Js.ident("p"), Js.objLit([]))]))])
+  let pFns = Js.varDecl("P_FNS", Js.objLit([
+        ("largeTitle", Js.func(["a"], [Sh.ret(ndCall("styled", [("s", Js.str("large-title")), ("c", ndCall("label", [("t", arg(0))]))]))])),
+        ("heading", Js.func(["a"], [Sh.ret(ndCall("styled", [("s", Js.str("title")), ("c", ndCall("label", [("t", arg(0))]))]))])),
+        ("headline", Js.func(["a"], [Sh.ret(ndCall("styled", [("s", Js.str("headline")), ("c", ndCall("label", [("t", arg(0))]))]))])),
+        ("subhead", Js.func(["a"], [Sh.ret(ndCall("styled", [("s", Js.str("subheadline")), ("c", ndCall("label", [("t", arg(0))]))]))])),
+        ("text", Js.func(["a"], [Sh.ret(ndCall("styled", [("s", Js.str("body")), ("c", ndCall("label", [("t", arg(0))]))]))])),
+        ("muted", Js.func(["a"], [Sh.ret(ndCall("painted", [("r", Js.str("muted")), ("c", ndCall("styled", [("s", Js.str("footnote")), ("c", ndCall("label", [("t", arg(0))]))]))]))])),
+        ("caption", Js.func(["a"], [Sh.ret(ndCall("painted", [("r", Js.str("muted")), ("c", ndCall("styled", [("s", Js.str("caption")), ("c", ndCall("label", [("t", arg(0))]))]))]))])),
+        ("button", Js.func(["a"], [Sh.ret(ndCall("painted", [("r", Js.str("accent")), ("c", ndCall("button", [("t", arg(0)), ("tag", arg(1))]))]))])),
+        ("buttonWith", Js.func(["a"], [Sh.ret(ndCall("painted", [("r", Js.or(Js.index(Js.ident("ROLES"), arg(1)), Js.str("accent"))), ("c", ndCall("button", [("t", arg(0)), ("tag", arg(2))]))]))])),
+        ("input", Js.func(["a"], [Sh.ret(ndCall("field", [("ph", arg(0)), ("v", arg(1)), ("tag", arg(2))]))])),
+        ("textArea", Js.func(["a"], [Sh.ret(ndCall("textarea", [("v", arg(0)), ("tag", arg(1))]))])),
+        ("searchField", Js.func(["a"], [Sh.ret(ndCall("search", [("ph", arg(0)), ("v", arg(1)), ("tag", arg(2))]))])),
+        ("toggle", Js.func(["a"], [Sh.ret(ndCall("toggle", [("t", arg(0)), ("on", Js.notExpr(Js.notExpr(arg(1)))), ("tag", arg(2))]))])),
+        ("slider", Js.func(["a"], [Sh.ret(ndCall("slider", [("lo", arg(0)), ("hi", arg(1)), ("st", arg(2)), ("v", arg(3)), ("tag", arg(4))]))])),
+        ("stepper", Js.func(["a"], [Sh.ret(ndCall("stepper", [("lo", arg(0)), ("hi", arg(1)), ("st", arg(2)), ("v", arg(3)), ("tag", arg(4))]))])),
+        ("segments", Js.func(["a"], [Sh.ret(ndCall("segments", [("ls", Js.or(arg(0), Js.arrayExpr([]))), ("sel", Js.or(arg(1), Js.num(0))), ("tag", arg(2))]))])),
+        ("badge", Js.func(["a"], [Sh.ret(ndCall("surfaced", [("m", Js.str("thin")), ("c", ndCall("painted", [("r", Js.or(Js.index(Js.ident("ROLES"), arg(1)), Js.str("accent"))), ("c", ndCall("styled", [("s", Js.str("caption")), ("c", ndCall("label", [("t", arg(0))]))]))]))]))])),
+        ("progress", Js.func(["a"], [Sh.ret(ndCall("progress", [("pct", arg(0))]))])),
+        ("spinner", Js.func(["a"], [Sh.ret(ndCall("activity", [("on", Js.notExpr(Js.notExpr(arg(0))))]))])),
+        ("symbol", Js.func(["a"], [Sh.ret(ndCall("symbol", [("t", arg(0))]))])),
+        ("image", Js.func(["a"], [Sh.ret(ndCall("image", [("src", arg(0)), ("tag", arg(1))]))])),
+        ("stack", Js.func(["a"], [Sh.ret(ndCall("column", [("ch", Js.or(arg(0), Js.arrayExpr([])))]))])),
+        ("row", Js.func(["a"], [Sh.ret(ndCall("row", [("ch", Js.or(arg(0), Js.arrayExpr([])))]))])),
+        ("card", Js.func(["a"], [Sh.ret(ndCall("surfaced", [("m", Js.str("regular")), ("c", ndCall("column", [("ch", Js.or(arg(0), Js.arrayExpr([])))]))]))])),
+        ("thinSurface", Js.func(["a"], [Sh.ret(ndCall("surfaced", [("m", Js.str("thin")), ("c", arg(0))]))])),
+        ("thickSurface", Js.func(["a"], [Sh.ret(ndCall("surfaced", [("m", Js.str("thick")), ("c", arg(0))]))])),
+        ("scroll", Js.func(["a"], [Sh.ret(ndCall("scroll", [("c", arg(0))]))])),
+        ("refreshable", Js.func(["a"], [Sh.ret(ndCall("refreshing", [("tag", arg(0)), ("on", Js.notExpr(Js.notExpr(arg(1)))), ("c", arg(2))]))])),
+        ("named", Js.func(["a"], [Sh.ret(ndCall("named", [("n", arg(0)), ("c", arg(1))]))])),
+        ("animated", Js.func(["a"], [Sh.ret(ndCall("animated", [("c", arg(0))]))])),
+        ("box", Js.func(["a"], [Sh.ret(ndCall("box", [("bg", arg(0)), ("rad", Js.or(arg(1), Js.num(0))), ("pad", Js.or(arg(2), Js.num(0))), ("c", arg(3))]))])),
+        ("toast", Js.func(["a"], [Sh.ret(ndCall("toast", [("m", arg(0)), ("r", Js.or(Js.index(Js.ident("ROLES"), arg(1)), Js.str("accent")))]))])),
+        ("opacity", Js.func(["a"], [Sh.ret(ndCall("opacity", [("pct", Js.callAt("Math.max", [Js.num(0), Js.callAt("Math.min", [Js.num(100), Js.call(Js.ident("Number"), [Js.or(arg(0), Js.num(0))])])])), ("c", arg(1))]))])),
+        ("canvas", Js.func(["a"], [Sh.ret(ndCall("canvas", [("w", Js.or(arg(0), Js.num(240))), ("h", Js.or(arg(1), Js.num(96))), ("l", Js.or(arg(2), Js.str("")))]))])),
+        ("wheel", Js.func(["a"], [Sh.ret(ndCall("wheel", [("ls", Js.or(arg(0), Js.arrayExpr([]))), ("sel", Js.or(arg(1), Js.num(0))), ("tag", arg(2))]))])),
+        ("datePicker", Js.func(["a"], [Sh.ret(ndCall("date-picker", [("mode", Js.method(Js.call(Js.ident("String"), [Js.or(arg(0), Js.str("Day"))]), "toLowerCase", [])), ("v", Js.or(arg(1), Js.str(""))), ("tag", arg(2))]))])),
+        ("pageIndicator", Js.func(["a"], [Sh.ret(ndCall("page-indicator", [("tot", Js.or(arg(0), Js.num(1))), ("cur", Js.or(arg(1), Js.num(0))), ("tag", arg(2))]))])),
+        ("colorWell", Js.func(["a"], [Sh.ret(ndCall("color-well", [("v", Js.or(arg(0), Js.str("#4f6ef7"))), ("tag", arg(1))]))])),
+        ("webView", Js.func(["a"], [Sh.ret(ndCall("webview", [("url", Js.or(arg(0), Js.str(""))), ("tag", arg(1))]))])),
+        ("video", Js.func(["a"], [Sh.ret(ndCall("video", [("src", Js.or(arg(0), Js.str(""))), ("play", Js.notExpr(Js.notExpr(arg(1)))), ("loop", Js.notExpr(Js.notExpr(arg(2)))), ("tag", arg(3))]))])),
+        ("divider", Js.func(["a"], [Sh.ret(ndCall("box", [("bg", Js.str("var(--border)")), ("rad", Js.num(0)), ("pad", Js.num(0)), ("c", ndCall("label", [("t", Js.str(""))]))]))])),
+        ("bottomSheet", Js.func(["a"], [Sh.ret(ndCall("bottom-sheet", [("t", Js.or(arg(0), Js.str(""))), ("det", Js.method(Js.call(Js.ident("String"), [Js.or(arg(1), Js.str("Medium"))]), "toLowerCase", [])), ("open", Js.notExpr(Js.notExpr(arg(2)))), ("tag", arg(3)), ("c", arg(4))]))]))
+      ]))
+  let listRowFn = Js.func(["a"], [
+      Js.varDecl("it", Js.or(arg(0), Js.objLit([]))),
+      Js.varDecl("tag", Js.or(arg(1), Js.num(0))),
+      Js.varDecl("titleNode", callNs("P", "text", [Js.or(Js.path("it.title"), Js.str(""))])),
+      Js.varDecl("subNode", callNs("P", "muted", [Js.or(Js.path("it.subtitle"), Js.str(""))])),
+      Js.varDecl("meta", Js.ternary(Js.path("it.badgeText"), callNs("P", "stack", [Js.arrayExpr([callNs("P", "row", [Js.arrayExpr([Js.ident("titleNode"), callNs("P", "badge", [Js.path("it.badgeText"), Js.str("Primary")])])]), Js.ident("subNode")])]), callNs("P", "stack", [Js.arrayExpr([Js.ident("titleNode"), Js.ident("subNode")])]))),
+      Sh.ret(callNs("P", "card", [Js.arrayExpr([callNs("P", "row", [Js.arrayExpr([Js.ident("meta"), callNs("P", "buttonWith", [Js.str("Open"), Js.str("Secondary"), Js.ident("tag")])])])])]))
+    ])
+  let flatListFn = Js.func(["a"], [
+      Js.varDecl("tag", arg(0)),
+      Js.varDecl("tot", Js.or(arg(1), Js.num(0))),
+      Js.varDecl("vis", Js.or(arg(2), Js.num(0))),
+      Js.varDecl("ws", Js.or(arg(3), Js.num(0))),
+      Js.varDecl("cols", Js.or(arg(4), Js.num(1))),
+      Js.varDecl("rf", arg(5)),
+      Js.varDecl("lead", Js.callAt("Math.floor", [Sh.div(Js.ident("ws"), Js.num(4))])),
+      Js.varDecl("st", Js.ternary(Js.gt(Js.ident("vis"), Js.ident("lead")), Sh.sub(Js.ident("vis"), Js.ident("lead")), Js.num(0))),
+      Js.varDecl("last", Js.ternary(Js.gt(Js.ident("tot"), Js.ident("ws")), Sh.sub(Js.ident("tot"), Js.ident("ws")), Js.num(0))),
+      Js.when(Js.gt(Js.ident("st"), Js.ident("last")), [Js.assign(Js.ident("st"), Js.ident("last"))]),
+      Js.varDecl("lim", Js.callAt("Math.min", [Js.ident("tot"), Sh.add(Js.ident("st"), Js.ident("ws"))])),
+      Js.varDecl("rows", Js.arrayExpr([])),
+      Js.when(Js.eq(Js.unary("typeof", Js.ident("rf")), Js.str("function")), [
+          Js.varDecl("k", Js.ident("st")),
+          Js.whileLoop(Js.lt(Js.ident("k"), Js.ident("lim")), [Js.run("rows.push", [Js.call(Js.ident("rf"), [Js.ident("k")])]), Js.exprStmt(Js.update("++", Js.ident("k"), false))])
+        ]),
+      Sh.ret(ndCall("recycled", [("tag", Js.ident("tag")), ("total", Js.ident("tot")), ("first", Js.ident("st")), ("columns", Js.ident("cols")), ("rows", Js.ident("rows"))]))
+    ])
+  let actionSheetFn = Js.func(["a"], [
+      Js.varDecl("acts", Js.method(Js.or(arg(2), Js.arrayExpr([])), "map", [Js.func(["x"], [Sh.ret(callNs("P", "buttonWith", [Js.index(Js.ident("x"), Js.num(0)), Js.or(Js.index(Js.ident("x"), Js.num(1)), Js.str("Primary")), Js.index(Js.ident("x"), Js.num(2))]))])])),
+      Sh.ret(callNs("P", "thickSurface", [callNs("P", "stack", [Js.method(Js.arrayExpr([callNs("P", "headline", [arg(0)]), callNs("P", "muted", [arg(1)])]), "concat", [Js.ident("acts")])])]))
+    ])
+  let cFns = Js.varDecl("C_FNS", Js.objLit([
+        ("header", Js.func(["a"], [Sh.ret(callNs("P", "stack", [Js.arrayExpr([callNs("P", "heading", [arg(0)]), callNs("P", "muted", [arg(1)])])]))])),
+        ("section", Js.func(["a"], [Sh.ret(callNs("P", "stack", [Js.arrayExpr([callNs("P", "subhead", [arg(0)]), callNs("P", "card", [Js.or(arg(1), Js.arrayExpr([]))])])]))])),
+        ("emptyState", Js.func(["a"], [Sh.ret(callNs("P", "card", [Js.arrayExpr([callNs("P", "symbol", [arg(0)]), callNs("P", "heading", [arg(1)]), callNs("P", "muted", [arg(2)])])]))])),
+        ("banner", Js.func(["a"], [Sh.ret(callNs("P", "thinSurface", [callNs("P", "stack", [Js.arrayExpr([ndCall("painted", [("r", Js.or(Js.index(Js.ident("ROLES"), arg(2)), Js.str("accent"))), ("c", ndCall("styled", [("s", Js.str("headline")), ("c", ndCall("label", [("t", arg(0))]))]))]), callNs("P", "muted", [arg(1)])])])]))])),
+        ("agentTurn", Js.func(["a"], [Sh.ret(callNs("P", "card", [Js.arrayExpr([callNs("P", "badge", [arg(0), Js.str("Primary")]), callNs("P", "text", [arg(1)])])]))])),
+        ("reasoningCard", Js.func(["a"], [Sh.ret(callNs("P", "thinSurface", [callNs("P", "stack", [Js.arrayExpr([callNs("P", "subhead", [arg(0)]), callNs("P", "muted", [arg(1)])])])]))])),
+        ("toolCallRow", Js.func(["a"], [Sh.ret(callNs("P", "card", [Js.arrayExpr([callNs("P", "row", [Js.arrayExpr([callNs("P", "text", [arg(0)]), callNs("P", "badge", [arg(1), Js.or(arg(2), Js.str("Primary"))])])])])]))])),
+        ("promptBar", Js.func(["a"], [Sh.ret(callNs("P", "row", [Js.arrayExpr([callNs("P", "input", [arg(0), arg(1), arg(2)]), callNs("P", "button", [Js.str("Send"), arg(3)])])]))])),
+        ("settingRow", Js.func(["a"], [Sh.ret(callNs("P", "card", [Js.arrayExpr([callNs("P", "row", [Js.arrayExpr([callNs("P", "stack", [Js.arrayExpr([callNs("P", "text", [arg(0)]), callNs("P", "muted", [arg(1)])])]), arg(2)])])])]))])),
+        ("metricCard", Js.func(["a"], [Sh.ret(callNs("P", "card", [Js.arrayExpr([callNs("P", "row", [Js.arrayExpr([callNs("P", "muted", [arg(0)]), callNs("P", "badge", [arg(2), Js.or(arg(3), Js.str("Primary"))])])]), callNs("P", "heading", [arg(1)])])]))])),
+        ("tabBar", Js.func(["a"], [Sh.ret(callNs("P", "thickSurface", [callNs("P", "segments", [Js.or(arg(0), Js.arrayExpr([])), Js.or(arg(1), Js.num(0)), arg(2)])]))])),
+        ("actionSheet", actionSheetFn),
+        ("mediaCard", Js.func(["a"], [Sh.ret(callNs("P", "card", [Js.arrayExpr([callNs("P", "image", [arg(2), arg(3)]), callNs("P", "headline", [arg(0)]), callNs("P", "muted", [arg(1)])])]))])),
+        ("bottomSheet", Js.func(["a"], [Sh.ret(callNs("P", "bottomSheet", [arg(0), arg(1), arg(2), arg(3), callNs("P", "stack", [Js.or(arg(4), Js.arrayExpr([]))])]))])),
+        ("listRow", listRowFn),
+        ("flatList", flatListFn)
+      ]))
+  let nFns = Js.varDecl("N_FNS", Js.objLit([
+        ("Label", Js.func(["a"], [Sh.ret(ndCall("label", [("t", arg(0))]))])),
+        ("Button", Js.func(["a"], [Sh.ret(ndCall("button", [("t", arg(0)), ("tag", arg(1))]))])),
+        ("Column", Js.func(["a"], [Sh.ret(ndCall("column", [("ch", Js.or(arg(0), Js.arrayExpr([])))]))])),
+        ("Row", Js.func(["a"], [Sh.ret(ndCall("row", [("ch", Js.or(arg(0), Js.arrayExpr([])))]))])),
+        ("Styled", Js.func(["a"], [Sh.ret(ndCall("styled", [("s", Js.or(Js.index(Js.ident("TSTYLE"), arg(0)), Js.str("body"))), ("c", arg(1))]))])),
+        ("Painted", Js.func(["a"], [Sh.ret(ndCall("painted", [("r", Js.or(Js.index(Js.ident("ROLES"), arg(0)), Js.str("ink"))), ("c", arg(1))]))])),
+        ("Surfaced", Js.func(["a"], [Sh.ret(ndCall("surfaced", [("m", Js.or(Js.index(Js.ident("MAT"), arg(0)), Js.str("regular"))), ("c", arg(1))]))])),
+        ("Progress", Js.func(["a"], [Sh.ret(ndCall("progress", [("pct", arg(0))]))]))
+      ]))
+  let nsTables = Js.varDecl("NS_TABLES", Js.objLit([("P", Js.ident("P_FNS")), ("C", Js.ident("C_FNS")), ("N", Js.ident("N_FNS"))]))
+  let callFn = Js.fnDecl("callFn", ["ns", "fn", "a"], [
+      Js.varDecl("tbl", Js.index(Js.ident("NS_TABLES"), Js.ident("ns"))),
+      Js.varDecl("f", Js.and(Js.ident("tbl"), Js.index(Js.ident("tbl"), Js.ident("fn")))),
+      Js.when(Js.ident("f"), [Sh.ret(Js.call(Js.ident("f"), [Js.ident("a")]))]),
+      Js.throwStmt(Js.objLit([("line", Js.num(1)), ("msg", Sh.add(Sh.add(Sh.add(Js.str("Unknown constructor: "), Js.ident("ns")), Js.str(".")), Js.ident("fn")))]))
+    ])
+
+  [roles, tstyle, mat, ndFn, pFns, cFns, nFns, nsTables, callFn]
+}
+
+/// Builds the recursive-descent evaluator `evalSource(src)`.
+fn evalPart() -> Js.Stmt {
+  let pk = Js.fnDecl("pk", ["o"], [Sh.ret(Js.index(Js.ident("ts"), Js.callAt("Math.min", [Sh.add(Js.ident("pos"), Js.or(Js.ident("o"), Js.num(0))), Sh.sub(Js.path("ts.length"), Js.num(1))])))])
+  let eat = Js.fnDecl("eat", ["t"], [
+      Js.varDecl("tok", Js.call(Js.ident("pk"), [])),
+      Js.when(Js.and(Js.ident("t"), Js.ne(Js.path("tok.t"), Js.ident("t"))), [Js.throwStmt(Js.objLit([("line", Js.path("tok.line")), ("msg", Sh.add(Sh.add(Sh.add(Js.str("Expected "), Js.ident("t")), Js.str(", found ")), Js.path("tok.v")))]))]),
+      Js.exprStmt(Js.update("++", Js.ident("pos"), false)),
+      Sh.ret(Js.ident("tok"))
+    ])
+  let pkT = Js.prop(Js.call(Js.ident("pk"), []), "t")
+  let pkV = Js.prop(Js.call(Js.ident("pk"), []), "v")
+  let skipType = Js.fnDecl("skipType", [], [
+      Js.whileLoop(Js.and(Js.and(Js.and(Js.and(Js.and(Js.ne(pkT, Js.str("\{")), Js.ne(pkT, Js.str("="))), Js.ne(pkT, Js.str("|"))), Js.ne(pkT, Js.str(","))), Js.ne(pkT, Js.str(")"))), Js.ne(pkT, Js.str("eof"))), [Js.exprStmt(Js.update("++", Js.ident("pos"), false))])
+    ])
+  let parseExpr = Js.fnDecl("parseExpr", ["env"], [
+      Js.varDecl("left", Js.call(Js.ident("parsePrimary"), [Js.ident("env")])),
+      Js.whileLoop(Js.or(Js.eq(pkT, Js.str("+")), Js.eq(pkT, Js.str("-"))), [
+          Js.varDecl("op", Js.prop(Js.call(Js.ident("eat"), []), "t")),
+          Js.varDecl("right", Js.call(Js.ident("parsePrimary"), [Js.ident("env")])),
+          Js.assign(Js.ident("left"), Js.ternary(Js.eq(Js.ident("op"), Js.str("+")), Js.ternary(Js.or(Js.eq(Js.unary("typeof", Js.ident("left")), Js.str("string")), Js.eq(Js.unary("typeof", Js.ident("right")), Js.str("string"))), Sh.add(Js.call(Js.ident("String"), [Js.ident("left")]), Js.call(Js.ident("String"), [Js.ident("right")])), Sh.add(Js.ident("left"), Js.ident("right"))), Sh.sub(Js.ident("left"), Js.ident("right"))))
+        ]),
+      Sh.ret(Js.ident("left"))
+    ])
+  let parseLambda = Js.when(Js.eq(Js.path("tok.t"), Js.str("|")), [
+      Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("|")])),
+      Js.varDecl("pn", Js.prop(Js.call(Js.ident("eat"), [Js.str("id")]), "v")),
+      Js.when(Js.eq(pkT, Js.str(":")), [Js.exprStmt(Js.call(Js.ident("eat"), [Js.str(":")])), Js.exprStmt(Js.call(Js.ident("skipType"), []))]),
+      Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("|")])),
+      Js.varDecl("bodyStart", Js.ident("pos")),
+      Js.varDecl("depth", Js.num(0)),
+      Js.whileLoop(Js.ne(pkT, Js.str("eof")), [
+          Js.varDecl("tt", pkT),
+          Js.ifElse(Js.or(Js.or(Js.eq(Js.ident("tt"), Js.str("(")), Js.eq(Js.ident("tt"), Js.str("["))), Js.eq(Js.ident("tt"), Js.str("\{"))), [Js.exprStmt(Js.update("++", Js.ident("depth"), false))], [
+              Js.ifElse(Js.or(Js.or(Js.eq(Js.ident("tt"), Js.str(")")), Js.eq(Js.ident("tt"), Js.str("]"))), Js.eq(Js.ident("tt"), Js.str("\}"))), [Js.when(Js.eq(Js.ident("depth"), Js.num(0)), [Js.breakStmt(None)]), Js.exprStmt(Js.update("--", Js.ident("depth"), false))], [
+                  Js.when(Js.and(Js.eq(Js.ident("tt"), Js.str(",")), Js.eq(Js.ident("depth"), Js.num(0))), [Js.breakStmt(None)])
+                ])
+            ]),
+          Js.exprStmt(Js.update("++", Js.ident("pos"), false))
+        ]),
+      Sh.ret(Js.func(["arg"], [
+            Js.varDecl("sub", Js.callAt("Object.assign", [Js.objLit([]), Js.ident("env")])),
+            Js.assign(Js.index(Js.ident("sub"), Js.ident("pn")), Js.ident("arg")),
+            Js.varDecl("cur", Js.ident("pos")),
+            Js.assign(Js.ident("pos"), Js.ident("bodyStart")),
+            Js.varDecl("res", Js.call(Js.ident("parseExpr"), [Js.ident("sub")])),
+            Js.assign(Js.ident("pos"), Js.ident("cur")),
+            Sh.ret(Js.ident("res"))
+          ]))
+    ])
+  let parseId = Js.when(Js.eq(Js.path("tok.t"), Js.str("id")), [
+      Js.varDecl("id", Js.prop(Js.call(Js.ident("eat"), [Js.str("id")]), "v")),
+      Js.when(Js.eq(Js.ident("id"), Js.str("true")), [Sh.ret(Js.bool(true))]),
+      Js.when(Js.eq(Js.ident("id"), Js.str("false")), [Sh.ret(Js.bool(false))]),
+      Js.when(Js.eq(pkT, Js.str(".")), [
+          Js.exprStmt(Js.call(Js.ident("eat"), [Js.str(".")])),
+          Js.varDecl("mem", Js.prop(Js.call(Js.ident("eat"), [Js.str("id")]), "v")),
+          Js.when(Js.eq(pkT, Js.str("(")), [
+              Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("(")])),
+              Js.varDecl("args", Js.arrayExpr([])),
+              Js.whileLoop(Js.and(Js.ne(pkT, Js.str(")")), Js.ne(pkT, Js.str("eof"))), [Js.run("args.push", [Js.call(Js.ident("parseExpr"), [Js.ident("env")])]), Js.when(Js.eq(pkT, Js.str(",")), [Js.exprStmt(Js.call(Js.ident("eat"), [Js.str(",")]))])]),
+              Js.exprStmt(Js.call(Js.ident("eat"), [Js.str(")")])),
+              Sh.ret(Js.call(Js.ident("callFn"), [Js.ident("id"), Js.ident("mem"), Js.ident("args")]))
+            ]),
+          Js.when(Js.eq(pkT, Js.str("\{")), [
+              Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("\{")])),
+              Js.varDecl("rec", Js.objLit([])),
+              Js.whileLoop(Js.and(Js.ne(pkT, Js.str("\}")), Js.ne(pkT, Js.str("eof"))), [
+                  Js.varDecl("fk", Js.prop(Js.call(Js.ident("eat"), [Js.str("id")]), "v")),
+                  Js.exprStmt(Js.call(Js.ident("eat"), [Js.str(":")])),
+                  Js.assign(Js.index(Js.ident("rec"), Js.ident("fk")), Js.call(Js.ident("parseExpr"), [Js.ident("env")])),
+                  Js.when(Js.eq(pkT, Js.str(",")), [Js.exprStmt(Js.call(Js.ident("eat"), [Js.str(",")]))])
+                ]),
+              Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("\}")])),
+              Sh.ret(Js.ident("rec"))
+            ]),
+          Sh.ret(Js.ident("mem"))
+        ]),
+      Js.when(Js.callAt("Object.prototype.hasOwnProperty.call", [Js.ident("env"), Js.ident("id")]), [Sh.ret(Js.index(Js.ident("env"), Js.ident("id")))]),
+      Sh.ret(Js.ident("id"))
+    ])
+  let parsePrimary = Js.fnDecl("parsePrimary", ["env"], [
+      Js.varDecl("tok", Js.call(Js.ident("pk"), [])),
+      Js.when(Js.eq(Js.path("tok.t"), Js.str("&")), [Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("&")])), Sh.ret(Js.call(Js.ident("parsePrimary"), [Js.ident("env")]))]),
+      Js.when(Js.eq(Js.path("tok.t"), Js.str("str")), [Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("str")])), Sh.ret(Js.call(Js.ident("interp"), [Js.path("tok.v"), Js.ident("env")]))]),
+      Js.when(Js.eq(Js.path("tok.t"), Js.str("num")), [Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("num")])), Sh.ret(Js.path("tok.v"))]),
+      Js.when(Js.eq(Js.path("tok.t"), Js.str("[")), [
+          Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("[")])),
+          Js.varDecl("arr", Js.arrayExpr([])),
+          Js.whileLoop(Js.and(Js.ne(pkT, Js.str("]")), Js.ne(pkT, Js.str("eof"))), [Js.run("arr.push", [Js.call(Js.ident("parseExpr"), [Js.ident("env")])]), Js.when(Js.eq(pkT, Js.str(",")), [Js.exprStmt(Js.call(Js.ident("eat"), [Js.str(",")]))])]),
+          Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("]")])),
+          Sh.ret(Js.ident("arr"))
+        ]),
+      Js.when(Js.eq(Js.path("tok.t"), Js.str("(")), [
+          Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("(")])),
+          Js.varDecl("items", Js.arrayExpr([])),
+          Js.whileLoop(Js.and(Js.ne(pkT, Js.str(")")), Js.ne(pkT, Js.str("eof"))), [Js.run("items.push", [Js.call(Js.ident("parseExpr"), [Js.ident("env")])]), Js.when(Js.eq(pkT, Js.str(",")), [Js.exprStmt(Js.call(Js.ident("eat"), [Js.str(",")]))])]),
+          Js.exprStmt(Js.call(Js.ident("eat"), [Js.str(")")])),
+          Sh.ret(Js.ternary(Js.eq(Js.path("items.length"), Js.num(1)), Js.index(Js.ident("items"), Js.num(0)), Js.ident("items")))
+        ]),
+      parseLambda,
+      parseId,
+      Js.throwStmt(Js.objLit([("line", Js.path("tok.line")), ("msg", Sh.add(Js.str("Unexpected token: "), Js.or(Js.path("tok.v"), Js.path("tok.t"))))]))
+    ])
+  let parseBlock = Js.fnDecl("parseBlock", ["env"], [
+      Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("\{")])),
+      Js.varDecl("val", Js.nullExpr()),
+      Js.whileLoop(Js.and(Js.ne(pkT, Js.str("\}")), Js.ne(pkT, Js.str("eof"))), [
+          Js.ifElse(
+            Js.and(Js.eq(pkT, Js.str("id")), Js.eq(pkV, Js.str("let"))),
+            [
+              Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("id")])),
+              Js.varDecl("nm", Js.prop(Js.call(Js.ident("eat"), [Js.str("id")]), "v")),
+              Js.when(Js.eq(pkT, Js.str(":")), [Js.exprStmt(Js.call(Js.ident("eat"), [Js.str(":")])), Js.exprStmt(Js.call(Js.ident("skipType"), []))]),
+              Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("=")])),
+              Js.assign(Js.index(Js.ident("env"), Js.ident("nm")), Js.call(Js.ident("parseExpr"), [Js.ident("env")]))
+            ],
+            [Js.assign(Js.ident("val"), Js.call(Js.ident("parseExpr"), [Js.ident("env")]))]
+          )
+        ]),
+      Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("\}")])),
+      Sh.ret(Js.ident("val"))
+    ])
+
+  Js.fnDecl("evalSource", ["src"], [
+      Js.varDecl("ts", Js.call(Js.ident("lex"), [Js.ident("src")])),
+      Js.varDecl("pos", Js.num(0)),
+      pk,
+      eat,
+      skipType,
+      parseExpr,
+      parsePrimary,
+      parseBlock,
+      Js.varDecl("env", Js.objLit([])),
+      Js.varDecl("res", Js.nullExpr()),
+      Js.whileLoop(Js.ne(pkT, Js.str("eof")), [
+          Js.when(Js.and(Js.eq(pkT, Js.str("id")), Js.or(Js.eq(pkV, Js.str("module")), Js.eq(pkV, Js.str("import")))), [
+              Js.varDecl("ln", Js.prop(Js.call(Js.ident("pk"), []), "line")),
+              Js.whileLoop(Js.and(Js.ne(pkT, Js.str("eof")), Js.eq(Js.prop(Js.call(Js.ident("pk"), []), "line"), Js.ident("ln"))), [Js.exprStmt(Js.update("++", Js.ident("pos"), false))]),
+              Js.continueStmt(None)
+            ]),
+          Js.when(Js.and(Js.eq(pkT, Js.str("id")), Js.eq(pkV, Js.str("fn"))), [
+              Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("id")])),
+              Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("id")])),
+              Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("(")])),
+              Js.whileLoop(Js.and(Js.ne(pkT, Js.str(")")), Js.ne(pkT, Js.str("eof"))), [Js.exprStmt(Js.update("++", Js.ident("pos"), false))]),
+              Js.exprStmt(Js.call(Js.ident("eat"), [Js.str(")")])),
+              Js.when(Js.eq(pkT, Js.str("arrow")), [Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("arrow")])), Js.exprStmt(Js.call(Js.ident("skipType"), []))]),
+              Js.assign(Js.ident("res"), Js.call(Js.ident("parseBlock"), [Js.ident("env")])),
+              Js.continueStmt(None)
+            ]),
+          Js.when(Js.and(Js.eq(pkT, Js.str("id")), Js.eq(pkV, Js.str("let"))), [
+              Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("id")])),
+              Js.varDecl("nm", Js.prop(Js.call(Js.ident("eat"), [Js.str("id")]), "v")),
+              Js.when(Js.eq(pkT, Js.str(":")), [Js.exprStmt(Js.call(Js.ident("eat"), [Js.str(":")])), Js.exprStmt(Js.call(Js.ident("skipType"), []))]),
+              Js.exprStmt(Js.call(Js.ident("eat"), [Js.str("=")])),
+              Js.assign(Js.index(Js.ident("env"), Js.ident("nm")), Js.call(Js.ident("parseExpr"), [Js.ident("env")])),
+              Js.continueStmt(None)
+            ]),
+          Js.assign(Js.ident("res"), Js.call(Js.ident("parseExpr"), [Js.ident("env")]))
+        ]),
+      Js.when(Js.or(Js.notExpr(Js.ident("res")), Js.notExpr(Js.path("res.k"))), [Js.throwStmt(Js.objLit([("line", Js.num(1)), ("msg", Js.str("Program must evaluate to a Native.Node view"))]))]),
+      Sh.ret(Js.ident("res"))
+    ])
+}
+
+/// Returns all highlighter, lexer, parser, and evaluator statements.
+export fn statements() -> Array[Js.Stmt] {
+  highlightPart().concat(lexPart()).concat(dispatchPart()).push(evalPart())
+}

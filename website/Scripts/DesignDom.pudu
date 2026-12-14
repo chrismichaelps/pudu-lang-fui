@@ -1,0 +1,68 @@
+/** @Website.Scripts.DesignDom — builds design/dom.js via Std.Web.Script */
+module Scripts.DesignDom
+
+import Std.Web.Script as Js
+import Std.Web.Script.Tree as T
+import Scripts.Helpers as H
+
+/// Builds `export function element(tag, attributes = {}, children = [])`.
+fn elementFn() -> Js.Stmt {
+  let listener = T.Arrow(
+    [H.arrPat(["event", "handler"])],
+    T.Concise(Js.callAt("node.addEventListener", [Js.ident("event"), Js.ident("handler")])),
+    false
+  )
+  let applyAttr = T.Arrow(
+    [H.arrPat(["name", "value"])],
+    T.Braced([
+        Js.ifElse(
+          Js.eq(Js.ident("name"), Js.str("text")),
+          [Js.setAt("node.textContent", Js.ident("value"))],
+          [
+            Js.ifElse(
+              Js.eq(Js.ident("name"), Js.str("on")),
+              [Js.exprStmt(Js.method(Js.callAt("Object.entries", [Js.ident("value")]), "forEach", [listener]))],
+              [
+                Js.ifElse(
+                  Js.eq(Js.ident("name"), Js.str("value")),
+                  [Js.setAt("node.value", Js.ident("value"))],
+                  [Js.run("node.setAttribute", [Js.ident("name"), Js.ident("value")])]
+                )
+              ]
+            )
+          ]
+        )
+      ]),
+    false
+  )
+  let params = [
+    T.Bind("tag"),
+    T.WithDefault(T.Bind("attributes"), Js.objLit([])),
+    T.WithDefault(T.Bind("children"), Js.arrayExpr([]))
+  ]
+
+  Js.exportDecl(Js.function("element", params, [
+        Js.constDecl("node", Js.callAt("document.createElement", [Js.ident("tag")])),
+        Js.exprStmt(Js.method(Js.callAt("Object.entries", [Js.ident("attributes")]), "forEach", [applyAttr])),
+        Js.run("node.append", [Js.spread(Js.ident("children"))]),
+        H.ret(Js.ident("node"))
+      ], T.PlainFn))
+}
+
+/// Builds `export async function copied(button, text)`.
+fn copiedFn() -> Js.Stmt {
+  let result = Js.method(
+    Js.callAt("window.fuiCopyText", [Js.ident("text")]),
+    "then",
+    [H.arrowExpr([], Js.str("Copied")), H.arrowExpr([], Js.str("Copy failed"))]
+  )
+
+  H.expAsyncFn("copied", ["button", "text"], [
+      Js.constDecl("before", Js.path("button.textContent")),
+      Js.setAt("button.textContent", Js.awaitExpr(result)),
+      Js.run("setTimeout", [Js.arrow([], [Js.setAt("button.textContent", Js.ident("before"))]), Js.num(1200)])
+    ])
+}
+
+/// Builds the ES module program for `design/dom.js`.
+export fn program() -> Js.Program { Js.moduleProgram([elementFn(), copiedFn()]) }
