@@ -80,4 +80,4 @@ Pure constructors wrapping semantic `Role`, `TextStyle`, and `Material` wrappers
 
 ## Referenced by
 
-[[src/PuduLangFui/Native/_MOC]] · [[src/PuduLangFui/Native/Node]] · [[src/PuduLangFui/Native/Composites]] · [[src/PuduLangFui/Native/Device]]
+[[src/PuduLangFui/Native/_MOC]] · [[CHANGELOG]] · [[src/PuduLangFui/Native/Node]] · [[src/PuduLangFui/Native/Composites]] · [[src/PuduLangFui/Native/Device]]

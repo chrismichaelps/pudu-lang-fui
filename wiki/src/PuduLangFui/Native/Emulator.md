@@ -79,4 +79,4 @@ export fn showcaseDocument(title: Str, node: &N.Node) -> Str
 
 ## Referenced by
 
-[[src/PuduLangFui/Native/_MOC]] · [[src/PuduLangFui/Native/Node]] · [[src/PuduLangFui/Native/Primitives]] · [[src/PuduLangFui/Native/Composites]] · [[src/PuduLangFui/Constants/EmulatorAssets]] · [[src/PuduLangFui/Constants/EmulatorEngine]] · [[src/PuduLangFui/Constants/EmulatorIcons]] · [[src/PuduLangFui/Constants/EmulatorRuntime]] · [[src/PuduLangFui/Constants/EmulatorScreen]]
+[[src/PuduLangFui/Native/_MOC]] · [[CHANGELOG]] · [[src/PuduLangFui/Native/Node]] · [[src/PuduLangFui/Native/Primitives]] · [[src/PuduLangFui/Native/Composites]] · [[src/PuduLangFui/Constants/EmulatorAssets]] · [[src/PuduLangFui/Constants/EmulatorEngine]] · [[src/PuduLangFui/Constants/EmulatorIcons]] · [[src/PuduLangFui/Constants/EmulatorRuntime]] · [[src/PuduLangFui/Constants/EmulatorScreen]]

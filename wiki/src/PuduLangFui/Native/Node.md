@@ -48,4 +48,4 @@ export type Flow = { lines: UInt32, cut: Cut, wrapping: Wrapping }
 
 ## Referenced by
 
-[[src/PuduLangFui/Native/_MOC]] · [[src/PuduLangFui/Native/Device]] · [[src/PuduLangFui/Native/Primitives]] · [[src/PuduLangFui/Native/Composites]] · [[src/PuduLangFui/Native/Emulator]]
+[[src/PuduLangFui/Native/_MOC]] · [[CHANGELOG]] · [[src/PuduLangFui/Native/Device]] · [[src/PuduLangFui/Native/Primitives]] · [[src/PuduLangFui/Native/Composites]] · [[src/PuduLangFui/Native/Emulator]]

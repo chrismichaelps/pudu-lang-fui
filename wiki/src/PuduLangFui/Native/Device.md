@@ -71,4 +71,4 @@ export fn dated(mode: N.DateMode, seconds: Int64) -> Str
 
 ## Referenced by
 
-[[src/PuduLangFui/Native/_MOC]] · [[src/PuduLangFui/Native/Node]] · [[src/PuduLangFui/Native/Primitives]]
+[[src/PuduLangFui/Native/_MOC]] · [[CHANGELOG]] · [[src/PuduLangFui/Native/Node]] · [[src/PuduLangFui/Native/Primitives]]
