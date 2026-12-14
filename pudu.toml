@@ -7,3 +7,6 @@ keywords = ["ui", "components", "design-system", "html", "theme"]
 language = ">=0.1.4 <0.2.0"
 source = "src"
 root = "PuduLangFui"
+
+[unstable]
+features = ["mobile"]

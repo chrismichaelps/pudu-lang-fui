@@ -25,7 +25,7 @@ export const RUNTIME_SCRIPT: Str
 
 1. On load the runtime posts `{source:'pudu-runtime', type:'ready'}` to the parent.
 2. On a `pudu-host` `render` message, it replaces the contents of the `main#app` element with a tree built by `createElement`, `setAttribute`, and `textContent`. Text from the tree never passes through `innerHTML`.
-3. It handles the node kinds the projector emits (labels, buttons, columns, rows, fields, text areas, search fields, toggles, sliders, steppers, segments, scroll regions, recycled windows, styled, painted, surfaced, progress, activity, symbols, images, named, animated, refreshing, boxes, toasts, opacity, and canvases).
+3. It handles the node kinds the projector emits (labels, buttons, columns, rows, fields, text areas, search fields, toggles, sliders, steppers, segments, scroll regions, recycled windows, styled, painted, surfaced, progress, activity, symbols, images, named, animated, refreshing, boxes, toasts, opacity, and canvases). Flowing nodes apply a line clamp and balanced `text-wrap`, and covered nodes apply scroll padding.
 4. Control state (toggle on or off, slider and stepper values, selected segment, field text) lives in the screen. Each change updates the element in place and posts the matching event.
 5. Interactions post `{source:'pudu-runtime', type:'event', payload}` with one of four kinds: `Tapped` (button or segment), `Toggled` (toggle), `Valued` (slider or stepper), or `Changed` (field or text area). The player writes each event to the Events console.
 6. After a render, the runtime posts `rendered` so the player can update the status pill.

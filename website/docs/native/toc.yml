@@ -24,5 +24,7 @@
   href: composites.md
 - name: Device Emulator
   href: emulator.md
+- name: On a Device
+  href: device.md
 - name: App Configuration
   href: app-config.md

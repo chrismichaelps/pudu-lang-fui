@@ -67,6 +67,9 @@ const SHEET_DETENTS: Map[N.SheetDetent, Str] = mapOf([(N.Compact, "compact"), (N
 /// Wire token for a bottom sheet detent.
 fn sheetDetentName(detent: N.SheetDetent) -> Str { Option.unwrapOr(SHEET_DETENTS.get(detent), "medium") }
 
+/// Maps each text wrapping to its wire token.
+const WRAPPINGS: Map[N.Wrapping, Str] = mapOf([(N.Plain, "plain"), (N.Balanced, "balanced"), (N.Pretty, "pretty")])
+
 /// Projects any `Native.Node` tree recursively into semantic preview HTML.
 export fn project(node: &N.Node) -> H.Node {
   match *node {
@@ -228,6 +231,15 @@ export fn project(node: &N.Node) -> H.Node {
       let panel = H.div().data("fui-sheet-panel", "1").holding([H.div().data("fui-sheet-handle", "1"), head, project(&body)])
       H.div().data("fui-native", "bottom-sheet").data("detent", sheetDetentName(detent)).data("open", if open { "true" } else { "false" }).data("tag", "{tag}").holding([H.div().data("fui-sheet-backdrop", "1"), panel])
     }
+    case N.Flowing(flow, inner) =>
+    H.div()
+      .data("fui-native", "flowing")
+      .data("clamped", if flow.lines > 0u32 { "true" } else { "false" })
+      .data("wrapping", Option.unwrapOr(WRAPPINGS.get(flow.wrapping), "plain"))
+      .at("style", "--lines:{flow.lines}")
+      .holding([project(&inner)])
+    case N.Covered(top, inner) =>
+    H.div().data("fui-native", "covered").at("style", "--cover:{top}px").holding([project(&inner)])
   }
 }
 
