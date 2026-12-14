@@ -20,6 +20,8 @@ tags: [changelog]
   thousandths.
 - Added `dated` to `[[src/PuduLangFui/Native/Device]]`, which formats the seconds of a `View.Dated` event
   into the text a picker of the same mode takes.
+- Added `[unstable]` with `features = ["mobile"]` to `pudu.toml`, because `[[src/PuduLangFui/Native/Device]]`
+  uses the `Std.Mobile` modules, which the linter refuses until a package accepts that they may change.
 
 ## 2026-12-06 — Release 0.1.2: Std.Web.Style migration, Desktop docs, Web & Native expansion
 

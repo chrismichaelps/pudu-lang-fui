@@ -29,6 +29,13 @@ fn handle(count: Int, event: View.Event) -> Int {
 fn main() -> () { App.run(0, render, handle) }
 ```
 
+A project that uses `Native.Device` adds these two lines to its own `pudu.toml`, because the `Std.Mobile` modules it relies on may change:
+
+```toml
+[unstable]
+features = ["mobile"]
+```
+
 Build the app for each host:
 
 ```text
